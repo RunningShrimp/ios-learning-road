@@ -271,11 +271,20 @@ struct MyApp: App {
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>开门砖知识点单独考得浅，但常作为 @State、body 重算、diff 机制等深水区问题的引子。</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>开门砖知识点单独考得浅，但常作为 @State、body 重算、diff 机制等深水区问题的引子。（依据：对照表 M3 面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>body 为什么能写 some View？它返回的到底是什么？</div>
       <div class="followup"><strong>可能的追问：</strong>View 是 class 还是 struct？为什么这样设计？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>some 是不透明返回类型——编译器知道具体类型，调用方只当它是「某种 View」，要求函数内所有返回路径是同一具体类型。View 是 struct：值类型轻量、无引用计数负担，配合「随时重建 View + 状态驱动重算」的模型成本最低。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/documentation/swiftui" target="_blank" rel="noopener">SwiftUI | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://developer.apple.com/tutorials/swiftui" target="_blank" rel="noopener">SwiftUI Tutorials — Apple 官方教程</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：无。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

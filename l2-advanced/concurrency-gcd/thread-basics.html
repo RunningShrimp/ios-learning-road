@@ -230,11 +230,20 @@ class ProfileViewController: UIViewController {
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（进程/线程区别、为什么卡 UI、串行并发区别，几乎是每场 iOS 面试的暖场必问，答不好直接定基调）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（进程/线程区别、为什么卡 UI、串行并发区别，几乎是每场 iOS 面试的暖场必问，答不好直接定基调）（依据：牛客 iOS 面经高频——串行与并发队列区别，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>串行队列上的任务一定在同一个线程执行吗？</div>
       <div class="followup"><strong>可能的追问：</strong>主队列和主线程是什么关系？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>串行保证的是「顺序」不是「线程」，GCD 线程池可能换一条线程继续执行该队列的下一个任务。主队列全局唯一且串行，其任务只在主线程执行；但主线程不只执行主队列——你直接写在主线程的代码同样占着它。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/documentation/dispatch" target="_blank" rel="noopener">Dispatch | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://developer.apple.com/documentation/dispatch/dispatchqueue" target="_blank" rel="noopener">DispatchQueue | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：Swift 结构化并发（async/await、AsyncSequence）已是官方文档并行的主线用法，新代码优先考虑 Swift Concurrency。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

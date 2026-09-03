@@ -231,11 +231,20 @@ final class APIClient {                  // 统一发请求、统一解码、统
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（「设计/封装一个网络层」是中高级面试的经典开放题，能直接检验 URLSession、Codable、错误处理、线程这几块有没有串成体系）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（「设计/封装一个网络层」是中高级面试的经典开放题，能直接检验 URLSession、Codable、错误处理、线程这几块有没有串成体系）（依据：牛客 iOS 面经常问，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>泛型方法 request&lt;T: Decodable&gt; 里的 T 是从哪来的？</div>
       <div class="followup"><strong>可能的追问：</strong>如果要给所有请求统一加 token header 或请求日志，应该在哪里加？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>T 由编译器从 completion 闭包参数类型 Result&lt;T, Error&gt; 推断（或调用处显式标注），这也解释了为什么一个方法能通吃所有接口。统一 token / 日志应收敛在 APIClient 一处注入，而不是改每个 Endpoint；可进一步提 session 配置或拦截器思路，体现「分层收口」意识。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/documentation/foundation/urlsession" target="_blank" rel="noopener">URLSession | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://developer.apple.com/documentation/foundation/urlsessiontask" target="_blank" rel="noopener">URLSessionTask | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：无重大变化；async/await 风格的 URLSession 调用已成主流写法。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

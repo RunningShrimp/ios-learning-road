@@ -255,11 +255,20 @@ print(a1, a2)               // [1, 2, 3] [1, 2, 3, 4]</code></pre>
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（值/引用语义是 Swift 基本功，几乎所有初中级 iOS 面试的第一轮都从这里或 ARC 切入）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（值/引用语义是 Swift 基本功，几乎所有初中级 iOS 面试的第一轮都从这里或 ARC 切入）（依据：牛客 iOS 面经常问——值类型 vs 引用类型，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>Array 是值类型，那大数组赋值给新变量不会很慢吗？</div>
       <div class="followup"><strong>可能的追问：</strong>struct 能定义 deinit 吗？为什么？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>大数组赋值靠写时复制：赋值时只共享底层存储，修改那一刻才真正拷贝。struct 不能定义 deinit——deinit 只有 class/actor 有；值类型随作用域和容器自然消亡，不存在「谁负责释放」的问题。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/automaticreferencecounting/" target="_blank" rel="noopener">Automatic Reference Counting - Documentation | Swift.org</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/" target="_blank" rel="noopener">The Swift Programming Language (TSPL) — Swift 官方语言书</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：无（ARC 章节为长期稳定主题页，行为无版本级变化）</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Swift 6 严格并发与数据竞争安全 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-swift6-strict-concurrency- */
+.p-swift6-strict-concurrency-topbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px; font-size:13px; color:#475569; }
+.p-swift6-strict-concurrency-modebtn { border:1px solid #cbd5e1; background:#fff; border-radius:999px; padding:4px 12px; font-size:12.5px; cursor:pointer; }
+.p-swift6-strict-concurrency-modebtn.p-swift6-strict-concurrency-on { background:#0a84ff; color:#fff; border-color:#0a84ff; }
+.p-swift6-strict-concurrency-map { display:flex; align-items:stretch; gap:8px; }
+.p-swift6-strict-concurrency-room { flex:1; border:2px solid #7c3aed; border-radius:12px; background:#faf5ff; padding:8px 10px; font-size:12.5px; color:#5b21b6; transition:background .4s, border-color .4s; }
+.p-swift6-strict-concurrency-room b { display:block; margin-bottom:2px; }
+.p-swift6-strict-concurrency-room.p-swift6-strict-concurrency-flash { background:#dcfce7; border-color:#16a34a; }
+.p-swift6-strict-concurrency-gate { flex:1.15; border:2px dashed #94a3b8; border-radius:12px; background:#f8fafc; padding:8px 10px; font-size:12px; color:#334155; text-align:center; }
+.p-swift6-strict-concurrency-lamp { display:inline-block; width:14px; height:14px; border-radius:50%; background:#cbd5e1; vertical-align:-2px; margin:0 4px; transition:background .3s, box-shadow .3s; }
+.p-swift6-strict-concurrency-lamp.p-swift6-strict-concurrency-green { background:#16a34a; box-shadow:0 0 8px #16a34a; }
+.p-swift6-strict-concurrency-lamp.p-swift6-strict-concurrency-yellow { background:#f59e0b; box-shadow:0 0 8px #f59e0b; }
+.p-swift6-strict-concurrency-lamp.p-swift6-strict-concurrency-red { background:#dc2626; box-shadow:0 0 8px #dc2626; }
+.p-swift6-strict-concurrency-gatetag { display:block; min-height:16px; margin-top:4px; font-size:11.5px; color:#b45309; }
+.p-swift6-strict-concurrency-lane { position:relative; height:50px; margin:8px 0 4px; border-top:1px dashed #e2e8f0; }
+.p-swift6-strict-concurrency-box { position:absolute; left:4%; top:10px; font-size:13px; font-weight:700; color:#0a84ff; background:#eff6ff; border:1.5px solid #93c5fd; border-radius:99px; padding:5px 12px; transition:left .9s ease-in-out; white-space:nowrap; }
+.p-swift6-strict-concurrency-box.p-swift6-strict-concurrency-atgate { left:42%; }
+.p-swift6-strict-concurrency-box.p-swift6-strict-concurrency-atpool { left:72%; }
+.p-swift6-strict-concurrency-box.p-swift6-strict-concurrency-shake { animation:p-swift6-strict-concurrency-shake .5s ease; }
+@keyframes p-swift6-strict-concurrency-shake { 0%,100% { transform:translateX(0); } 25% { transform:translateX(-6px); } 75% { transform:translateX(6px); } }
+.p-swift6-strict-concurrency-fixbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px; font-size:12.5px; color:#475569; }
+.p-swift6-strict-concurrency-fixbtn { border:1px solid #7c3aed; background:#fff; color:#7c3aed; border-radius:999px; padding:4px 12px; font-size:12.5px; cursor:pointer; }
+.p-swift6-strict-concurrency-fixbtn.p-swift6-strict-concurrency-on { background:#7c3aed; color:#fff; }
+.p-swift6-strict-concurrency-cap { margin-top:6px; text-align:center; font-size:13.5px; color:#334155; background:#fff; border:1px dashed #b9c8de; border-radius:8px; padding:8px 12px; min-height:22px; }
+.p-swift6-strict-concurrency-msg { margin-top:6px; font-family:ui-monospace, Menlo, monospace; font-size:12px; color:#b91c1c; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:6px 10px; min-height:16px; }
+</style>
+</head>
+<body data-layer="l4" data-module="swift-language" data-point="swift6-strict-concurrency">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L4 前沿 · Swift 语言前沿</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>Swift 6 严格并发与数据竞争安全</h1>
+    <div class="tag-row">
+      <span class="tag tag-y2026">2026 新知</span>
+      <span class="tag tag-hf">面试高频</span>
+    </div>
+    <p class="kp-meta">Swift 语言前沿 · 预计 25 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p><strong>是什么：</strong>Swift 6 引入了一个可选开启的「Swift 6 语言模式」。开启后，编译器会执行完整的数据竞争安全检查（data-race safety），用「数据隔离（data isolation）」机制逐一验证所有可变状态的并发访问是否安全——它把原本要等运行时才炸的数据竞争，<strong>提前到了编译期报错</strong>。</p>
+    <p><strong>为什么需要它：</strong>你在 L2 学 actor/Sendable 时应该有体感：很多并发隐患当时只是黄色警告（Swift 5 模式默认并不严格）。Swift 6 语言模式把「之前的警告变成错误」（官方迁移指南原话），换来一个强承诺——并发程序只要编译通过，就没有数据竞争。这是 Swift 官方对「编译期担保无数据竞争」的实现。</p>
+    <p><strong>怎么用：</strong>先记住最关键的一句：<strong>装了 Swift 6 编译器 ≠ 开启了 Swift 6 语言模式</strong>，编译器默认仍是 Swift 5 模式。正确姿势是按模块（target）逐个在构建设置里把语言版本切到 Swift 6（Xcode 里对应 Swift Language Version / <code>SWIFT_VERSION</code>），先开一个模块、修完报错，再推广到其他模块。想直观看「非 Sendable 对象过编译器闸机」的两种待遇，看第 3 节动画。</p>
+    <p><strong>三个高频澄清：</strong></p>
+    <ul>
+      <li><strong>装 6 ≠ 开 6</strong>：Swift 6 编译器默认仍是 Swift 5 语言模式，严格检查要显式开启——这是本页最常被考的一句。</li>
+      <li><strong>语言模式只影响编译器诊断，不影响 ABI</strong>：变的只是「警告还是错误」的判定标准，二进制兼容不受影响。</li>
+      <li><strong>有「预演档位」</strong>：不急着切语言模式时，可在 Swift 5 模式下开 <code>-strict-concurrency=complete</code> 把严格检查拉满，细节以官方迁移指南为准。</li>
+    </ul>
+    <p><strong>版本坐标（截至 2026-09）：</strong></p>
+    <ul>
+      <li>2024-09：Swift 6.0 随 Xcode 16 发布——Swift 6 语言模式与数据竞争检查登场。</li>
+      <li>2025 秋：Swift 6.2 发布，「Approachable Concurrency」与 MainActor 默认隔离上线（见下一课）。</li>
+      <li>2026-03-24：Swift 6.3 发布（官方博客确认），语言层面继续演进。</li>
+    </ul>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：机场安检闸机</strong><p>乘客（数据）要从一个候机厅（隔离域，比如 MainActor）走向另一个（并发线程池），必须持有合格证件（Sendable）才能过闸机。Swift 5 模式是「提醒你证件不全」（黄色警告），Swift 6 模式是「证件不齐直接不让登机」（编译错误）。<em>类比不成立的地方</em>：安检是人肉抽查，编译器是数学证明级别的检查，漏检率完全不同——闸机会漏，编译器不会。</p></div>
+    <div class="analogy-card"><strong>类比 2：共享冰箱上锁</strong><p>合租屋里一台冰箱（共享可变状态），谁都能开 = 数据竞争；给冰箱装锁、只有持钥匙的管家（actor）能开 = 隔离。Swift 6 强制你向编译器证明：每个共享状态「要么是各人自己的小冰箱（值类型/Sendable），要么上了锁」。<em>类比不成立的地方</em>：现实中的锁可能忘锁、被撬，actor 的「锁」由语言和运行时强制执行，不靠自觉。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-swift6-strict-concurrency-stage">
+        <div class="p-swift6-strict-concurrency-topbar">
+          <span>语言模式开关：</span>
+          <button type="button" class="p-swift6-strict-concurrency-modebtn p-swift6-strict-concurrency-on" id="p-swift6-strict-concurrency-mode5">Swift 5 · 警告</button>
+          <button type="button" class="p-swift6-strict-concurrency-modebtn" id="p-swift6-strict-concurrency-mode6">Swift 6 · 错误</button>
+        </div>
+        <div class="p-swift6-strict-concurrency-map">
+          <div class="p-swift6-strict-concurrency-room" id="p-swift6-strict-concurrency-mainroom"><b>🏢 MainActor 大楼</b>隔离域 A：在这里创建 UserCache</div>
+          <div class="p-swift6-strict-concurrency-gate">🚧 data-race safety check<br>闸机灯：<span class="p-swift6-strict-concurrency-lamp" id="p-swift6-strict-concurrency-lamp"></span><span class="p-swift6-strict-concurrency-gatetag" id="p-swift6-strict-concurrency-gatetag"></span></div>
+          <div class="p-swift6-strict-concurrency-room"><b>🏭 并发线程池工厂</b>隔离域 B：多线程同时干活的地方</div>
+        </div>
+        <div class="p-swift6-strict-concurrency-lane">
+          <div class="p-swift6-strict-concurrency-box" id="p-swift6-strict-concurrency-box">📦 UserCache</div>
+        </div>
+        <div class="p-swift6-strict-concurrency-fixbar">
+          <span>修复方式：</span>
+          <button type="button" class="p-swift6-strict-concurrency-fixbtn" id="p-swift6-strict-concurrency-fixactor">🔒 用 actor 修复</button>
+          <button type="button" class="p-swift6-strict-concurrency-fixbtn" id="p-swift6-strict-concurrency-fixsendable">🏷️ 标记 Sendable 再试</button>
+          <button type="button" class="p-swift6-strict-concurrency-fixbtn" id="p-swift6-strict-concurrency-fixnone">↩︎ 撤销修复</button>
+        </div>
+        <div class="p-swift6-strict-concurrency-topbar">
+          <span>图例：</span>
+          <span>📦 箱子 = 被传递的数据对象</span>
+          <span>🚧 闸机 = 编译器的 data-race safety check</span>
+          <span>🟡 警告放行 / 🔴 编译期拦截</span>
+        </div>
+        <div class="p-swift6-strict-concurrency-cap" id="p-swift6-strict-concurrency-cap">点「▶ 播放」：看非 Sendable 的 UserCache 箱子过编译器闸机时，Swift 5 档和 Swift 6 档的不同待遇</div>
+        <div class="p-swift6-strict-concurrency-msg" id="p-swift6-strict-concurrency-msg"></div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-swift6-strict-concurrency-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-swift6-strict-concurrency-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：箱子（非 Sendable 对象）从 MainActor 大楼飞向并发工厂，中间必须过「data-race safety check」闸机——Swift 5 档亮黄灯警告放行，Swift 6 档亮红灯编译期拦截弹回；用 actor 上锁或标记 Sendable 后才能合法通过。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>// Swift 6 语言模式下编译
+final class UserCache {                 // 普通引用类型，未标 Sendable
+    var cache: [String: String] = [:]
+}
+
+func save(_ cache: UserCache) async {   // 可在并发线程执行
+    // ...写库...
+}
+
+@MainActor func loadProfile() async {
+    let cache = UserCache()
+    await save(cache)                   // ❌ Swift 6：跨隔离域传递非 Sendable 类型 → 编译错误
+}
+
+// 修法一：用 actor 隔离可变状态（回指 L2 的 actor）
+actor ProfileStore {
+    private var cache: [String: String] = [:]
+    func set(_ value: String, forKey key: String) { cache[key] = value }
+}
+
+// 修法二：类型确实不可变时，让编译器验证后标为 Sendable
+struct UserProfile: Sendable {          // 全部成员不可变，编译器验证通过
+    let name: String
+}</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。第 3 题改编自面经常见问法（掘金 2026-05《Swift 面试高频五连问》把 Sendable 与 Swift 6 严格并发列为 Concurrency 核心追问）。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。第 3 题改编自面经常见问法。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "关于 Swift 6 语言模式，下列说法正确的是？",
+      "options": [
+        "安装 Swift 6 编译器后，所有项目自动进入严格并发检查",
+        "Swift 6 语言模式会把潜在的并发风险代码从警告升级为编译错误",
+        "Swift 6 语言模式在运行时拦截数据竞争",
+        "只能在整个 App 层面一次性开启，无法按模块启用"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错。编译器默认仍是 Swift 5 语言模式，严格并发检查需要显式切换语言模式才会开启。",
+        "1": "对。官方迁移指南明确：之前是警告的检查，在 Swift 6 语言模式下变为错误。",
+        "2": "错。它的核心价值恰恰是把检查提前到编译期，而不是靠运行时拦截。",
+        "3": "错。官方支持按模块（target）逐步启用，可以一个模块修完再推广。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「用了 Swift 6 工具链编译，就等于开启了数据竞争安全检查。」",
+      "answer": false,
+      "explain": {
+        "true": "如果选「正确」，说明把「工具链版本」和「语言模式」混为一谈了——这正是常见误区。",
+        "false": "对。Swift 6 编译器默认使用 Swift 5 语言模式，严格并发检查需显式开启（切换语言模式或调高严格并发检查级别）；迁移可以逐模块、渐进式进行。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "Swift 6 语言模式下，把一个非 Sendable 的类实例从 @MainActor 函数传给另一个并发函数会怎样？请说明原因和两种修复思路。（改编自面经常见问法）",
+      "keywords": ["编译错误", "数据竞争安全检查", "Sendable", "actor 隔离", "await"],
+      "reference": "编译器报错：Swift 6 语言模式开启了完整的数据竞争安全检查（数据隔离验证），跨隔离域传递非 Sendable 的可变引用类型可能产生数据竞争。修复思路一：用 actor 隔离该可变状态，通过 await 串行访问；思路二：若类型本质不可变/值语义，将其改为 Sendable（如不可变 struct），由编译器验证安全性。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l2-advanced/concurrency-gcd/swift-concurrency.html">async/await 与 actor</a><span class="rel-why">先掌握 actor/Sendable 的基本模型，才能理解「严格模式到底严格在哪」。</span></div>
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l2-advanced/concurrency-gcd/thread-safety.html">线程安全与锁</a><span class="rel-why">数据竞争在 L2 是「靠锁自觉防范」的问题，Swift 6 把它升级成编译器强制。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="swift-concurrency-migration.html">严格并发迁移策略</a><span class="rel-why">本点讲「开启后会发生什么」，下一站讲「怎么平滑开启」。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">「装 6 不等于开 6；警告升错误；模块慢慢迁」。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（依据：掘金 2026-05《Swift 面试高频五连问》将 Actor/Sendable/严格并发列为必问；onevcat 2024 实战文与多篇社区文均以「Swift 6 并发报错怎么解」为题——面试题整理 + 社区归纳 + 面经说法）</p>
+      <div class="followup"><strong>可能的追问：</strong>Swift 5 模式和 Swift 6 模式编译同一份代码，输出差异是什么？</div>
+      <div class="followup"><strong>可能的追问：</strong>-strict-concurrency=complete 和 Swift 6 语言模式什么关系？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>前者输出警告（且默认级别下可能完全没有警告），后者直接报错；语言模式只影响编译器诊断，不影响 ABI。-strict-concurrency=complete 是 Swift 5 模式下把严格检查拉满的手段（onevcat 文中提及），可视为迁移到 Swift 6 语言模式路上的「预演档位」，细节以官方迁移指南为准。</p></details>
+    </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://www.swift.org/migration/documentation/swift-6-concurrency-migration-guide/enabledataracesafety/" target="_blank" rel="noopener">Enable data-race safety checking | Swift 迁移指南</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://juejin.cn/post/7639078807760011306" target="_blank" rel="noopener">Swift 面试高频五连问 | 掘金</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：Swift 6 编译器默认仍是 Swift 5 语言模式（无并发警告）；Swift 6 语言模式默认开启完整数据竞争检查、警告变错误；Swift 6.2（2025 秋）起提供「Approachable Concurrency」降低迁移噪音（见下一知识点）。</p>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：编译器闸机——非 Sendable 箱子过检（p_swift6_strict_concurrency_ 前缀） */
+(function () {
+  'use strict';
+  var p_swift6_strict_concurrency_timer = null;
+  var p_swift6_strict_concurrency_mode = 'swift5';
+  var p_swift6_strict_concurrency_fix = 'none';
+  function p_swift6_strict_concurrency_$(id) { return document.getElementById('p-swift6-strict-concurrency-' + id); }
+  var p_swift6_strict_concurrency_el = {
+    mode5: p_swift6_strict_concurrency_$('mode5'),
+    mode6: p_swift6_strict_concurrency_$('mode6'),
+    room: p_swift6_strict_concurrency_$('mainroom'),
+    lamp: p_swift6_strict_concurrency_$('lamp'),
+    gatetag: p_swift6_strict_concurrency_$('gatetag'),
+    box: p_swift6_strict_concurrency_$('box'),
+    cap: p_swift6_strict_concurrency_$('cap'),
+    msg: p_swift6_strict_concurrency_$('msg'),
+    fixActor: p_swift6_strict_concurrency_$('fixactor'),
+    fixSendable: p_swift6_strict_concurrency_$('fixsendable'),
+    fixNone: p_swift6_strict_concurrency_$('fixnone'),
+    playBtn: p_swift6_strict_concurrency_$('play'),
+    resetBtn: p_swift6_strict_concurrency_$('reset')
+  };
+  var p_swift6_strict_concurrency_defaultCap = '点「▶ 播放」：看非 Sendable 的 UserCache 箱子过编译器闸机时，Swift 5 档和 Swift 6 档的不同待遇';
+
+  function p_swift6_strict_concurrency_say(t) { p_swift6_strict_concurrency_el.cap.textContent = t; }
+
+  function p_swift6_strict_concurrency_stop() {
+    if (p_swift6_strict_concurrency_timer) { clearTimeout(p_swift6_strict_concurrency_timer); p_swift6_strict_concurrency_timer = null; }
+  }
+
+  function p_swift6_strict_concurrency_badge() {
+    var e = p_swift6_strict_concurrency_el;
+    var f = p_swift6_strict_concurrency_fix;
+    if (f === 'actor') e.box.textContent = '📦🔒 UserCache（actor 上锁）';
+    else if (f === 'sendable') e.box.textContent = '📦🏷️ UserCache: Sendable';
+    else e.box.textContent = '📦 UserCache';
+  }
+
+  function p_swift6_strict_concurrency_clear() {
+    var e = p_swift6_strict_concurrency_el;
+    p_swift6_strict_concurrency_stop();
+    e.box.className = 'p-swift6-strict-concurrency-box';
+    p_swift6_strict_concurrency_badge();
+    e.lamp.className = 'p-swift6-strict-concurrency-lamp';
+    e.gatetag.textContent = '';
+    e.room.classList.remove('p-swift6-strict-concurrency-flash');
+    e.msg.textContent = '';
+  }
+
+  function p_swift6_strict_concurrency_applyMode() {
+    var e = p_swift6_strict_concurrency_el;
+    var m = p_swift6_strict_concurrency_mode;
+    e.mode5.classList.toggle('p-swift6-strict-concurrency-on', m === 'swift5');
+    e.mode6.classList.toggle('p-swift6-strict-concurrency-on', m === 'swift6');
+  }
+
+  function p_swift6_strict_concurrency_applyFix() {
+    var e = p_swift6_strict_concurrency_el;
+    var f = p_swift6_strict_concurrency_fix;
+    e.fixActor.classList.toggle('p-swift6-strict-concurrency-on', f === 'actor');
+    e.fixSendable.classList.toggle('p-swift6-strict-concurrency-on', f === 'sendable');
+    e.fixNone.classList.toggle('p-swift6-strict-concurrency-on', f === 'none');
+    p_swift6_strict_concurrency_badge();
+  }
+
+  function p_swift6_strict_concurrency_steps() {
+    var e = p_swift6_strict_concurrency_el;
+    var m = p_swift6_strict_concurrency_mode;
+    var pass = p_swift6_strict_concurrency_fix !== 'none';
+    var s = [];
+    s.push({ d: 250, f: function () {
+      e.room.classList.add('p-swift6-strict-concurrency-flash');
+      p_swift6_strict_concurrency_say('① UserCache 箱子在 MainActor 大楼里被创建（它内部有可变字典，是普通引用类型）');
+    } });
+    s.push({ d: 950, f: function () {
+      e.room.classList.remove('p-swift6-strict-concurrency-flash');
+      e.box.classList.add('p-swift6-strict-concurrency-atgate');
+      p_swift6_strict_concurrency_say('② 箱子要飞向右边的并发线程池工厂——跨隔离域，中途必须过「data-race safety check」闸机');
+    } });
+    if (pass) {
+      s.push({ d: 1150, f: function () {
+        e.lamp.className = 'p-swift6-strict-concurrency-lamp p-swift6-strict-concurrency-green';
+        e.gatetag.textContent = '✅ ' + (p_swift6_strict_concurrency_fix === 'actor' ? 'actor 已上锁' : '已标注 Sendable') + '，验证通过';
+        p_swift6_strict_concurrency_say('③ 闸机验证通过：可变状态要么被 actor 上锁，要么本身不可变（Sendable）');
+      } });
+      s.push({ d: 1250, f: function () {
+        e.box.classList.add('p-swift6-strict-concurrency-atpool');
+        p_swift6_strict_concurrency_say('④ 箱子安全进入工厂——编译器已担保这次传递不会引发数据竞争');
+      } });
+      s.push({ d: 1500, f: function () {
+        p_swift6_strict_concurrency_say('⑤ 编译通过 ≈ 无数据竞争——这就是 Swift 6 数据竞争安全检查给出的担保');
+      } });
+    } else if (m === 'swift5') {
+      s.push({ d: 1150, f: function () {
+        e.lamp.className = 'p-swift6-strict-concurrency-lamp p-swift6-strict-concurrency-yellow';
+        e.gatetag.textContent = '⚠️ warning：非 Sendable 类型跨隔离域';
+        e.box.classList.add('p-swift6-strict-concurrency-shake');
+        p_swift6_strict_concurrency_say('③ Swift 5 档：闸机亮黄灯——只是提醒（警告），箱子照常放行');
+      } });
+      s.push({ d: 1250, f: function () {
+        e.box.classList.remove('p-swift6-strict-concurrency-shake');
+        e.box.classList.add('p-swift6-strict-concurrency-atpool');
+        p_swift6_strict_concurrency_say('④ 箱子进了工厂：隐患被留在运行时——真被多个线程同时读写，数据竞争才会炸出来');
+      } });
+      s.push({ d: 1500, f: function () {
+        p_swift6_strict_concurrency_say('⑤ 警告放行 ≠ 安全。切到「Swift 6 · 错误」档再看一遍，或点下方修复按钮');
+      } });
+      s.push({ d: 1400, f: function () {
+        p_swift6_strict_concurrency_say('提醒：Swift 5 模式默认检查级别下，这类风险甚至可能一条警告都没有——不是没问题，是没报');
+      } });
+    } else {
+      s.push({ d: 1150, f: function () {
+        e.lamp.className = 'p-swift6-strict-concurrency-lamp p-swift6-strict-concurrency-red';
+        e.gatetag.textContent = '❌ error：non-Sendable 跨隔离域传递';
+        p_swift6_strict_concurrency_say('③ Swift 6 档：闸机亮红灯——编译期直接拦截，箱子被弹回');
+      } });
+      s.push({ d: 1250, f: function () {
+        e.box.classList.remove('p-swift6-strict-concurrency-atgate');
+        e.msg.textContent = 'error: passing argument of non-Sendable type across isolation boundary（示意报错文案，以真实编译器输出为准）';
+        p_swift6_strict_concurrency_say('④ 跨隔离域传递非 Sendable 的可变引用类型 → 编译错误，风险被提前到编译期');
+      } });
+      s.push({ d: 1500, f: function () {
+        p_swift6_strict_concurrency_say('⑤ 点「🔒 用 actor 修复」或「🏷️ 标记 Sendable 再试」，让箱子合法通过闸机');
+      } });
+      s.push({ d: 1400, f: function () {
+        p_swift6_strict_concurrency_say('两种修法的取舍：状态会被并发读写就用 actor 串行保护；类型天然不可变（全 let 成员）才标 Sendable');
+      } });
+    }
+    return s;
+  }
+
+  function p_swift6_strict_concurrency_schedule(i, steps) {
+    if (i >= steps.length) return;
+    p_swift6_strict_concurrency_timer = setTimeout(function () {
+      steps[i].f();
+      p_swift6_strict_concurrency_schedule(i + 1, steps);
+    }, steps[i].d);
+  }
+
+  function p_swift6_strict_concurrency_play() {
+    p_swift6_strict_concurrency_clear();
+    p_swift6_strict_concurrency_schedule(0, p_swift6_strict_concurrency_steps());
+  }
+
+  function p_swift6_strict_concurrency_reset() {
+    p_swift6_strict_concurrency_clear();
+    p_swift6_strict_concurrency_say(p_swift6_strict_concurrency_defaultCap);
+  }
+
+  var e = p_swift6_strict_concurrency_el;
+  if (e.playBtn) e.playBtn.addEventListener('click', p_swift6_strict_concurrency_play);
+  if (e.resetBtn) e.resetBtn.addEventListener('click', p_swift6_strict_concurrency_reset);
+  if (e.mode5) e.mode5.addEventListener('click', function () { p_swift6_strict_concurrency_mode = 'swift5'; p_swift6_strict_concurrency_applyMode(); p_swift6_strict_concurrency_reset(); });
+  if (e.mode6) e.mode6.addEventListener('click', function () { p_swift6_strict_concurrency_mode = 'swift6'; p_swift6_strict_concurrency_applyMode(); p_swift6_strict_concurrency_reset(); });
+  if (e.fixActor) e.fixActor.addEventListener('click', function () { p_swift6_strict_concurrency_fix = 'actor'; p_swift6_strict_concurrency_applyFix(); p_swift6_strict_concurrency_play(); });
+  if (e.fixSendable) e.fixSendable.addEventListener('click', function () { p_swift6_strict_concurrency_fix = 'sendable'; p_swift6_strict_concurrency_applyFix(); p_swift6_strict_concurrency_play(); });
+  if (e.fixNone) e.fixNone.addEventListener('click', function () { p_swift6_strict_concurrency_fix = 'none'; p_swift6_strict_concurrency_applyFix(); p_swift6_strict_concurrency_reset(); });
+  p_swift6_strict_concurrency_applyMode();
+  p_swift6_strict_concurrency_applyFix();
+})();
+</script>
+</body>
+</html>

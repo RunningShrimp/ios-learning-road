@@ -218,11 +218,20 @@ ud.register(defaults: ["volume": 50])
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（「UserDefaults 能存什么、不能存什么」几乎是 iOS 面试的必问题）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（「UserDefaults 能存什么、不能存什么」几乎是 iOS 面试的必问题）（依据：牛客 iOS 面经常问——UserDefaults 适用场景与局限，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>为什么 UserDefaults 不能存密码？</div>
       <div class="followup"><strong>可能的追问：</strong>set 之后数据马上落盘吗？synchronize() 是干嘛的？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>UserDefaults 本质是沙盒里的明文 plist，备份文件、越狱环境下都可能被读取，敏感数据应存 Keychain。落盘机制：先写内存缓存、系统择机批量落盘；synchronize 可手动触发同步，但现代系统会自动处理，日常不必调用。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/documentation/coredata" target="_blank" rel="noopener">Core Data | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://developer.apple.com/documentation/swiftdata" target="_blank" rel="noopener">SwiftData | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：无</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

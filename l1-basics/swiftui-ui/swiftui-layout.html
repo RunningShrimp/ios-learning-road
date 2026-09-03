@@ -241,11 +241,20 @@ struct ProfileCardView: View {
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>初级岗常考「三种 Stack 区别」「如何实现两端对齐」，偏实操、不深挖原理。</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>初级岗常考「三种 Stack 区别」「如何实现两端对齐」，偏实操、不深挖原理。（依据：对照表 M3 面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>HStack 里几个 Text 宽度之和超过屏幕宽度会怎样？怎么控制谁优先显示完整？</div>
       <div class="followup"><strong>可能的追问：</strong>.frame(width: 200) 是「把控件改小」还是「加了一层容器」？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>SwiftUI 向子 View 提议尺寸、子 View 按需返回；空间不够时 Text 会截断或压缩，可用 layoutPriority 或 fixedSize 影响分配。frame 则是修饰符返回一个包住原 View 的新 View，按参数摆放它——理解成「套框」才能解释 alignment 等参数的行为。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/documentation/swiftui" target="_blank" rel="noopener">SwiftUI | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://developer.apple.com/tutorials/swiftui" target="_blank" rel="noopener">SwiftUI Tutorials — Apple 官方教程</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：无。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

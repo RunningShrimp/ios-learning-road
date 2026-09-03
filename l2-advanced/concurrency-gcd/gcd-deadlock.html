@@ -225,11 +225,20 @@ DispatchQueue.global().async {
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（主队列 sync 死锁几乎是必考题，一题能串起串行队列、sync 语义、主队列三个概念）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（主队列 sync 死锁几乎是必考题，一题能串起串行队列、sync 语义、主队列三个概念）（依据：牛客 iOS 面经高频——主队列 sync 死锁，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>线上 App 界面永久卡死又没有崩溃日志，你怎么定位？</div>
       <div class="followup"><strong>可能的追问：</strong>操作系统里死锁的四个必要条件还记得吗？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>LLDB 暂停看主线程调用栈，找停在 dispatch_sync 的帧与目标队列，确认是否存在循环等待的环。四个必要条件：互斥、占有且等待、不可剥夺、循环等待——GCD 死锁完全符合这四条，可以借机展示基础功底。</p><p>加分动作：主动对比「子线程发起 main.sync 只是阻塞」与「主线程发起必然死锁」，一句话讲清边界，面试官会记住你。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/documentation/dispatch" target="_blank" rel="noopener">Dispatch | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://developer.apple.com/documentation/dispatch/dispatchqueue" target="_blank" rel="noopener">DispatchQueue | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：Swift 结构化并发（async/await、AsyncSequence）已是官方文档并行的主线用法，新代码优先考虑 Swift Concurrency。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

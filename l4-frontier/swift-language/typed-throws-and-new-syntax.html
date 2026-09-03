@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>typed throws 与新语法速览 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-typed-throws-and-new-syntax- */
+.p-typed-throws-and-new-syntax-topbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px; font-size:13px; color:#475569; }
+.p-typed-throws-and-new-syntax-modebtn { border:1px solid #cbd5e1; background:#fff; border-radius:999px; padding:4px 12px; font-size:12.5px; cursor:pointer; }
+.p-typed-throws-and-new-syntax-modebtn.p-typed-throws-and-new-syntax-on { background:#0a84ff; color:#fff; border-color:#0a84ff; }
+.p-typed-throws-and-new-syntax-row { position:relative; display:flex; gap:8px; align-items:stretch; }
+.p-typed-throws-and-new-syntax-machine { flex:1.4; border:2px solid #7c3aed; border-radius:12px; background:#faf5ff; padding:8px 10px; font-size:12.5px; color:#5b21b6; text-align:center; }
+.p-typed-throws-and-new-syntax-machine b { display:block; }
+.p-typed-throws-and-new-syntax-cell { flex:1; border:2px solid #cbd5e1; border-radius:10px; background:#f8fafc; padding:8px 6px; font-size:12px; color:#475569; text-align:center; font-family:ui-monospace, Menlo, monospace; transition:all .4s; }
+.p-typed-throws-and-new-syntax-cell.p-typed-throws-and-new-syntax-lit { border-color:#16a34a; background:#dcfce7; color:#166534; }
+.p-typed-throws-and-new-syntax-cell.p-typed-throws-and-new-syntax-dim { opacity:.35; }
+.p-typed-throws-and-new-syntax-cell.p-typed-throws-and-new-syntax-target { box-shadow:0 0 0 3px rgba(22,163,74,.35); }
+.p-typed-throws-and-new-syntax-box { position:absolute; left:3%; top:-14px; font-size:12.5px; font-weight:700; border-radius:99px; padding:4px 12px; transition:left .9s ease-in-out, background .4s, color .4s; white-space:nowrap; background:#fef2f2; color:#b91c1c; border:1.5px solid #fca5a5; }
+.p-typed-throws-and-new-syntax-box.p-typed-throws-and-new-syntax-typed { background:#dcfce7; color:#166534; border-color:#86efac; }
+.p-typed-throws-and-new-syntax-bubble { display:inline-block; margin-left:8px; font-size:11.5px; color:#166534; background:#f0fdf4; border:1px solid #86efac; border-radius:99px; padding:2px 10px; opacity:0; transform:translateY(4px); transition:all .4s; }
+.p-typed-throws-and-new-syntax-bubble.p-typed-throws-and-new-syntax-show { opacity:1; transform:translateY(0); }
+.p-typed-throws-and-new-syntax-eq { margin:10px 0 4px; font-size:12px; color:#64748b; font-family:ui-monospace, Menlo, monospace; }
+.p-typed-throws-and-new-syntax-btnrow { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:8px 0; font-size:12.5px; color:#475569; }
+.p-typed-throws-and-new-syntax-actbtn { border:1px solid #7c3aed; background:#fff; color:#7c3aed; border-radius:999px; padding:4px 12px; font-size:12.5px; cursor:pointer; }
+.p-typed-throws-and-new-syntax-featcard { flex:1 1 260px; border:1.5px solid #93c5fd; background:#eff6ff; border-radius:10px; padding:8px 12px; font-size:12.5px; color:#1e40af; min-height:40px; }
+.p-typed-throws-and-new-syntax-featcard b { display:block; }
+.p-typed-throws-and-new-syntax-cap { margin-top:6px; text-align:center; font-size:13.5px; color:#334155; background:#fff; border:1px dashed #b9c8de; border-radius:8px; padding:8px 12px; min-height:22px; }
+</style>
+</head>
+<body data-layer="l4" data-module="swift-language" data-point="typed-throws-and-new-syntax">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L4 前沿 · Swift 语言前沿</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>typed throws 与新语法速览</h1>
+    <div class="tag-row">
+      <span class="tag tag-y2026">2026 新知</span>
+      <span class="tag tag-adv">进阶</span>
+    </div>
+    <p class="kp-meta">Swift 语言前沿 · 预计 20 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p><strong>是什么：</strong>typed throws（SE-0413，Swift 6.0 定案）让你在 <code>throws</code> 后面用括号写明函数只能抛出哪种错误类型，比如 <code>func load() throws(NetworkError)</code>。注意<strong>只能指定一个类型</strong>，<code>throws(A, B, C)</code> 这种写法是不允许的。</p>
+    <p><strong>为什么需要它：</strong>旧写法裸 <code>throws</code> 不带类型，调用方就算把所有具体 case 都 catch 完，还必须再写一个通用 <code>catch</code> 兜底（社区戏称「皮卡丘 catch」）。typed throws 让编译器知道错误类型的<strong>全集</strong>：catch 齐了就不再强制兜底，throw 处还能省略类型名，直接写 <code>throw .badURL</code>。</p>
+    <p><strong>怎么用：</strong>直接把 <code>throws</code> 换成 <code>throws(你的Error类型)</code>。两个等价关系要背下来：<code>throws(any Error)</code> ≡ 裸 <code>throws</code>；<code>throws(Never)</code> ≡ 不抛错的函数。提案作者同时提醒：多数场景无类型 throws 仍然更好（尤其错误类型可能演进的基础库），typed throws 在嵌入式等需要可预测性的场景最亮眼。第 3 节动画除了对比两种 throws，还会轮播 Swift 6.2 的几张新特性卡片。</p>
+    <p><strong>使用四步：</strong></p>
+    <ol>
+      <li>定义一个遵循 Error 的 enum，把所有可能出错的情况列成 case；</li>
+      <li>函数签名写 <code>throws(这个Error类型)</code>——注意只能写一个类型；</li>
+      <li>函数内 <code>throw .某个case</code>，类型名可以省略；</li>
+      <li>调用侧 do-catch 把分支列齐即可，不用再写万能 catch。</li>
+    </ol>
+    <p><strong>高频澄清：</strong></p>
+    <ul>
+      <li>只能指定<strong>一个</strong>错误类型，<code>throws(A, B, C)</code> 不允许——多种错误用一个 enum 包装即可。</li>
+      <li><code>throws(Never)</code> 表示「永不抛错」，不是「永不返回」，别被面试题绕进去。</li>
+      <li>它还能细化 rethrows：可用 <code>throws(E)</code> 跟随闭包参数的错误类型（Hacking with Swift 举例，细节以官方文档为准）。</li>
+    </ul>
+    <p><strong>选型速查：</strong></p>
+    <ul>
+      <li>✅ 用 typed throws：错误类型封闭、可预测的代码——提案作者点名嵌入式等场景最亮眼；</li>
+      <li>❌ 仍用裸 throws：错误类型可能演进的基础库、面向不确定未来的公开 API；</li>
+      <li>🤝 搭配 rethrows：<code>throws(E)</code> 能表达「抛出闭包参数所抛的错」，语义比 rethrows 更细。</li>
+    </ul>
+    <p><strong>版本坐标：</strong>SE-0413 在 Swift 6.0（2024-09，Xcode 16）定案可用；Swift 6.2（2025 秋）带来 @concurrent、InlineArray、Span 等新特性；swift.org 2026-03 月报披露 Swift 6.3 与 SE-0509/0515、ST-0021 等提案动态（ST-0021 见下一课）。</p>
+    <p>一句话总结：typed throws 不是取代裸 throws，而是把「错误类型封闭」这一类场景的错误信息，从文档承诺升级成了编译器可验证的类型承诺。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：快递面单上的「内置物品」栏</strong><p>裸 throws 像面单不写内容，签收时不管拆出什么都得照单全收（必须写通用 catch）；typed throws 是面单写明「仅含易碎品 NetworkError」，分拣（catch 分支）列完就不需要「其他未知物品」兜底框。<em>类比不成立的地方</em>：现实面单可能写错漏写，而编译器会强制保证你写的就是全部——面单会说谎，类型系统不会。</p></div>
+    <div class="analogy-card"><strong>类比 2：餐厅菜单点单</strong><p>旧菜单只有「套餐不确定」（裸 throws），后厨上什么你吃什么；新菜单标了「本店只出这几道菜」（throws(菜单Error)），你把这几道菜的对策点齐即可，不用为「外星料理」留后手。<em>类比不成立的地方</em>：餐厅可能临时换菜，typed throws 的「菜单」要换就得改函数签名——所有调用方都要跟着重新编译，这是它的约束成本。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-typed-throws-and-new-syntax-stage">
+        <div class="p-typed-throws-and-new-syntax-topbar">
+          <span>SE-0413 throws 模式：</span>
+          <button type="button" class="p-typed-throws-and-new-syntax-modebtn p-typed-throws-and-new-syntax-on" id="p-typed-throws-and-new-syntax-bare">裸 throws</button>
+          <button type="button" class="p-typed-throws-and-new-syntax-modebtn" id="p-typed-throws-and-new-syntax-typedbtn">typed throws</button>
+        </div>
+        <div class="p-typed-throws-and-new-syntax-row">
+          <div class="p-typed-throws-and-new-syntax-machine"><b>🏭 函数打包机</b>func fetch() throws…</div>
+          <div class="p-typed-throws-and-new-syntax-cell" id="p-typed-throws-and-new-syntax-c1">catch badURL</div>
+          <div class="p-typed-throws-and-new-syntax-cell" id="p-typed-throws-and-new-syntax-c2">catch timeout</div>
+          <div class="p-typed-throws-and-new-syntax-cell" id="p-typed-throws-and-new-syntax-c3">catch 万能兜底<span class="p-typed-throws-and-new-syntax-bubble" id="p-typed-throws-and-new-syntax-bubble">不再强制 ✅</span></div>
+          <div class="p-typed-throws-and-new-syntax-box" id="p-typed-throws-and-new-syntax-box">📦 ？未知错误</div>
+        </div>
+        <div class="p-typed-throws-and-new-syntax-eq">等价关系：throws(any Error) ≡ 裸 throws ｜ throws(Never) ≡ 不抛错的函数</div>
+        <div class="p-typed-throws-and-new-syntax-topbar">
+          <span>图例：</span>
+          <span>📦 错误箱 = 被 throw 出来的错误值</span>
+          <span>🏭 打包机 = 抛错的函数</span>
+          <span>格子 = 调用侧的 catch 分支</span>
+        </div>
+        <div class="p-typed-throws-and-new-syntax-btnrow">
+          <button type="button" class="p-typed-throws-and-new-syntax-actbtn" id="p-typed-throws-and-new-syntax-throwbtn">📦 抛出一个错误</button>
+          <button type="button" class="p-typed-throws-and-new-syntax-actbtn" id="p-typed-throws-and-new-syntax-nextfeat">🎫 下一位新特性</button>
+          <div class="p-typed-throws-and-new-syntax-featcard" id="p-typed-throws-and-new-syntax-featcard"><b>Swift 6.2 新特性轮播</b>点「下一位新特性」依次认识新面孔</div>
+        </div>
+        <div class="p-typed-throws-and-new-syntax-cap" id="p-typed-throws-and-new-syntax-cap">点「▶ 播放」：看同一个错误箱子在「裸 throws」和「typed throws」两种模式下，调用侧 catch 分拣台的不同待遇</div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-typed-throws-and-new-syntax-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-typed-throws-and-new-syntax-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：裸 throws 吐出「未知类型」错误箱，具体 catch 格子关灯、箱子被迫掉进万能兜底格；typed throws 箱子标着 NetworkError，具体格子依次接住对应 case，万能格子熄灭弹出「不再强制」。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>enum NetworkError: Error { case timeout, badURL }
+
+// SE-0413：声明该函数只会抛出 NetworkError
+func fetch(from url: URL) throws(NetworkError) -&gt; Data {
+    guard !url.absoluteString.isEmpty else {
+        throw .badURL                       // throw 可省略类型名
+    }
+    return Data(url.absoluteString.utf8)
+}
+
+do {
+    let data = try fetch(from: URL(string: "https://example.com")!)
+    print(data.count)
+} catch NetworkError.badURL {               // 具体分支处理完即可
+    print("URL 不合法")
+} catch NetworkError.timeout {
+    print("请求超时")
+}                                           // ✅ 无需再写通用 catch
+
+// 等价关系：
+// throws(any Error) ≡ 裸 throws；throws(Never) ≡ 不抛错的函数</code></pre>
+    <p>面试常考这对等价写法：<code>throws(any Error)</code> 就是裸 <code>throws</code> 的「显式版」，而 <code>throws(Never)</code> 等价于一个不抛错的普通函数——类型系统把两种极端都统一进了同一套语法。</p>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "typed throws（SE-0413）的正确语法与限制是？",
+      "options": [
+        "throws(NetworkError, ParseError) 可声明两种错误类型",
+        "func load() throws(NetworkError) 声明函数只能抛出 NetworkError，且 catch 分支齐全后无需通用 catch",
+        "typed throws 要求所有错误类型遵循 Codable",
+        "throws(Never) 表示函数抛出后永不返回"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错。typed throws 只能指定一个错误类型，throws(A, B, C) 不允许；多种错误要用 enum 包装。",
+        "1": "对。括号里写明唯一错误类型，编译器据此知道错误全集，catch 齐了不再强制兜底。",
+        "2": "错。要求是该类型遵循 Error 即可，与 Codable 无关。",
+        "3": "错。throws(Never) 等价于不抛错的函数，和「永不返回」是两码事。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「typed throws 出现后，无类型 throws 已被废弃，所有新代码都应改用 typed throws。」",
+      "answer": false,
+      "explain": {
+        "true": "如果选「正确」，是把「新增能力」当成了「替代方案」——官方立场恰恰相反。",
+        "false": "对。提案作者明确建议多数场景仍用无类型 throws（尤其错误类型可能演进的基础库）；typed throws 的优势场景是错误类型封闭、可预测的代码（如嵌入式）。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "写出 throws(any Error) 与 throws(Never) 各自等价于什么，并说明 typed throws 解决的核心痛点。",
+      "keywords": ["SE-0413", "单一错误类型", "无需通用 catch", "throw .case 简写", "Swift 6.0"],
+      "reference": "throws(any Error) 等价于裸 throws；throws(Never) 等价于不抛错的函数。核心痛点：裸 throws 下调用方即使 catch 了所有已知 case，仍被强制写一个通用 catch；typed throws（SE-0413，Swift 6.0 定案）让编译器掌握错误全集，省去兜底分支，throw 处还能省略类型名（如 throw .badURL）。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l2-advanced/networking-json/error-handling.html">错误处理与 Result</a><span class="rel-why">先写过 do-try-catch 与万能 catch，才懂 typed throws 是对「兜底烦恼」的官方补丁。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="swift-testing.html">Swift Testing 官方测试框架</a><span class="rel-why">Swift Testing 的 throws 测试同样受益于更精确的错误类型。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="swift6-strict-concurrency.html">Swift 6 严格并发与数据竞争安全</a><span class="rel-why">回到 M11-1/M11-2 的并发语境：同属 Swift 6 时代的语言新工具箱。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">「throws 括号写错误，只写一个；any 等于没写，Never 等于不抛」。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（偏低、缓慢上升。依据：SE-0413 于 Swift 6.0 定案、Hacking with Swift / Donny Wals / SwiftLee 均有专文，但中文面经暂未检索到高频出现——官方已定案特性、新考点培育期，推断）</p>
+      <div class="followup"><strong>可能的追问：</strong>为什么 typed throws 只允许一个错误类型？多错误场景怎么办？</div>
+      <div class="followup"><strong>可能的追问：</strong>typed throws 对 rethrows 有什么影响？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>多错误场景可用 enum 把多个 case 包装进一个类型（把「多个类型」折叠进一个 enum）；提案如此设计以保持类型系统简洁（Future Directions 有类型推断相关未实现项，细节以提案原文为准）。对 rethrows：Hacking with Swift 文中举例，可用 throws(E) 跟随闭包参数的错误类型，表达「抛出参数所抛的错」，语义比 rethrows 更细（代码级细节以官方文档为准）。</p></details>
+    </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://github.com/swiftlang/swift-evolution/blob/main/proposals/0413-typed-throws.md" target="_blank" rel="noopener">SE-0413: Typed throws | swift-evolution</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://www.hackingwithswift.com/swift/6.0/typed-throws" target="_blank" rel="noopener">Typed throws | Hacking with Swift</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：typed throws 需 Swift 6.0+；Swift 5.x 时代教程只有裸 throws + rethrows，讲解时应指出其「未覆盖 typed throws」。另：WWDC26 第三方整理提及 defer 中 async、模块限定符 :: 等，未在 swift.org 官方博客交叉印证——待确认，不写入正文考点。</p>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：错误打包机与 catch 分拣台（p_typed_throws_and_new_syntax_ 前缀） */
+(function () {
+  'use strict';
+  var p_typed_throws_and_new_syntax_timer = null;
+  var p_typed_throws_and_new_syntax_mode = 'bare';
+  var p_typed_throws_and_new_syntax_feat = -1;
+  function p_typed_throws_and_new_syntax_$(id) { return document.getElementById('p-typed-throws-and-new-syntax-' + id); }
+  var p_typed_throws_and_new_syntax_el = {
+    bare: p_typed_throws_and_new_syntax_$('bare'),
+    typed: p_typed_throws_and_new_syntax_$('typedbtn'),
+    c1: p_typed_throws_and_new_syntax_$('c1'),
+    c2: p_typed_throws_and_new_syntax_$('c2'),
+    c3: p_typed_throws_and_new_syntax_$('c3'),
+    bubble: p_typed_throws_and_new_syntax_$('bubble'),
+    box: p_typed_throws_and_new_syntax_$('box'),
+    featcard: p_typed_throws_and_new_syntax_$('featcard'),
+    throwBtn: p_typed_throws_and_new_syntax_$('throwbtn'),
+    nextFeat: p_typed_throws_and_new_syntax_$('nextfeat'),
+    cap: p_typed_throws_and_new_syntax_$('cap'),
+    playBtn: p_typed_throws_and_new_syntax_$('play'),
+    resetBtn: p_typed_throws_and_new_syntax_$('reset')
+  };
+  var p_typed_throws_and_new_syntax_defaultCap = '点「▶ 播放」：看同一个错误箱子在「裸 throws」和「typed throws」两种模式下，调用侧 catch 分拣台的不同待遇';
+  var p_typed_throws_and_new_syntax_features = [
+    { t: '@concurrent（Swift 6.2）', d: '显式声明 async 函数去全局并发线程池执行，与默认隔离配套使用。' },
+    { t: 'InlineArray（Swift 6.2）', d: '栈上固定大小数组，写作 [40 of Sprite]，性能与内存布局更可预测。' },
+    { t: 'Span（Swift 6.2）', d: '安全访问连续内存的非拥有视图，服务系统编程与 C++ 互操作方向。' }
+  ];
+
+  function p_typed_throws_and_new_syntax_say(t) { p_typed_throws_and_new_syntax_el.cap.textContent = t; }
+
+  function p_typed_throws_and_new_syntax_stop() {
+    if (p_typed_throws_and_new_syntax_timer) { clearTimeout(p_typed_throws_and_new_syntax_timer); p_typed_throws_and_new_syntax_timer = null; }
+  }
+
+  function p_typed_throws_and_new_syntax_clear() {
+    var e = p_typed_throws_and_new_syntax_el;
+    p_typed_throws_and_new_syntax_stop();
+    e.box.className = 'p-typed-throws-and-new-syntax-box';
+    e.box.style.left = '3%';
+    e.box.textContent = '📦 ？未知错误';
+    [e.c1, e.c2, e.c3].forEach(function (c) {
+      c.classList.remove('p-typed-throws-and-new-syntax-lit', 'p-typed-throws-and-new-syntax-dim', 'p-typed-throws-and-new-syntax-target');
+    });
+    e.bubble.classList.remove('p-typed-throws-and-new-syntax-show');
+  }
+
+  function p_typed_throws_and_new_syntax_applyMode() {
+    p_typed_throws_and_new_syntax_el.bare.classList.toggle('p-typed-throws-and-new-syntax-on', p_typed_throws_and_new_syntax_mode === 'bare');
+    p_typed_throws_and_new_syntax_el.typed.classList.toggle('p-typed-throws-and-new-syntax-on', p_typed_throws_and_new_syntax_mode === 'typed');
+  }
+
+  function p_typed_throws_and_new_syntax_steps() {
+    var e = p_typed_throws_and_new_syntax_el;
+    var s = [];
+    if (p_typed_throws_and_new_syntax_mode === 'bare') {
+      s.push({ d: 300, f: function () { p_typed_throws_and_new_syntax_say('① 裸 throws：打包机吐出红色错误箱——标签「? 未知类型」，编译器不知道里面是什么'); } });
+      s.push({ d: 1200, f: function () {
+        e.c1.classList.add('p-typed-throws-and-new-syntax-dim');
+        e.c2.classList.add('p-typed-throws-and-new-syntax-dim');
+        e.c3.classList.add('p-typed-throws-and-new-syntax-lit');
+        p_typed_throws_and_new_syntax_say('② 就算你把 badURL、timeout 两个已知 case 都 catch 完（格子关灯），编译器仍不放心');
+      } });
+      s.push({ d: 1400, f: function () {
+        e.box.style.left = '76%';
+        e.c3.classList.add('p-typed-throws-and-new-syntax-target');
+        p_typed_throws_and_new_syntax_say('③ 箱子被迫掉进「万能兜底」格——你必须再写一个通用 catch（皮卡丘 catch）');
+      } });
+      s.push({ d: 1600, f: function () { p_typed_throws_and_new_syntax_say('④ 裸 throws 的代价：错误全集未知 → 兜底分支逃不掉。切到「typed throws」对比看看'); } });
+      s.push({ d: 1400, f: function () {
+        p_typed_throws_and_new_syntax_say('提醒：万能 catch 不是坏习惯，而是裸 throws 下的「被迫营业」——类型信息缺失才是根源');
+      } });
+    } else {
+      s.push({ d: 300, f: function () {
+        e.box.classList.add('p-typed-throws-and-new-syntax-typed');
+        e.box.textContent = '📦 NetworkError';
+        p_typed_throws_and_new_syntax_say('① typed throws：函数签名写明 throws(NetworkError)——错误全集登记在案');
+      } });
+      s.push({ d: 1200, f: function () {
+        e.c1.classList.add('p-typed-throws-and-new-syntax-lit');
+        p_typed_throws_and_new_syntax_say('② catch NetworkError.badURL 格子亮灯——编译器知道列齐这两个分支就够了');
+      } });
+      s.push({ d: 1100, f: function () {
+        e.c2.classList.add('p-typed-throws-and-new-syntax-lit');
+        e.c3.classList.add('p-typed-throws-and-new-syntax-dim');
+        e.bubble.classList.add('p-typed-throws-and-new-syntax-show');
+        p_typed_throws_and_new_syntax_say('③ 两个具体格子接住所有可能——万能兜底格熄灭，弹出「不再强制」');
+      } });
+      s.push({ d: 1300, f: function () {
+        e.box.style.left = '34%';
+        e.c1.classList.add('p-typed-throws-and-new-syntax-target');
+        p_typed_throws_and_new_syntax_say('④ throw .badURL 直落对应格子（类型名都可省略）——这就是 typed throws 的清爽调用侧');
+      } });
+      s.push({ d: 1400, f: function () {
+        p_typed_throws_and_new_syntax_say('取舍：错误类型要演进的基础库仍建议裸 throws；错误封闭、要可预测的代码（如嵌入式）再上 typed throws');
+      } });
+      s.push({ d: 1400, f: function () {
+        p_typed_throws_and_new_syntax_say('再点「📦 抛出一个错误」重放本分镜；切到另一种 throws 模式可看分拣台的另一套结果');
+      } });
+    }
+    return s;
+  }
+
+  function p_typed_throws_and_new_syntax_schedule(i, steps) {
+    if (i >= steps.length) return;
+    p_typed_throws_and_new_syntax_timer = setTimeout(function () {
+      steps[i].f();
+      p_typed_throws_and_new_syntax_schedule(i + 1, steps);
+    }, steps[i].d);
+  }
+
+  function p_typed_throws_and_new_syntax_play() {
+    p_typed_throws_and_new_syntax_clear();
+    p_typed_throws_and_new_syntax_schedule(0, p_typed_throws_and_new_syntax_steps());
+  }
+
+  function p_typed_throws_and_new_syntax_reset() {
+    p_typed_throws_and_new_syntax_clear();
+    p_typed_throws_and_new_syntax_say(p_typed_throws_and_new_syntax_defaultCap);
+  }
+
+  function p_typed_throws_and_new_syntax_nextFeature() {
+    var e = p_typed_throws_and_new_syntax_el;
+    p_typed_throws_and_new_syntax_feat = (p_typed_throws_and_new_syntax_feat + 1) % p_typed_throws_and_new_syntax_features.length;
+    var f = p_typed_throws_and_new_syntax_features[p_typed_throws_and_new_syntax_feat];
+    e.featcard.innerHTML = '<b></b>';
+    e.featcard.firstChild.textContent = f.t;
+    e.featcard.appendChild(document.createTextNode(f.d));
+    p_typed_throws_and_new_syntax_say('新特性 ' + (p_typed_throws_and_new_syntax_feat + 1) + '/3：' + f.t + ' —— ' + f.d);
+  }
+
+  var e = p_typed_throws_and_new_syntax_el;
+  if (e.playBtn) e.playBtn.addEventListener('click', p_typed_throws_and_new_syntax_play);
+  if (e.resetBtn) e.resetBtn.addEventListener('click', p_typed_throws_and_new_syntax_reset);
+  if (e.bare) e.bare.addEventListener('click', function () { p_typed_throws_and_new_syntax_mode = 'bare'; p_typed_throws_and_new_syntax_applyMode(); p_typed_throws_and_new_syntax_reset(); });
+  if (e.typed) e.typed.addEventListener('click', function () { p_typed_throws_and_new_syntax_mode = 'typed'; p_typed_throws_and_new_syntax_applyMode(); p_typed_throws_and_new_syntax_reset(); });
+  if (e.throwBtn) e.throwBtn.addEventListener('click', p_typed_throws_and_new_syntax_play);
+  if (e.nextFeat) e.nextFeat.addEventListener('click', p_typed_throws_and_new_syntax_nextFeature);
+  p_typed_throws_and_new_syntax_applyMode();
+})();
+</script>
+</body>
+</html>

@@ -232,11 +232,20 @@ Task { await counter.increment() }              // 外部调用需要 await</cod
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（Swift 并发已成新一代必问方向；老项目用 GCD 的候选人也常被要求现场对比两者）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（Swift 并发已成新一代必问方向；老项目用 GCD 的候选人也常被要求现场对比两者）（依据：牛客 iOS 面经高频，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>actor 是可重入的吗？会带来什么问题？</div>
       <div class="followup"><strong>可能的追问：</strong>Task { } 和 Task.detached 的区别？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>actor 可重入：任务在 await 处挂起期间，其他任务可以进入同一 actor 执行；跨 await 对状态做的假设可能失效，不变量要自己维护。Task.init 继承当前上下文的 actor 隔离与优先级；detached 完全脱离继承，需要自己指定执行上下文，慎用。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/documentation/dispatch" target="_blank" rel="noopener">Dispatch | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://developer.apple.com/documentation/dispatch/dispatchqueue" target="_blank" rel="noopener">DispatchQueue | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：Swift 结构化并发（async/await、AsyncSequence）已是官方文档并行的主线用法，新代码优先考虑 Swift Concurrency。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

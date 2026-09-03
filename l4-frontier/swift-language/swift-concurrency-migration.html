@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>严格并发迁移策略 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-swift-concurrency-migration- */
+.p-swift-concurrency-migration-topbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px; font-size:13px; color:#475569; }
+.p-swift-concurrency-migration-modebtn { border:1px solid #cbd5e1; background:#fff; border-radius:999px; padding:4px 12px; font-size:12.5px; cursor:pointer; }
+.p-swift-concurrency-migration-modebtn.p-swift-concurrency-migration-on { background:#0a84ff; color:#fff; border-color:#0a84ff; }
+.p-swift-concurrency-migration-building { position:relative; border:2px solid #7c3aed; border-radius:12px; background:#faf5ff; padding:10px 12px 12px; }
+.p-swift-concurrency-migration-banner { position:absolute; left:50%; top:-14px; transform:translateX(-50%); background:#0a84ff; color:#fff; font-size:12px; font-weight:700; border-radius:999px; padding:3px 14px; opacity:0; transition:opacity .5s; white-space:nowrap; }
+.p-swift-concurrency-migration-banner.p-swift-concurrency-migration-show { opacity:1; }
+.p-swift-concurrency-migration-floorrow { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+.p-swift-concurrency-migration-floor { flex:1 1 110px; border:1px solid #ddd6fe; background:#fff; border-radius:8px; padding:6px 8px; font-size:12px; color:#5b21b6; min-height:44px; }
+.p-swift-concurrency-migration-sticker { display:inline-block; margin-top:4px; font-size:10.5px; font-weight:700; color:#92400e; background:#fef3c7; border:1px solid #fcd34d; border-radius:99px; padding:1px 8px; opacity:0; transform:scale(.6); transition:opacity .4s, transform .4s; }
+.p-swift-concurrency-migration-sticker.p-swift-concurrency-migration-stick { opacity:1; transform:scale(1); }
+.p-swift-concurrency-migration-lane { position:relative; height:50px; margin:10px 0 4px; border-top:1px dashed #e2e8f0; }
+.p-swift-concurrency-migration-person { position:absolute; left:8%; top:8px; font-size:13px; font-weight:700; color:#0a84ff; background:#eff6ff; border:1.5px solid #93c5fd; border-radius:99px; padding:5px 12px; transition:left .9s ease-in-out; white-space:nowrap; }
+.p-swift-concurrency-migration-person.p-swift-concurrency-migration-atpool { left:66%; }
+.p-swift-concurrency-migration-person.p-swift-concurrency-migration-concurrent::after { content:" 🧳@concurrent"; font-size:11px; color:#b45309; }
+.p-swift-concurrency-migration-pool { position:absolute; right:2%; top:10px; font-size:12px; color:#0e7490; background:#ecfeff; border:1.5px solid #67e8f9; border-radius:99px; padding:4px 10px; white-space:nowrap; }
+.p-swift-concurrency-migration-btnrow { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:8px 0; font-size:12.5px; color:#475569; }
+.p-swift-concurrency-migration-actbtn { border:1px solid #7c3aed; background:#fff; color:#7c3aed; border-radius:999px; padding:4px 12px; font-size:12.5px; cursor:pointer; }
+.p-swift-concurrency-migration-config { display:none; margin-top:6px; font-family:ui-monospace, Menlo, monospace; font-size:12px; color:#334155; background:#0f172a; color:#e2e8f0; border-radius:8px; padding:10px 12px; line-height:1.7; }
+.p-swift-concurrency-migration-config.p-swift-concurrency-migration-show { display:block; }
+.p-swift-concurrency-migration-cap { margin-top:6px; text-align:center; font-size:13.5px; color:#334155; background:#fff; border:1px dashed #b9c8de; border-radius:8px; padding:8px 12px; min-height:22px; }
+</style>
+</head>
+<body data-layer="l4" data-module="swift-language" data-point="swift-concurrency-migration">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L4 前沿 · Swift 语言前沿</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>严格并发迁移策略</h1>
+    <div class="tag-row">
+      <span class="tag tag-y2026">2026 新知</span>
+      <span class="tag tag-adv">进阶</span>
+    </div>
+    <p class="kp-meta">Swift 语言前沿 · 预计 25 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p><strong>是什么：</strong>SE-0466（已在 Swift 6.2 实现）允许一个模块把「未标注代码的默认隔离」从 nonisolated 改成 MainActor——写法是 SwiftPM 里的 <code>.defaultIsolation(MainActor.self)</code>，或编译器选项 <code>-default-isolation MainActor</code>。这样写 UI App 时不用到处贴 @MainActor，编译器默认你的代码就跑在主 actor 上。</p>
+    <p><strong>为什么需要它：</strong>Swift 6 严格模式下，「默认一切皆可并发」让单线程的 UI 代码充满误报（官方称 false-positive）。MainActor 默认隔离把默认翻转过来：<strong>默认串行安全，需要并发时用 nonisolated 显式退出</strong>——这正是 Swift 6.2「Approachable Concurrency（平易近人的并发）」的核心思路。</p>
+    <p><strong>怎么用、用在哪：</strong>官方提案的定位很明确——适合 App、命令行工具、脚本这类「实际串行」的目标；<strong>明确不适合通用库和高并发服务端</strong>（它们要能服务任意隔离域）。Swift 6.2 还配套了两个开关：<code>nonisolated-nonsending-by-default</code>（async 函数默认跑在调用者的执行上下文）和 <code>@concurrent</code>（显式声明去并发线程池）。注意一个易混点：默认隔离改变的是「代码归谁管」，不等于「代码永远跑在主线程」——第 5 节判断题就考这个。</p>
+    <p><strong>三个配套开关，各管一件事：</strong></p>
+    <ul>
+      <li><code>defaultIsolation(MainActor.self)</code> / <code>-default-isolation MainActor</code>：把模块的默认隔离翻转到主 actor（SE-0466）。</li>
+      <li><code>nonisolated-nonsending-by-default</code>：async 函数默认在调用者的执行上下文里跑，不乱跳线程池。</li>
+      <li><code>@concurrent</code>：显式声明「这个 async 函数要去全局并发线程池执行」。</li>
+    </ul>
+    <p><strong>老项目渐进迁移四步（官方推荐思路）：</strong></p>
+    <ol>
+      <li>保持 Swift 5 语言模式，先调高严格并发检查级别，把警告收集成清单；</li>
+      <li>配合 Upcoming Features 开关与迁移工具的 fix-it，修完一个模块；</li>
+      <li>把该模块切到 Swift 6 语言模式——报错早已修完，冲击最小；</li>
+      <li>UI 为主的新模块可考虑 MainActor 默认隔离减少标注；库代码慎用。</li>
+    </ol>
+    <p><strong>高频澄清：</strong></p>
+    <ul>
+      <li><code>-default-isolation</code> 只有 <code>MainActor</code> 与 <code>nonisolated</code> 两种取值（SE-0466 提案原文）。</li>
+      <li>未显式设置的 SPM 包，默认仍是 nonisolated（Donny Wals 文所述，与提案一致）。</li>
+      <li>「默认隔离归属」与「执行线程」是两回事——面试追问最爱在这里挖坑。</li>
+      <li>开启以整个模块（target）为单位，不存在「模块里半开半关」的中间态。</li>
+    </ul>
+    <p><strong>适用边界速查：</strong></p>
+    <ul>
+      <li>✅ 适合：App、命令行工具、脚本——代码实际串行的目标；</li>
+      <li>❌ 不适合：通用基础库——API 会被任意隔离域调用，默认主 actor 等于锁死调用方；</li>
+      <li>❌ 不适合：高并发服务端——它们恰恰需要「默认可并发」的世界观。</li>
+    </ul>
+    <p><strong>版本坐标：</strong>Swift ≤6.1 默认 nonisolated；Swift 6.2（2025 秋）起才可 opt-in MainActor 默认隔离，SPM 包未显式设置时仍是 nonisolated。一句话总结：这是「给 App 用的默认值翻转」，不是「全 Swift 的新默认」。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：公司工位制度</strong><p>老制度（nonisolated 默认）是「默认人人远程办公，进总部要申请工牌」→ 于是到处办手续（满屏 @MainActor）；新制度（MainActor 默认）是「默认工位都在总部大楼，要出外勤才申请」→ 一步到位。<em>类比不成立的地方</em>：总部（主线程）不是性能最优解——重计算的「外勤」（@concurrent）仍然要主动申请，不能因为方便就把重活都堆在总部。</p></div>
+    <div class="analogy-card"><strong>类比 2：小区门禁方向反转</strong><p>过去默认小区开放、访客逐个登记（编译器逐个排查并发风险）；现在默认刷卡进出、访客才报备（并发是显式例外）。安全基线提高了，日常摩擦反而减少了。<em>类比不成立的地方</em>：门禁管的是「进出」，默认隔离管的是「默认归属」——真正决定代码跑在哪个线程的还有执行语义那套开关，两者不是一回事。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-swift-concurrency-migration-stage">
+        <div class="p-swift-concurrency-migration-topbar">
+          <span>SE-0466 默认隔离：</span>
+          <button type="button" class="p-swift-concurrency-migration-modebtn p-swift-concurrency-migration-on" id="p-swift-concurrency-migration-off">OFF · 默认 nonisolated</button>
+          <button type="button" class="p-swift-concurrency-migration-modebtn" id="p-swift-concurrency-migration-on">ON · 默认 MainActor</button>
+        </div>
+        <div class="p-swift-concurrency-migration-building">
+          <span class="p-swift-concurrency-migration-banner" id="p-swift-concurrency-migration-banner">默认 MainActor 隔离</span>
+          <b>🏢 UI 大楼（App 模块）</b>
+          <div class="p-swift-concurrency-migration-floorrow">
+            <div class="p-swift-concurrency-migration-floor">ProfileView.body<br><span class="p-swift-concurrency-migration-sticker">@MainActor</span></div>
+            <div class="p-swift-concurrency-migration-floor">SettingsVM.load()<br><span class="p-swift-concurrency-migration-sticker">@MainActor</span></div>
+            <div class="p-swift-concurrency-migration-floor">renderList()<br><span class="p-swift-concurrency-migration-sticker">@MainActor</span></div>
+            <div class="p-swift-concurrency-migration-floor">onTapHandler()<br><span class="p-swift-concurrency-migration-sticker">@MainActor</span></div>
+          </div>
+        </div>
+        <div class="p-swift-concurrency-migration-lane">
+          <div class="p-swift-concurrency-migration-person" id="p-swift-concurrency-migration-person">🧑‍💼 async 小人</div>
+          <div class="p-swift-concurrency-migration-pool">🏊 全局并发线程池</div>
+        </div>
+        <div class="p-swift-concurrency-migration-btnrow">
+          <button type="button" class="p-swift-concurrency-migration-actbtn" id="p-swift-concurrency-migration-trip">🧳 @concurrent 出差</button>
+          <button type="button" class="p-swift-concurrency-migration-actbtn" id="p-swift-concurrency-migration-configbtn">📄 查看 SwiftPM 配置</button>
+        </div>
+        <div class="p-swift-concurrency-migration-config" id="p-swift-concurrency-migration-config">// Package.swift（SE-0466，Swift 6.2+）<br>.target(name: "MyApp",<br>    swiftSettings: [.defaultIsolation(MainActor.self)])<br>// 命令行等价：-default-isolation MainActor</div>
+        <div class="p-swift-concurrency-migration-topbar">
+          <span>图例：</span>
+          <span>🧑‍💼 async 小人 = 一个异步函数</span>
+          <span>🏊 泳池 = 全局并发线程池</span>
+          <span>🟡 贴纸 = 手写 @MainActor 标注</span>
+        </div>
+        <div class="p-swift-concurrency-migration-cap" id="p-swift-concurrency-migration-cap">点「▶ 播放」：对比 OFF（默认 nonisolated）与 ON（默认 MainActor）两种模式下，贴纸数量与 async 小人的去向</div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-swift-concurrency-migration-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-swift-concurrency-migration-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：OFF 模式下每个 UI 函数都要手动贴 @MainActor 贴纸、async 小人默认跳进全局并发线程池；切到 ON 后大楼挂上「默认 MainActor」横幅、贴纸消失、小人留在楼内——要出外勤得用 @concurrent 显式申请。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>// Package.swift：为整个 target 开启 MainActor 默认隔离（SE-0466，Swift 6.2+）
+.target(
+    name: "MyApp",
+    swiftSettings: [
+        .defaultIsolation(MainActor.self)   // 未标注代码默认隔离到 MainActor
+    ]
+)
+
+// 之后 App 代码不再需要到处写 @MainActor：
+struct ProfileView: View {                  // 默认已在主 actor 隔离域
+    var body: some View { Text("Hello") }
+}
+
+// 需要真正并行时，显式声明离开主 actor：
+@concurrent                                  // Swift 6.2：放到并发线程池执行
+func fetchAvatar(url: URL) async throws -&gt; Data {
+    let (data, _) = try await URLSession.shared.data(from: url)
+    return data                              // 返回到调用者（主 actor）上下文
+}
+
+// 不想让某个声明继承默认隔离：加 nonisolated（SE-0449 起可用于任意声明）
+nonisolated func pureCalc(_ x: Int) -&gt; Int { x * 2 }</code></pre>
+    <p>SwiftPM 的 <code>swiftSettings</code> 写法与直接传 <code>-default-isolation MainActor</code> 编译器选项效果等价，选其一即可；库模块请保持默认 nonisolated，不要跟风开启。</p>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "关于 Swift 6.2 的 MainActor 默认隔离（SE-0466），说法正确的是？",
+      "options": [
+        "它让所有 Swift 模块从此默认隔离到主 actor",
+        "它最适合通用基础库和高并发服务端",
+        "开启后，未标注的代码默认隔离到 MainActor，需要并发时用 nonisolated 或 @concurrent 显式声明",
+        "它是 Swift 6.0 语言模式自带的默认行为"
+      ],
+      "answer": 2,
+      "explain": {
+        "0": "错。它是逐模块显式 opt-in 的，不开启的模块完全不受影响。",
+        "1": "错。官方提案明确指出库与服务端不适合，适合的是 App/CLI/脚本这类实际串行的代码。",
+        "2": "对。默认翻转成「串行安全」，并发成为需要显式声明的例外。",
+        "3": "错。SE-0466 在 Swift 6.2 才实现，而且需要手动开启，不是语言模式自带。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「给新项目开启 MainActor 默认隔离后，async 函数就永远不会离开主线程执行了。」",
+      "answer": false,
+      "explain": {
+        "true": "如果选「正确」，是把「隔离归属」与「执行线程」混为一谈了——这正是最容易踩的坑。",
+        "false": "对。MainActor 默认隔离改变的是「隔离推断」；async 函数是否离开主线程由执行语义决定——Swift 6.2 另有 nonisolated-nonsending-by-default（默认在调用者上下文执行）与 @concurrent（显式去并发池）控制。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "你要把一个老 UIKit App 迁移到 Swift 6 严格并发，请描述一个官方推荐的渐进策略。",
+      "keywords": ["逐模块", "Upcoming Features", "fix-it", "先警告后切换", "MainActor 默认隔离"],
+      "reference": "逐模块（target）推进：先保持 Swift 5 模式并提高严格并发检查收集警告，配合 Upcoming Features 开关与迁移工具的 fix-it 修完一个模块，再把它切到 Swift 6 语言模式；对 UI 为主的新模块可考虑 Swift 6.2 的 MainActor 默认隔离减少标注；库代码慎用 MainActor 默认（详见官方迁移指南）。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="swift6-strict-concurrency.html">Swift 6 严格并发与数据竞争安全</a><span class="rel-why">先知道严格模式为什么会满屏报错，才理解默认隔离是为了消除误报。</span></div>
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l2-advanced/concurrency-gcd/swift-concurrency.html">async/await 与 actor</a><span class="rel-why">@MainActor、nonisolated、隔离域这些词的底层概念都在 L2 并发这一课。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="typed-throws-and-new-syntax.html">typed throws 与新语法速览</a><span class="rel-why">继续铺「Swift 6.2/6.3 时代工具箱」：默认隔离之后是新语法。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l1-basics/swiftui-ui/swiftui-view.html">第一个 SwiftUI 页面</a><span class="rel-why">SwiftUI 的 View 本就活在主线程世界，MainActor 默认隔离与它天然契合。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">「新 App 开 MainActor 默认，库别跟风；并发例外 nonisolated，真并行 @concurrent」。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（上升趋势。依据：SE-0466 为 Swift 6.2 旗舰特性、WWDC25 主打「Approachable Concurrency」，中文社区 2025 下半年起大量讨论其取舍——官方新特性、预计成为新考点，推断；直接面经真题暂未检索到，面经说法：无）</p>
+      <div class="followup"><strong>可能的追问：</strong>MainActor 默认隔离为什么不推荐给通用库？</div>
+      <div class="followup"><strong>可能的追问：</strong>-default-isolation 有哪几个取值？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>库的 API 会被任意隔离域调用，默认主 actor 会把调用方锁死在主线程，通用性受损（SE-0466 提案原文观点）。-default-isolation 只有 MainActor 与 nonisolated 两种取值（SE-0466 提案原文）；Xcode 构建设置里对应 SWIFT_DEFAULT_ACTOR_ISOLATION（该设置名来自搜索结果，未读到官方文档原文，细节待确认）。</p></details>
+    </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://github.com/swiftlang/swift-evolution/blob/main/proposals/0466-control-default-actor-isolation.md" target="_blank" rel="noopener">SE-0466: Control default actor isolation inference | swift-evolution</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://swift.org/blog/swift-6.2-released/" target="_blank" rel="noopener">Swift 6.2 Released | swift.org</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：Swift ≤6.1 默认 nonisolated（「并发假设」）；Swift 6.2 起可 opt-in MainActor 默认隔离；SPM 包未显式设置时仍为 nonisolated（Donny Wals 文所述，与 SE-0466 一致）。</p>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：SE-0466 默认隔离 OFF/ON 对比（p_swift_concurrency_migration_ 前缀） */
+(function () {
+  'use strict';
+  var p_swift_concurrency_migration_timer = null;
+  var p_swift_concurrency_migration_tripTimer = null;
+  var p_swift_concurrency_migration_mode = 'off';
+  function p_swift_concurrency_migration_$(id) { return document.getElementById('p-swift-concurrency-migration-' + id); }
+  var p_swift_concurrency_migration_el = {
+    off: p_swift_concurrency_migration_$('off'),
+    on: p_swift_concurrency_migration_$('on'),
+    banner: p_swift_concurrency_migration_$('banner'),
+    person: p_swift_concurrency_migration_$('person'),
+    config: p_swift_concurrency_migration_$('config'),
+    configBtn: p_swift_concurrency_migration_$('configbtn'),
+    tripBtn: p_swift_concurrency_migration_$('trip'),
+    cap: p_swift_concurrency_migration_$('cap'),
+    playBtn: p_swift_concurrency_migration_$('play'),
+    resetBtn: p_swift_concurrency_migration_$('reset'),
+    stickers: Array.prototype.slice.call(document.querySelectorAll('.p-swift-concurrency-migration-sticker'))
+  };
+  var p_swift_concurrency_migration_defaultCap = '点「▶ 播放」：对比 OFF（默认 nonisolated）与 ON（默认 MainActor）两种模式下，贴纸数量与 async 小人的去向';
+
+  function p_swift_concurrency_migration_say(t) { p_swift_concurrency_migration_el.cap.textContent = t; }
+
+  function p_swift_concurrency_migration_stopAll() {
+    if (p_swift_concurrency_migration_timer) { clearTimeout(p_swift_concurrency_migration_timer); p_swift_concurrency_migration_timer = null; }
+    if (p_swift_concurrency_migration_tripTimer) { clearTimeout(p_swift_concurrency_migration_tripTimer); p_swift_concurrency_migration_tripTimer = null; }
+  }
+
+  function p_swift_concurrency_migration_clear() {
+    var e = p_swift_concurrency_migration_el;
+    p_swift_concurrency_migration_stopAll();
+    e.person.className = 'p-swift-concurrency-migration-person';
+    e.person.textContent = '🧑‍💼 async 小人';
+    e.banner.classList.remove('p-swift-concurrency-migration-show');
+    e.stickers.forEach(function (s) { s.classList.remove('p-swift-concurrency-migration-stick'); });
+  }
+
+  function p_swift_concurrency_migration_applyMode() {
+    p_swift_concurrency_migration_el.off.classList.toggle('p-swift-concurrency-migration-on', p_swift_concurrency_migration_mode === 'off');
+    p_swift_concurrency_migration_el.on.classList.toggle('p-swift-concurrency-migration-on', p_swift_concurrency_migration_mode === 'on');
+  }
+
+  function p_swift_concurrency_migration_steps() {
+    var e = p_swift_concurrency_migration_el;
+    var s = [];
+    if (p_swift_concurrency_migration_mode === 'off') {
+      s.push({ d: 300, f: function () { p_swift_concurrency_migration_say('① 模式 OFF：语言默认「人人皆可并发」（nonisolated），主线程不特殊'); } });
+      s.push({ d: 1000, f: function () {
+        e.stickers.forEach(function (s2, i) { if (i < 2) setTimeout(function () { s2.classList.add('p-swift-concurrency-migration-stick'); }, i * 350); });
+        p_swift_concurrency_migration_say('② 想让 UI 代码安全？每个函数都得手动贴 @MainActor 贴纸——满屏贴纸，漏贴就误报');
+      } });
+      s.push({ d: 1900, f: function () {
+        e.stickers[2].classList.add('p-swift-concurrency-migration-stick');
+        e.stickers[3].classList.add('p-swift-concurrency-migration-stick');
+        p_swift_concurrency_migration_say('③ 贴纸越贴越多：单线程 UI 代码被并发检查「误伤」（官方称 false-positive）');
+      } });
+      s.push({ d: 1600, f: function () {
+        e.person.classList.add('p-swift-concurrency-migration-atpool');
+        p_swift_concurrency_migration_say('④ async 小人调用后默认跳进全局并发线程池执行——「默认可并发」的另一个侧面');
+      } });
+      s.push({ d: 1600, f: function () { p_swift_concurrency_migration_say('⑤ 切到「ON · 默认 MainActor」看看 SE-0466 怎么把这些摩擦一步消掉'); } });
+      s.push({ d: 1500, f: function () {
+        p_swift_concurrency_migration_say('提醒：误报多不是你写错了——是「默认可并发」的假设根本不适合单线程 UI 代码，所以要翻转默认');
+      } });
+    } else {
+      s.push({ d: 300, f: function () { p_swift_concurrency_migration_say('① 模式 ON（SE-0466）：.defaultIsolation(MainActor.self) 生效'); } });
+      s.push({ d: 1000, f: function () {
+        e.banner.classList.add('p-swift-concurrency-migration-show');
+        p_swift_concurrency_migration_say('② 大楼自动挂上「默认 MainActor」横幅——手写贴纸的人群消失了');
+      } });
+      s.push({ d: 1500, f: function () {
+        p_swift_concurrency_migration_say('③ async 小人不再跳泳池：默认留在调用者（大楼）上下文执行——需要真并行才显式声明');
+      } });
+      s.push({ d: 1600, f: function () {
+        p_swift_concurrency_migration_say('④ 并发从默认变成选项：注意「隔离归属」≠「执行线程」，由 nonisolated-nonsending-by-default / @concurrent 等开关共同决定');
+      } });
+      s.push({ d: 1600, f: function () { p_swift_concurrency_migration_say('⑤ 点「🧳 @concurrent 出差」看显式并发，或「📄 查看 SwiftPM 配置」看开启写法'); } });
+      s.push({ d: 1500, f: function () {
+        p_swift_concurrency_migration_say('对照记忆：OFF = 满屏贴纸 + 跳泳池；ON = 零贴纸 + 留在楼内，要出外勤再申请');
+      } });
+    }
+    return s;
+  }
+
+  function p_swift_concurrency_migration_schedule(i, steps) {
+    if (i >= steps.length) return;
+    p_swift_concurrency_migration_timer = setTimeout(function () {
+      steps[i].f();
+      p_swift_concurrency_migration_schedule(i + 1, steps);
+    }, steps[i].d);
+  }
+
+  function p_swift_concurrency_migration_play() {
+    p_swift_concurrency_migration_clear();
+    p_swift_concurrency_migration_schedule(0, p_swift_concurrency_migration_steps());
+  }
+
+  function p_swift_concurrency_migration_reset() {
+    p_swift_concurrency_migration_clear();
+    p_swift_concurrency_migration_say(p_swift_concurrency_migration_defaultCap);
+  }
+
+  function p_swift_concurrency_migration_trip() {
+    var e = p_swift_concurrency_migration_el;
+    if (p_swift_concurrency_migration_tripTimer) { clearTimeout(p_swift_concurrency_migration_tripTimer); p_swift_concurrency_migration_tripTimer = null; }
+    e.person.classList.add('p-swift-concurrency-migration-concurrent');
+    e.person.classList.add('p-swift-concurrency-migration-atpool');
+    p_swift_concurrency_migration_say('@concurrent 出差：显式声明跳进全局并发线程池干活，干完返回调用者上下文');
+    p_swift_concurrency_migration_tripTimer = setTimeout(function () {
+      e.person.classList.remove('p-swift-concurrency-migration-atpool');
+      p_swift_concurrency_migration_tripTimer = setTimeout(function () {
+        e.person.classList.remove('p-swift-concurrency-migration-concurrent');
+        p_swift_concurrency_migration_tripTimer = null;
+      }, 950);
+    }, 1400);
+  }
+
+  var e = p_swift_concurrency_migration_el;
+  if (e.playBtn) e.playBtn.addEventListener('click', p_swift_concurrency_migration_play);
+  if (e.resetBtn) e.resetBtn.addEventListener('click', p_swift_concurrency_migration_reset);
+  if (e.off) e.off.addEventListener('click', function () { p_swift_concurrency_migration_mode = 'off'; p_swift_concurrency_migration_applyMode(); p_swift_concurrency_migration_reset(); });
+  if (e.on) e.on.addEventListener('click', function () { p_swift_concurrency_migration_mode = 'on'; p_swift_concurrency_migration_applyMode(); p_swift_concurrency_migration_reset(); });
+  if (e.tripBtn) e.tripBtn.addEventListener('click', p_swift_concurrency_migration_trip);
+  if (e.configBtn) e.configBtn.addEventListener('click', function () { e.config.classList.toggle('p-swift-concurrency-migration-show'); });
+  p_swift_concurrency_migration_applyMode();
+})();
+</script>
+</body>
+</html>

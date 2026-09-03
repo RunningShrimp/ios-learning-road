@@ -126,6 +126,42 @@ const SITE_DATA = {
           ]
         }
       ]
+    },
+    {
+      id: 'l4', name: 'L4 前沿', dir: 'l4-frontier', color: '#30d158',
+      goal: '目标：掌握 2025-2026 iOS 生态最新演进。Swift 6 严格并发、端侧大模型、WWDC 新能力与新面试风向（内容均来自 2026-09 检索确证来源）。',
+      modules: [
+        {
+          id: 'swift-language', name: 'Swift 语言前沿',
+          desc: 'Swift 6 严格并发、迁移策略与官方测试框架',
+          points: [
+            { id: 'swift6-strict-concurrency', title: 'Swift 6 严格并发与数据竞争安全', file: 'swift6-strict-concurrency.html', tags: ['2026 新知', '面试高频'], mins: 25, desc: '语言模式开启数据竞争检查，警告变错误' },
+            { id: 'swift-concurrency-migration', title: '严格并发迁移策略', file: 'swift-concurrency-migration.html', tags: ['2026 新知', '进阶'], mins: 25, desc: 'MainActor 默认隔离与逐模块迁移' },
+            { id: 'typed-throws-and-new-syntax', title: 'typed throws 与新语法速览', file: 'typed-throws-and-new-syntax.html', tags: ['2026 新知', '进阶'], mins: 20, desc: '错误也带类型：typed throws 与近年新特性' },
+            { id: 'swift-testing', title: 'Swift Testing 官方测试框架', file: 'swift-testing.html', tags: ['2026 新知', '面试高频'], mins: 25, desc: '#expect、参数化与异步测试' }
+          ]
+        },
+        {
+          id: 'ai-on-device', name: 'Apple Intelligence 与端侧 AI',
+          desc: '系统智能、Foundation Models 与 App Intents',
+          points: [
+            { id: 'apple-intelligence-overview', title: 'Apple Intelligence 全景', file: 'apple-intelligence-overview.html', tags: ['2026 新知', '进阶'], mins: 20, desc: '系统级个人智能的组成与现状' },
+            { id: 'foundation-models-api', title: 'Foundation Models API', file: 'foundation-models-api.html', tags: ['2026 新知', '面试高频'], mins: 25, desc: '端侧大模型的免费 Swift API（iOS 26+）' },
+            { id: 'guided-generation-tools', title: '引导式生成与工具调用', file: 'guided-generation-tools.html', tags: ['2026 新知', '进阶'], mins: 25, desc: '让模型输出结构化结果并调用工具' },
+            { id: 'app-intents-ai', title: 'App Intents 与系统智能', file: 'app-intents-ai.html', tags: ['2026 新知', '进阶'], mins: 20, desc: '让 App 被 Siri 与系统智能调用' }
+          ]
+        },
+        {
+          id: 'wwdc-ui-trends', name: 'WWDC 与 UI 工程前沿',
+          desc: 'Liquid Glass、SwiftUI 新能力、Xcode AI 与面试风向',
+          points: [
+            { id: 'liquid-glass-design', title: 'Liquid Glass 设计适配', file: 'liquid-glass-design.html', tags: ['2026 新知', '进阶'], mins: 20, desc: 'iOS 26 新设计语言的适配要点' },
+            { id: 'swiftui-2026-features', title: 'SwiftUI 最新能力盘点', file: 'swiftui-2026-features.html', tags: ['2026 新知'], mins: 20, desc: 'WWDC25/26 的新能力与被解决的旧痛点' },
+            { id: 'xcode-ai-coding', title: 'Xcode AI 辅助编码', file: 'xcode-ai-coding.html', tags: ['2026 新知', '面试高频'], mins: 15, desc: 'Xcode 26/27 内置编码智能' },
+            { id: 'ios-interview-trends-2026', title: '2026 iOS 面试新趋势', file: 'ios-interview-trends-2026.html', tags: ['面试高频', '2026 新知'], mins: 20, desc: '牛客面经风向：新考点与传统题变化（面经归纳）' }
+          ]
+        }
+      ]
     }
   ]
 };

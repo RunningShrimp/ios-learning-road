@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>引导式生成与工具调用 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-guided-generation-tools- */
+.p-guided-generation-tools-stagebox { position:relative; height:390px; border:1px dashed #cbd5e1; border-radius:10px; background:linear-gradient(180deg,#f8fafc,#eef4fb); overflow:hidden; }
+.p-guided-generation-tools-fluff { position:absolute; left:3%; top:9%; width:19%; height:19%; border:2px dashed #f472b6; border-radius:42% 58% 55% 45%; background:#fdf2f8; font-size:11px; color:#be185d; text-align:center; padding-top:14px; transition:left 1.1s ease-in-out, top 1.1s ease-in-out, opacity .5s; z-index:4; }
+.p-guided-generation-tools-fluff small { display:block; font-size:9.5px; color:#f9a8d4; }
+.p-guided-generation-tools-fluff.p-guided-generation-tools-gone { opacity:0; }
+.p-guided-generation-tools-mold { position:absolute; left:26%; top:6%; width:42%; height:47%; border:2.5px solid #a78bfa; border-radius:12px; background:#fff; padding:5px 8px; transition:border-color .4s, border-style .4s; }
+.p-guided-generation-tools-mold.p-guided-generation-tools-dyn { border-style:dashed; border-color:#f59e0b; background:#fffbeb; }
+.p-guided-generation-tools-mold b { font-size:12px; color:#7c3aed; }
+.p-guided-generation-tools-cell { margin-top:5px; border:1.5px solid #ddd6fe; border-radius:8px; background:#faf5ff; font-size:11.5px; color:#6d28d9; padding:3px 7px; opacity:.55; transition:all .4s; }
+.p-guided-generation-tools-cell small { color:#a78bfa; font-size:10px; }
+.p-guided-generation-tools-cell.p-guided-generation-tools-on { opacity:1; border-color:#7c3aed; background:#f3e8ff; box-shadow:0 0 0 3px rgba(124,58,237,.15); }
+.p-guided-generation-tools-mold.p-guided-generation-tools-dyn .p-guided-generation-tools-cell { border-style:dashed; }
+.p-guided-generation-tools-ruler { position:relative; margin-top:4px; height:14px; border-left:2px solid #7c3aed; border-right:2px solid #7c3aed; background:linear-gradient(90deg,#ede9fe,#f5f3ff); }
+.p-guided-generation-tools-ruler i { position:absolute; top:-3px; left:0; width:3px; height:20px; background:#db2777; border-radius:2px; transition:left .9s ease-in-out; }
+.p-guided-generation-tools-scale { display:flex; justify-content:space-between; font-size:9.5px; color:#7c3aed; }
+.p-guided-generation-tools-app { position:absolute; right:3%; top:8%; width:24%; text-align:center; border:2px solid #64748b; border-radius:10px; background:#fff; font-size:12px; color:#334155; padding:6px 4px; }
+.p-guided-generation-tools-app small { display:block; font-size:10px; color:#94a3b8; }
+.p-guided-generation-tools-ok { display:block; font-size:14px; color:#16a34a; font-weight:700; opacity:0; transition:opacity .4s, transform .4s; transform:scale(.4); }
+.p-guided-generation-tools-ok.p-guided-generation-tools-show { opacity:1; transform:scale(1); }
+.p-guided-generation-tools-robot { position:absolute; right:3%; top:34%; width:24%; text-align:center; border:2px solid #cbd5e1; border-radius:10px; background:#fff; font-size:11.5px; color:#94a3b8; padding:5px 4px; opacity:.55; transition:all .4s; }
+.p-guided-generation-tools-robot small { display:block; font-size:10px; color:#cbd5e1; }
+.p-guided-generation-tools-robot.p-guided-generation-tools-on { opacity:1; border-color:#0ea5e9; color:#0369a1; background:#f0f9ff; }
+.p-guided-generation-tools-robot.p-guided-generation-tools-on small { color:#0ea5e9; }
+.p-guided-generation-tools-robot.p-guided-generation-tools-hl { box-shadow:0 0 0 4px rgba(14,165,233,.25); }
+.p-guided-generation-tools-dline { position:absolute; left:68.6%; top:42%; width:3.8%; border-top:2px dashed #0ea5e9; opacity:0; transition:opacity .4s; }
+.p-guided-generation-tools-dline.p-guided-generation-tools-show { opacity:1; }
+.p-guided-generation-tools-dpacket { position:absolute; left:68.6%; top:40%; width:22px; height:16px; line-height:16px; text-align:center; font-size:10.5px; border-radius:5px; background:#0ea5e9; color:#fff; opacity:0; transition:opacity .35s, transform .35s; z-index:5; }
+.p-guided-generation-tools-dpacket.p-guided-generation-tools-show { opacity:1; transform:scale(1.15); }
+.p-guided-generation-tools-result { position:absolute; left:40%; top:22%; width:15%; text-align:center; border:2px solid #16a34a; border-radius:9px; background:#f0fdf4; font-size:10.5px; color:#166534; padding:4px 3px; opacity:0; transition:left 1s ease-in-out, top 1s ease-in-out, opacity .4s; z-index:5; }
+.p-guided-generation-tools-result.p-guided-generation-tools-show { opacity:1; }
+.p-guided-generation-tools-session { position:absolute; left:3%; bottom:3.5%; width:94%; height:21%; border:1.5px dashed #94a3b8; border-radius:10px; background:#fff; font-size:11px; color:#475569; padding:4px 8px; overflow:hidden; }
+.p-guided-generation-tools-session b { color:#0a84ff; font-size:11.5px; }
+.p-guided-generation-tools-log { border-left:3px solid #a78bfa; background:#faf5ff; border-radius:0 6px 6px 0; padding:1px 6px; margin-top:3px; }
+.p-guided-generation-tools-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+.p-guided-generation-tools-tab { border:1px solid #cbd5e1; background:#fff; border-radius:999px; padding:4px 12px; font-size:12.5px; cursor:pointer; color:#475569; }
+.p-guided-generation-tools-tab.p-guided-generation-tools-t_on { background:#7c3aed; border-color:#7c3aed; color:#fff; }
+.p-guided-generation-tools-cap { margin-top:10px; text-align:center; font-size:13px; color:#334155; background:#fff; border:1px dashed #b9c8de; border-radius:8px; padding:8px 12px; min-height:22px; }
+</style>
+</head>
+<body data-layer="l4" data-module="ai-on-device" data-point="guided-generation-tools">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L4 前沿 · Apple Intelligence 与端侧 AI</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>引导式生成与工具调用</h1>
+    <div class="tag-row">
+      <span class="tag tag-y2026">2026 新知</span>
+      <span class="tag tag-adv">进阶</span>
+    </div>
+    <p class="kp-meta">Apple Intelligence 与端侧 AI · 预计 25 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p><strong>引导式生成（guided generation）</strong>是 FM 框架的结构化输出机制：用 <code>@Generable</code> 宏把 Swift 类型（struct/actor/enum）声明成「输出模具」，用 <code>@Guide</code> 给字段加自然语言描述与硬约束（如 <code>.range(5...60)</code>、<code>.count(4)</code>），框架以「受约束采样（constrained sampling）」保证模型生成的一定是该类型的合法实例。<strong>工具调用（tool calling）</strong>则是实现 <code>Tool</code> 协议（name、description、<code>@Generable</code> 的 Arguments、<code>call(arguments:)</code> 返回 <code>ToolOutput</code>），模型在生成过程中自主决定调用你的函数取数，再把结果融入回答。</p>
+    <p>为什么需要它？大模型默认吐自由文本，解析脆弱——JSON 断裂、字段幻觉、格式漂移是线上事故高发区。guided generation 把「事后正则/JSONDecoder 抢救」变成「类型级强保证」。端侧模型知识冻结、看不到 App 本地数据，tool calling 就是给它接上「查资料的手」——而且工具体在你 App 里跑，可纯本地、可离线。</p>
+    <p>怎么用：</p>
+    <ul>
+      <li>定义 <code>@Generable</code> 类型 → <code>session.respond(to:generating:)</code> 直接拿到类型化结果（<code>.content</code> 即目标类型，无需解析）；</li>
+      <li>结构化结果也支持流式：宏会生成 <code>PartiallyGenerated</code> 子类型，配合 streamResponse 逐步填充 UI；</li>
+      <li>编译期定不了结构就用 <code>DynamicGenerationSchema</code> 运行时建 schema；</li>
+      <li>工具在 <code>LanguageModelSession(tools:)</code> 初始化时注册。</li>
+    </ul>
+    <p>「自由文本被模具压成结构化结果」长什么样？看第 3 节动画。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：月饼模具</strong><p>面团（模型的自由输出）压进模具（@Generable 类型），出来的必然是月饼形状——不可能压出歪的。<em>类比不成立的地方</em>：模具管「形状」（结构与类型），不管「馅料好不好吃」（内容质量要靠 @Guide 描述引导；描述要短，长了费上下文还增延迟——官方文档原话提醒）。</p></div>
+    <div class="analogy-card"><strong>类比 2：开卷考试</strong><p>模型答题时可以「翻书」——自己判断要不要翻、翻哪本（选择 Tool），翻到的内容（你的 call 返回值）用来组织答案。<em>类比不成立的地方</em>：书的内容由你负责——工具返回什么它就信什么，模型输出与工具结果都应视为不可信输入做校验，不能照单全收。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-guided-generation-tools-stage">
+        <div class="p-guided-generation-tools-tabs">
+          <button type="button" class="p-guided-generation-tools-tab" id="p-guided-generation-tools-tab-press">压一次</button>
+          <button type="button" class="p-guided-generation-tools-tab" id="p-guided-generation-tools-tab-tool">带工具版</button>
+          <button type="button" class="p-guided-generation-tools-tab" id="p-guided-generation-tools-tab-dyn">运行时 schema</button>
+        </div>
+        <div class="p-guided-generation-tools-stagebox">
+          <div class="p-guided-generation-tools-fluff" id="p-guided-generation-tools-fluff">🫧 自由文本<small>模型默认输出</small></div>
+          <div class="p-guided-generation-tools-mold" id="p-guided-generation-tools-mold">
+            <b id="p-guided-generation-tools-moldhead">@Generable StudyPlan（输出模具）</b>
+            <div class="p-guided-generation-tools-cell" id="p-guided-generation-tools-cell1">title <small>@Guide：计划标题，10 字以内</small></div>
+            <div class="p-guided-generation-tools-cell" id="p-guided-generation-tools-cell2">priority <small>@Generable 枚举：high / medium / low</small></div>
+            <div class="p-guided-generation-tools-cell" id="p-guided-generation-tools-cell3">minutes <small>@Guide：.range(5...60) 硬约束</small>
+              <div class="p-guided-generation-tools-scale"><span>5</span><span>60</span></div>
+              <div class="p-guided-generation-tools-ruler"><i id="p-guided-generation-tools-needle"></i></div>
+            </div>
+          </div>
+          <div class="p-guided-generation-tools-app">📦 你的 App<small>respond(to:generating:)<span class="p-guided-generation-tools-ok" id="p-guided-generation-tools-ok">✓ 类型正确</span></small></div>
+          <div class="p-guided-generation-tools-robot" id="p-guided-generation-tools-robot">🤖 Tool：lookupFavorites<small>call(arguments:) → ToolOutput</small></div>
+          <i class="p-guided-generation-tools-dline" id="p-guided-generation-tools-dline"></i>
+          <span class="p-guided-generation-tools-dpacket" id="p-guided-generation-tools-dpacket">📒</span>
+          <div class="p-guided-generation-tools-result" id="p-guided-generation-tools-result">StudyPlan<br>title/priority/minutes</div>
+          <div class="p-guided-generation-tools-session"><b>💬 LanguageModelSession 会话框</b>
+            <div id="p-guided-generation-tools-logs"></div>
+          </div>
+        </div>
+        <div class="demo-controls">
+          <button type="button" class="demo-btn" id="p-guided-generation-tools-play">▶ 播放</button>
+          <button type="button" class="demo-btn" id="p-guided-generation-tools-reset">↺ 重置</button>
+        </div>
+        <p class="demo-note">动画说明：左边一团「自由文本」棉花糖被 <code>@Generable StudyPlan</code> 模具压成三格结构，minutes 旁的标尺把数值卡在 5...60 区间内；成品卡片飞入 App 打上类型对勾。「带工具版」演示模型自主派出 Tool 小机器人取数回流；「运行时 schema」演示模具动态拼装（DynamicGenerationSchema）。</p>
+        <div class="p-guided-generation-tools-cap" id="p-guided-generation-tools-cap">点「▶ 播放」完整演一遍，或单看「压一次 / 带工具版 / 运行时 schema」</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>import FoundationModels
+
+// 1. @Generable = 输出“模具”；@Guide = 字段描述与硬约束
+@Generable(description: "一条复习计划")
+struct StudyPlan {
+    @Guide(description: "计划标题，10 字以内")
+    var title: String
+    @Guide(description: "优先级，三选一")
+    var priority: Priority
+    @Guide(description: "预计学习分钟数", .range(5...60))
+    var minutes: Int
+}
+
+@Generable
+enum Priority { case high, medium, low }   // 枚举也可被约束生成
+
+// 2. 请求时指定 generating：直接得到类型安全结果，无需解析
+let session = LanguageModelSession()
+let plan = try await session.respond(
+    to: "为「Swift 并发」生成一条复习计划",
+    generating: StudyPlan.self
+).content
+print(plan.title, plan.minutes)   // minutes 保证落在 5...60
+
+// 3. 工具调用：把“查本地数据”的能力交给模型
+struct FavoritesTool: Tool {
+    let name = "lookupFavorites"
+    let description = "查询用户收藏的知识点标签"
+    @Generable struct Arguments {
+        @Guide(description: "分类名，留空表示全部")
+        var category: String?
+    }
+    func call(arguments: Arguments) async throws -&gt; ToolOutput {
+        ToolOutput(FavoriteStore.tags(in: arguments.category)
+                       .joined(separator: ", "))
+    }
+}
+// 使用：LanguageModelSession(tools: [FavoritesTool()]) —— 模型自主决定何时调用</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "要让 FM 框架的模型直接返回一个结构化 Swift 对象，正确做法是？",
+      "options": [
+        "让模型输出 JSON 字符串再用 JSONDecoder 解析",
+        "用 @Generable 声明类型，调用 respond(to:generating:)，从 response.content 直接得到实例",
+        "给类型加 @Observable",
+        "把类型标为 @MainActor"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错。可行但没有强保证——JSON 断裂、字段幻觉正是 guided generation 要解决的问题。",
+        "1": "对。官方推荐路径：@Generable 定模具，respond(to:generating:) 的 .content 就是目标类型的实例。",
+        "2": "错。@Observable 是 UI 状态宏，与结构化生成无关。",
+        "3": "错。@MainActor 管线程隔离，跟输出结构化没有关系。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「@Guide 的 .range(5...60) 只是给模型看的文字提示，生成结果仍可能越界。」",
+      "answer": false,
+      "explain": {
+        "true": "如果选「正确」，就是把「语义提示」和「程序化约束」混为一谈了。",
+        "false": "对。官方文档说明框架使用 constrained sampling（受约束采样）为输出提供强保证、防止畸形输出，越界值在采样阶段就无法产生；@Guide 的 description 部分是语义引导，但 range/count 等是程序化硬约束。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "描述 Tool 的完整执行流程与两点注意事项。",
+      "keywords": ["Tool 协议", "自主决定", "call(arguments:)", "ToolOutput", "输入校验"],
+      "reference": "把实现 Tool 协议的工具注册进 LanguageModelSession → 模型根据工具的 name/description 与当前提示，自主决定是否调用 → 系统调用工具的 call(arguments:)（Arguments 为 @Generable 类型）→ 返回 ToolOutput 回填给模型 → 模型结合工具结果生成最终回答。注意事项：description 要写清楚职责（模型靠它决策）；工具是自己的 App 代码，返回前要自行校验数据、处理错误，勿把模型/工具输出当作可信输入直接执行。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l2-advanced/networking-json/codable-json.html">Codable 与 JSON 解析</a><span class="rel-why">对照「手写 JSON 解析」，理解类型化输出省掉了整层脆弱解析。</span></div>
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l2-advanced/concurrency-gcd/swift-concurrency.html">async/await 与 actor</a><span class="rel-why">call(arguments:) 是 async throws，工具里做 IO 要遵循并发规范。</span></div>
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l3-architecture/architecture-patterns/mvvm-pattern.html">MVVM 与数据绑定</a><span class="rel-why">生成结果落 ViewModel，再驱动 SwiftUI 渲染。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="app-intents-ai.html">App Intents：让 App 被系统智能调用</a><span class="rel-why">schema 化的 intent/entity 是系统调用 App 的「另一种模具」。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l4-frontier/wwdc-ui-trends/ios-interview-trends-2026.html">2026 iOS 面试新趋势</a><span class="rel-why">「如何保证 LLM 输出可靠」类工程题的新答案素材。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">「Generable 定形，Guide 定质，Tool 补数据」</p>
+      <p>记忆卡：模具 = @Generable；约束 = @Guide(.range/.count)；取数 = Tool(name/description/Arguments/call) → ToolOutput。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">低到中</span>（新特性、预计新考点（推断）。依据：guided generation 是 WWDC25/26 官方反复强调的框架卖点（官方文档与 Session 均有专题），但中文面经暂未见直接真题（本轮检索未见），更可能出现在「如何保证 LLM 输出可靠」这类工程题的回答里（推断 + 面经归纳））</p>
+      <div class="followup"><strong>可能的追问：</strong>guided generation 与「提示词要求模型输出 JSON 再解析」的本质区别？</div>
+      <div class="followup"><strong>可能的追问：</strong>运行时才知道输出结构怎么办？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>追问一：前者在 token 采样层做受约束解码，结构非法的输出根本无法产生（生成期保证）；后者是生成后校验/重试（事后补救，可能失败）。追问二：DynamicGenerationSchema + GenerationSchema 在运行时构造 schema，传给 respond(to:schema:)，得到 GeneratedContent 再按属性取值（官方文档「restaurant menu」示例场景）。</p></details>
+    </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://apple-docs.everest.mt/docs/foundationmodels/generating-swift-data-structures-with-guided-generation/" target="_blank" rel="noopener">Generating Swift data structures with guided generation — Apple Developer Docs（本轮经镜像站抓取）</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://wwdcnotes.com/documentation/wwdc25-286-meet-the-foundation-models-framework/" target="_blank" rel="noopener">Meet the Foundation Models framework — WWDCNotes（Session 286 笔记）</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：@Generable/@Guide/Tool 自 iOS 26（WWDC25）引入；结构化输出的流式经宏生成的 PartiallyGenerated 类型实现（WWDC25 Session 286 笔记口径）；WWDC26 新增 DynamicInstructions/动态 profiles 等运行时组合能力（官方文档 What's new）；Apple 官方还提供「Generate dynamic game content with guided generation and tools」示例（文档口径）。</p>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：自由文本压成结构化结果（p_guided_generation_tools_ 前缀，缩写 p_ggt_） */
+(function () {
+  'use strict';
+  var p_guided_generation_tools_timers = [];
+  var p_ggt_running = false;
+  var p_ggt_paused = false;
+  var p_ggt_steps = [];
+  var p_ggt_idx = 0;
+  var $ = function (id) { return document.getElementById('p-guided-generation-tools-' + id); };
+  var p_ggt_playBtn = $('play');
+  var p_ggt_resetBtn = $('reset');
+  var p_ggt_cap = $('cap');
+  var p_ggt_logs = $('logs');
+  var p_ggt_defaultCap = '点「▶ 播放」完整演一遍，或单看「压一次 / 带工具版 / 运行时 schema」';
+  var p_ggt_defaultHead = '@Generable StudyPlan（输出模具）';
+
+  function p_ggt_after(d, fn) { p_guided_generation_tools_timers.push(setTimeout(fn, d)); }
+  function p_ggt_clearTimers() {
+    p_guided_generation_tools_timers.forEach(function (t) { clearTimeout(t); });
+    p_guided_generation_tools_timers = [];
+  }
+  function p_ggt_capSet(t) { if (p_ggt_cap) p_ggt_cap.textContent = t; }
+  function p_ggt_cls(el, c, on) { if (el) el.classList.toggle('p-guided-generation-tools-' + c, on); }
+
+  function p_ggt_log(text) {
+    if (!p_ggt_logs) return;
+    var div = document.createElement('div');
+    div.className = 'p-guided-generation-tools-log';
+    div.textContent = text;
+    p_ggt_logs.appendChild(div);
+    while (p_ggt_logs.children.length > 3) p_ggt_logs.removeChild(p_ggt_logs.firstChild);
+  }
+
+  function p_ggt_resetTransient() {
+    var fluff = $('fluff');
+    if (fluff) { fluff.style.left = '3%'; fluff.style.top = '9%'; p_ggt_cls(fluff, 'gone', false); }
+    p_ggt_cls($('mold'), 'dyn', false);
+    var head = $('moldhead');
+    if (head) head.textContent = p_ggt_defaultHead;
+    [1, 2, 3].forEach(function (i) { p_ggt_cls($('cell' + i), 'on', false); });
+    var needle = $('needle');
+    if (needle) needle.style.left = '0';
+    p_ggt_cls($('ok'), 'show', false);
+    p_ggt_cls($('robot'), 'on', false);
+    p_ggt_cls($('robot'), 'hl', false);
+    p_ggt_cls($('dline'), 'show', false);
+    p_ggt_cls($('dpacket'), 'show', false);
+    p_ggt_cls($('result'), 'show', false);
+    var result = $('result');
+    if (result) { result.style.left = '40%'; result.style.top = '22%'; }
+    if (p_ggt_logs) p_ggt_logs.innerHTML = '';
+  }
+
+  /* 压一次：自由文本 → 模具 → 类型化结果 */
+  function p_ggt_pressSteps() {
+    return [
+      { d: 300, f: function () {
+          p_ggt_resetTransient();
+          p_ggt_capSet('① 模型本来只会吐「自由文本」——一团没有形状的话（JSON 断裂、字段幻觉的高发区）');
+          p_ggt_log('用户：为「Swift 并发」生成一条复习计划');
+      } },
+      { d: 1300, f: function () {
+          var fluff = $('fluff');
+          if (fluff) { fluff.style.left = '30%'; fluff.style.top = '13%'; }
+          p_ggt_capSet('② 飘向模具：@Generable 把 Swift 类型声明成输出形状');
+      } },
+      { d: 1300, f: function () {
+          p_ggt_cls($('fluff'), 'gone', true);
+          p_ggt_cls($('cell1'), 'on', true);
+          p_ggt_capSet('模具下压，格子依次点亮：title —— @Guide 的 description 负责语义引导（管「填什么」）');
+      } },
+      { d: 1100, f: function () {
+          p_ggt_cls($('cell2'), 'on', true);
+          p_ggt_capSet('priority：@Generable 枚举三选一——high / medium / low，不可能生成第四种');
+      } },
+      { d: 1100, f: function () {
+          p_ggt_cls($('cell3'), 'on', true);
+          var needle = $('needle');
+          if (needle) needle.style.left = '36%';
+          p_ggt_capSet('minutes：.range(5...60) 是硬约束——标尺把值卡在区间内，越界值在采样阶段就被排除');
+      } },
+      { d: 1300, f: function () {
+          var result = $('result');
+          if (result) { result.classList.add('p-guided-generation-tools-show'); result.style.left = '70%'; result.style.top = '10%'; }
+          p_ggt_capSet('③ respond(to:generating:) 直接得到 StudyPlan 实例——成品卡片飞向 App');
+      } },
+      { d: 1200, f: function () {
+          p_ggt_cls($('result'), 'show', false);
+          p_ggt_cls($('ok'), 'show', true);
+          p_ggt_log('返回 .content：StudyPlan 实例（无需解析）');
+          p_ggt_capSet('类型对勾 ✓：受约束采样给出 strong guarantees（官方口径），无需事后 JSONDecoder 抢救');
+      } }
+    ];
+  }
+
+  /* 带工具版：模型自主调用 Tool 取数 */
+  function p_ggt_toolSteps() {
+    return [
+      { d: 300, f: function () {
+          p_ggt_resetTransient();
+          p_ggt_cls($('robot'), 'on', true);
+          p_ggt_capSet('带工具版：端侧模型知识冻结、看不到 App 本地数据——Tool 就是它「查资料的手」');
+          p_ggt_log('session = LanguageModelSession(tools: [FavoritesTool()])');
+      } },
+      { d: 1400, f: function () {
+          p_ggt_cls($('robot'), 'hl', true);
+          p_ggt_capSet('模型读工具的 name/description，自主决定要不要调用——不是你硬编码调用它');
+      } },
+      { d: 1300, f: function () {
+          p_ggt_cls($('dline'), 'show', true);
+          p_ggt_cls($('dpacket'), 'show', true);
+          p_ggt_log('call(arguments:) 执行中…（Arguments 为 @Generable 类型）');
+          p_ggt_capSet('执行 call(arguments:)：工具体在你 App 里跑，可纯本地、可离线');
+      } },
+      { d: 1300, f: function () {
+          p_ggt_cls($('dpacket'), 'show', false);
+          p_ggt_log('ToolOutput → 回填给模型');
+          p_ggt_capSet('ToolOutput 沿虚线回流，模型把结果融入回答，继续生成');
+      } },
+      { d: 1500, f: function () {
+          p_ggt_cls($('cell1'), 'on', true);
+          p_ggt_cls($('cell2'), 'on', true);
+          p_ggt_cls($('cell3'), 'on', true);
+          p_ggt_cls($('ok'), 'show', true);
+          p_ggt_log('生成完成：结合收藏标签的 StudyPlan');
+          p_ggt_capSet('注意：模型输出与工具结果都应视为不可信输入——返回前自行校验数据、处理错误');
+      } }
+    ];
+  }
+
+  /* 运行时 schema：DynamicGenerationSchema 动态拼模具 */
+  function p_ggt_dynSteps() {
+    return [
+      { d: 300, f: function () {
+          p_ggt_resetTransient();
+          p_ggt_cls($('mold'), 'dyn', true);
+          var head = $('moldhead');
+          if (head) head.textContent = 'DynamicGenerationSchema（运行时拼装）';
+          p_ggt_capSet('编译期定不了结构？运行时用 DynamicGenerationSchema 现拼一个「模具」');
+          p_ggt_log('let schema = GenerationSchema(动态属性…)');
+      } },
+      { d: 1400, f: function () {
+          p_ggt_cls($('cell1'), 'on', true);
+          p_ggt_capSet('respond(to:schema:) 传入运行时 schema，得到 GeneratedContent 再按属性取值');
+      } },
+      { d: 1300, f: function () {
+          p_ggt_cls($('cell2'), 'on', true);
+          p_ggt_cls($('cell3'), 'on', true);
+          p_ggt_capSet('官方「restaurant menu」示例场景：菜单结构只有运行时才知道');
+      } },
+      { d: 1500, f: function () {
+          p_ggt_capSet('WWDC26 还新增 DynamicInstructions / 动态 profiles 等运行时组合能力（官方 What\'s new 口径）');
+      } }
+    ];
+  }
+
+  function p_ggt_schedule(i) {
+    if (i >= p_ggt_steps.length) {
+      p_ggt_running = false;
+      p_ggt_paused = false;
+      if (p_ggt_playBtn) p_ggt_playBtn.textContent = '▶ 再来一遍';
+      return;
+    }
+    p_ggt_idx = i;
+    p_ggt_after(p_ggt_steps[i].d, function () {
+      if (!p_ggt_running) return;
+      p_ggt_steps[i].f();
+      p_ggt_schedule(i + 1);
+    });
+  }
+
+  function p_ggt_start(steps) {
+    p_ggt_clearTimers();
+    p_ggt_steps = steps;
+    p_ggt_idx = 0;
+    p_ggt_paused = false;
+    p_ggt_running = true;
+    if (p_ggt_playBtn) p_ggt_playBtn.textContent = '⏸ 暂停';
+    p_ggt_schedule(0);
+  }
+
+  function p_ggt_reset() {
+    p_ggt_clearTimers();
+    p_ggt_running = false;
+    p_ggt_paused = false;
+    p_ggt_idx = 0;
+    p_ggt_resetTransient();
+    p_ggt_capSet(p_ggt_defaultCap);
+    if (p_ggt_playBtn) p_ggt_playBtn.textContent = '▶ 播放';
+  }
+
+  if (p_ggt_playBtn) p_ggt_playBtn.addEventListener('click', function () {
+    if (p_ggt_running) {
+      p_ggt_clearTimers();
+      p_ggt_running = false;
+      p_ggt_paused = true;
+      if (p_ggt_playBtn) p_ggt_playBtn.textContent = '▶ 继续';
+      return;
+    }
+    if (!p_ggt_paused) {
+      p_ggt_resetTransient();
+      p_ggt_steps = p_ggt_pressSteps().concat(p_ggt_toolSteps());
+      p_ggt_steps.push({ d: 1600, f: function () {
+        p_ggt_capSet('一句话总结：Generable 定形，Guide 定质，Tool 补数据');
+      } });
+      p_ggt_idx = 0;
+    }
+    p_ggt_paused = false;
+    p_ggt_running = true;
+    if (p_ggt_playBtn) p_ggt_playBtn.textContent = '⏸ 暂停';
+    p_ggt_schedule(p_ggt_idx);
+  });
+  if (p_ggt_resetBtn) p_ggt_resetBtn.addEventListener('click', p_ggt_reset);
+  if ($('tab-press')) $('tab-press').addEventListener('click', function () { p_ggt_start(p_ggt_pressSteps()); });
+  if ($('tab-tool')) $('tab-tool').addEventListener('click', function () { p_ggt_start(p_ggt_toolSteps()); });
+  if ($('tab-dyn')) $('tab-dyn').addEventListener('click', function () { p_ggt_start(p_ggt_dynSteps()); });
+  p_ggt_resetTransient();
+})();
+</script>
+</body>
+</html>

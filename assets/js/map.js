@@ -29,6 +29,50 @@
     return 'learning';
   }
 
+  /* ---------- 标签筛选 ---------- */
+  var currentFilter = '全部';
+  var TAG_ORDER = ['面试高频', '架构必会', '进阶', '2026 新知'];
+  function allTags() {
+    var set = {};
+    D.points.forEach(function (p) { (p.tags || []).forEach(function (t) { set[t] = true; }); });
+    return TAG_ORDER.filter(function (t) { return set[t]; })
+      .concat(Object.keys(set).filter(function (t) { return TAG_ORDER.indexOf(t) < 0; }));
+  }
+  function matchFilter(p) {
+    return currentFilter === '全部' || (p.tags || []).indexOf(currentFilter) >= 0;
+  }
+  function renderFilterBar() {
+    var bar = document.getElementById('filter-bar');
+    if (!bar) return;
+    var tags = ['全部'].concat(allTags());
+    var html = tags.map(function (t) {
+      var n = t === '全部' ? D.points.length
+        : D.points.filter(function (p) { return (p.tags || []).indexOf(t) >= 0; }).length;
+      return '<button type="button" class="filter-chip' + (t === currentFilter ? ' active' : '') +
+        '" data-tag="' + esc(t) + '">' + esc(t) + '<span class="fc-count">' + n + '</span></button>';
+    }).join('');
+    bar.innerHTML = html;
+    Array.prototype.forEach.call(bar.querySelectorAll('.filter-chip'), function (btn) {
+      btn.addEventListener('click', function () {
+        currentFilter = btn.getAttribute('data-tag');
+        renderFilterBar();
+        applyFilter();
+        applyMindmapFilter();
+      });
+    });
+  }
+  function applyFilter() {
+    document.querySelectorAll('#learning-map-cards .point-chip').forEach(function (chip) {
+      var tags = (chip.getAttribute('data-tags') || '').split(',');
+      var show = currentFilter === '全部' || tags.indexOf(currentFilter) >= 0;
+      chip.classList.toggle('tag-hidden', !show);
+    });
+    document.querySelectorAll('#learning-map-cards .module-card').forEach(function (mc) {
+      var visible = mc.querySelectorAll('.point-chip:not(.tag-hidden)').length;
+      mc.classList.toggle('filter-empty', visible === 0 && currentFilter !== '全部');
+    });
+  }
+
   /* ---------- 进度总览 ---------- */
   function renderProgress() {
     var host = document.getElementById('progress-overview');
@@ -138,6 +182,7 @@
             (st === 'due' ? ' ⏰' : st === 'done' ? ' ✔' : ''));
           a.href = p.path;
           a.title = p.desc || p.title;
+          a.setAttribute('data-tags', (p.tags || []).join(','));
           pts.appendChild(a);
         });
         mc.appendChild(pts);
@@ -248,7 +293,38 @@
     var midY = H / 2 - 24;
     box(COLS[0].x, midY, COLS[0].w, 48, ['iOS 开发', '成长之路'], 'mm-root', null, D.site.title);
 
+    /* 记录每个知识点节点的标签，供筛选时调暗（节点 tooltip 是 desc，标题是正文文本，两者都作键） */
+    var tagMap = {};
+    D.points.forEach(function (p) {
+      tagMap[p.title] = (p.tags || []).join(',');
+      if (p.desc) tagMap[p.desc] = (p.tags || []).join(',');
+    });
+    Array.prototype.forEach.call(svg.querySelectorAll('.mm-point'), function (g) {
+      var t = g.querySelector('title');
+      g.setAttribute('data-tags', t ? (tagMap[t.textContent] || '') : '');
+    });
+    svg.dataset.mindmapReady = '1';
     host.appendChild(svg);
+  }
+
+  /* 思维导图与筛选联动：不匹配的节点调暗 */
+  function applyMindmapFilter() {
+    var svg = document.querySelector('.mindmap-svg');
+    if (!svg) return;
+    Array.prototype.forEach.call(svg.querySelectorAll('.mm-point'), function (g) {
+      var tags = (g.getAttribute('data-tags') || '').split(',');
+      var show = currentFilter === '全部' || tags.indexOf(currentFilter) >= 0;
+      g.classList.toggle('mm-dim', !show);
+    });
+  }
+
+  /* 首页英雄区动态统计 */
+  function renderHeroStats() {
+    var span = document.getElementById('hero-stats');
+    if (!span) return;
+    span.textContent = D.layers.length + ' 个阶段 · ' +
+      D.layers.reduce(function (n, l) { return n + l.modules.length; }, 0) + ' 个模块 · ' +
+      D.points.length + ' 个知识点';
   }
 
   /* ---------- 总入口 ---------- */
@@ -256,9 +332,13 @@
     renderProgress();
     renderReview();
     renderMap();
+    applyFilter();
+    applyMindmapFilter();
   }
 
   document.addEventListener('DOMContentLoaded', function () {
+    renderHeroStats();
+    renderFilterBar();
     buildMindmap();
     rerenderAll();
     var btn = document.getElementById('reset-progress');

@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SwiftUI 最新能力盘点（WWDC25/26） · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-swiftui-2026-features- */
+.p-swiftui-2026-features-stage { position:relative; height:452px; border:1px dashed #cbd5e1; border-radius:12px; background:#f8fafc; overflow:hidden; }
+.p-swiftui-2026-features-codes { position:absolute; top:10px; left:10px; right:10px; height:150px; display:flex; gap:10px; }
+.p-swiftui-2026-features-old, .p-swiftui-2026-features-new { flex:1; border-radius:10px; padding:8px 10px; font-family:Menlo,Consolas,monospace; font-size:10.5px; line-height:1.55; white-space:pre-wrap; transition:opacity .9s, box-shadow .9s; }
+.p-swiftui-2026-features-old { background:#f1f5f9; border:1.5px solid #cbd5e1; color:#64748b; }
+.p-swiftui-2026-features-new { background:#f0fdf4; border:1.5px solid #86efac; color:#166534; opacity:0; }
+.p-swiftui-2026-features-old b, .p-swiftui-2026-features-new b { display:block; font-size:11px; margin-bottom:4px; font-family:system-ui,sans-serif; }
+.p-swiftui-2026-features-stage.p-swiftui-2026-features-compared .p-swiftui-2026-features-old { opacity:.3; }
+.p-swiftui-2026-features-stage.p-swiftui-2026-features-compared .p-swiftui-2026-features-new { opacity:1; box-shadow:0 0 0 3px rgba(48,209,88,.25); }
+.p-swiftui-2026-features-phone { position:absolute; left:50%; bottom:14px; transform:translateX(-50%); width:330px; height:264px; background:#fff; border:2.5px solid #0a84ff; border-radius:16px; overflow:hidden; transition:width 1s ease; }
+.p-swiftui-2026-features-stage.p-swiftui-2026-features-narrow .p-swiftui-2026-features-phone { width:196px; }
+.p-swiftui-2026-features-tb { display:flex; align-items:center; gap:7px; padding:7px 9px; border-bottom:1px solid #e2e8f0; background:#fbfdff; }
+.p-swiftui-2026-features-tbtn { min-width:27px; height:27px; line-height:25px; text-align:center; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; color:#334155; background:#fff; transition:all .7s; }
+.p-swiftui-2026-features-tbtn.p-swiftui-2026-features-pin { margin-left:auto; border-color:#0a84ff; color:#0a84ff; }
+.p-swiftui-2026-features-tbtn.p-swiftui-2026-features-gone { opacity:0; transform:translateX(20px) scale(.55); }
+.p-swiftui-2026-features-ovf { min-width:27px; height:27px; line-height:23px; text-align:center; border:1.5px dashed #f59e0b; border-radius:8px; color:#b45309; font-size:12px; background:#fffbeb; opacity:0; transition:opacity .7s; }
+.p-swiftui-2026-features-stage.p-swiftui-2026-features-narrow .p-swiftui-2026-features-ovf { opacity:1; }
+.p-swiftui-2026-features-content { position:relative; height:138px; padding:8px 10px 0; }
+.p-swiftui-2026-features-imgbox { width:128px; height:72px; border-radius:10px; background:linear-gradient(135deg,#7dd3fc,#a78bfa 55%,#f9a8d4); position:relative; }
+.p-swiftui-2026-features-imgbox small { position:absolute; left:6px; bottom:4px; font-size:9.5px; color:#fff; background:rgba(15,23,42,.4); border-radius:6px; padding:0 5px; }
+.p-swiftui-2026-features-spin { position:absolute; left:150px; top:14px; width:26px; height:26px; border:3px solid #dbeafe; border-top-color:#0a84ff; border-radius:50%; animation:p-swiftui-2026-features-rot 1s linear infinite; opacity:0; transition:opacity .3s; }
+.p-swiftui-2026-features-spin.p-swiftui-2026-features-on { opacity:1; }
+@keyframes p-swiftui-2026-features-rot { to { transform:rotate(360deg); } }
+.p-swiftui-2026-features-cachehit { position:absolute; left:148px; top:52px; font-size:10.5px; color:#166534; background:#dcfce7; border:1px solid #86efac; border-radius:999px; padding:1px 8px; opacity:0; transform:scale(.6); transition:all .5s; }
+.p-swiftui-2026-features-cachehit.p-swiftui-2026-features-on { opacity:1; transform:scale(1); }
+.p-swiftui-2026-features-statechip { margin-top:10px; display:inline-block; position:relative; font-size:10.5px; color:#64748b; border:1px solid #cbd5e1; border-radius:8px; padding:2px 8px; background:#f8fafc; }
+.p-swiftui-2026-features-lazy { position:absolute; right:-10px; top:-11px; font-size:9.5px; color:#fff; background:#30d158; border-radius:999px; padding:0 6px; opacity:0; transition:opacity .6s; }
+.p-swiftui-2026-features-lazy.p-swiftui-2026-features-on { opacity:1; }
+.p-swiftui-2026-features-tabbar { position:absolute; bottom:8px; left:50%; transform:translateX(-50%); width:280px; display:flex; justify-content:space-around; padding:7px 0; border-radius:999px; background:rgba(241,245,249,.92); border:1px solid #cbd5e1; backdrop-filter:blur(4px); font-size:14px; transition:all .9s cubic-bezier(.5,0,.2,1); }
+.p-swiftui-2026-features-stage.p-swiftui-2026-features-tabmin .p-swiftui-2026-features-tabbar { width:100px; background:rgba(10,132,255,.16); border-color:#0a84ff; }
+.p-swiftui-2026-features-tabbar span { transition:opacity .5s; }
+.p-swiftui-2026-features-stage.p-swiftui-2026-features-tabmin .p-swiftui-2026-features-hide1,
+.p-swiftui-2026-features-stage.p-swiftui-2026-features-tabmin .p-swiftui-2026-features-hide2 { opacity:0; }
+.p-swiftui-2026-features-badges { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.p-swiftui-2026-features-badge { border:1px solid #cbd5e1; background:#fff; border-radius:999px; padding:4px 12px; font-size:12.5px; cursor:pointer; color:#475569; }
+.p-swiftui-2026-features-badge:hover { background:#e3f0ff; }
+.p-swiftui-2026-features-badge.p-swiftui-2026-features-bon { background:#0a84ff; border-color:#0a84ff; color:#fff; }
+.p-swiftui-2026-features-cap { margin-top:10px; text-align:center; font-size:13px; color:#334155; background:#fff; border:1px dashed #b9c8de; border-radius:8px; padding:8px 12px; min-height:22px; }
+.p-swiftui-2026-features-legend { margin:10px 0 0; padding-left:20px; font-size:12.5px; color:#64748b; line-height:1.7; }
+.p-swiftui-2026-features-legend strong { color:#334155; }
+</style>
+</head>
+<body data-layer="l4" data-module="wwdc-ui-trends" data-point="swiftui-2026-features">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L4 前沿 · WWDC 与 UI 工程前沿</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>SwiftUI 最新能力盘点（WWDC25/26）</h1>
+    <div class="tag-row">
+      <span class="tag tag-y2026">2026 新知</span>
+    </div>
+    <p class="kp-meta">WWDC 与 UI 工程前沿 · 预计 20 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p><strong>是什么：</strong>近两届 WWDC 给 SwiftUI 带来两批重点能力。WWDC25（iOS 26，已发布）：原生 <code>WebView</code>、TextEditor 富文本编辑、<code>@Animatable</code> 宏、SF Symbols「描画式」动画、TabView 滚动收起与底部配件（该配件的具体符号名在本次检索来源中未给出，<strong>待确认</strong>，这里只按功能描述）、scroll edge effect、导航副标题等。WWDC26（2027 系系统，当前 beta，官方标注「功能可能调整」）则转向文档类 App、工具栏精细控制与性能：<code>WritableDocument</code>/<code>ReadableDocument</code>、<code>visibilityPriority</code>、<code>toolbarOverflowMenu</code>、AsyncImage 遵循 HTTP 缓存头、<code>@State</code> 引用类型懒初始化等。</p>
+    <p><strong>为什么需要它：</strong>这些能力大多是「社区吐槽多年」的补齐项。比如 iOS 26 之前 SwiftUI 没有原生 WebView，要自己用 UIViewRepresentable 包装 WKWebView；AsyncImage 多年没有缓存控制（Hacking with Swift 在 iOS 26 盘点里仍把它列为缺失项，WWDC26 恰好补上）。补齐之后，SwiftUI 在新项目里的默认地位更稳。</p>
+    <p><strong>怎么用：</strong>直接调用新 API 即可，但要注意<strong>可用版本</strong>——26 系能力需 iOS 26+；WWDC26 的那些 API 属于 2027 系系统，当前还在 beta，功能可能调整，生产代码要加 <code>#available</code> 或版本判断。</p>
+    <p><strong>按版本分三组记：</strong></p>
+    <ul>
+      <li>iOS 26（已发布）：WebView、TextEditor 富文本、@Animatable、SF Symbols 描画动画、Tab 收起与底部配件（符号名待确认）、scroll edge effect、导航副标题；</li>
+      <li>2027 系（WWDC26，beta，功能可能调整）：WritableDocument/ReadableDocument、visibilityPriority、toolbarOverflowMenu、topBarPinnedTrailing、toolbarMinimizeBehavior、AsyncImage HTTP 缓存（asyncImageURLSession）、@State 懒初始化；</li>
+      <li>答题习惯：先报版本号，再讲 API 与它解决的旧痛点——这是本页所有题目的隐藏考点。</li>
+    </ul>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：精装修交付的毛坯房补齐</strong><p>以前 SwiftUI 是「水电通了但没装热水器」——要自己桥接 WKWebView、自己实现图片缓存；现在开发商逐年把热水器、洗碗机装上（原生 WebView、AsyncImage HTTP 缓存）。<em>类比不成立的地方</em>：装修规格每年更新，旧户型（低系统版本）享受不到——新 API 有系统版本门槛。</p></div>
+    <div class="analogy-card"><strong>类比 2：可变形的汽车中控台</strong><p>窗口/屏幕变大变小时，工具栏按钮按「重要性」自动保留或收进储物格（<code>visibilityPriority</code> + <code>toolbarOverflowMenu</code>）。<em>类比不成立的地方</em>：优先级由开发者显式声明，系统只负责按可用空间执行，并不会自己判断哪个按钮重要。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-swiftui-2026-features-stage">
+        <div class="p-swiftui-2026-features-codes">
+          <div class="p-swiftui-2026-features-old" id="p-swiftui-2026-features-old"><b>iOS 25 时代（灰色痛点）</b>struct WebScreen: UIViewRepresentable {
+  func makeUIView(context:) -&gt; WKWebView {
+    WKWebView(frame: .zero)          // 自己包一层
+  }
+  func updateUIView(_ ui:, context:) { … }
+  class Coordinator: WKNavigationDelegate {
+    // 手写代理管理导航/生命周期 …
+  }
+}</div>
+          <div class="p-swiftui-2026-features-new" id="p-swiftui-2026-features-new"><b>iOS 26+（绿色新 API）</b>WebView(url:
+  URL(string: "https://developer.apple.com")!)
+// 一行搞定，保持声明式更新</div>
+        </div>
+        <div class="p-swiftui-2026-features-phone" id="p-swiftui-2026-features-phone">
+          <div class="p-swiftui-2026-features-tb">
+            <div class="p-swiftui-2026-features-tbtn" id="p-swiftui-2026-features-tb-a">🔖</div>
+            <div class="p-swiftui-2026-features-tbtn" id="p-swiftui-2026-features-tb-b">⚙️</div>
+            <div class="p-swiftui-2026-features-ovf" id="p-swiftui-2026-features-ovf">⋯</div>
+            <div class="p-swiftui-2026-features-tbtn p-swiftui-2026-features-pin" id="p-swiftui-2026-features-tb-share">↗️</div>
+          </div>
+          <div class="p-swiftui-2026-features-content">
+            <div class="p-swiftui-2026-features-imgbox"><small>远程图片</small></div>
+            <div class="p-swiftui-2026-features-spin" id="p-swiftui-2026-features-spin"></div>
+            <div class="p-swiftui-2026-features-cachehit" id="p-swiftui-2026-features-cachehit">cache hit ⚡</div>
+            <div class="p-swiftui-2026-features-statechip" id="p-swiftui-2026-features-statechip">@State var store = Store()<span class="p-swiftui-2026-features-lazy" id="p-swiftui-2026-features-lazy">lazy · 首次访问才初始化</span></div>
+          </div>
+          <div class="p-swiftui-2026-features-tabbar" id="p-swiftui-2026-features-tabbar">
+            <span>🏠</span><span class="p-swiftui-2026-features-hide1">🔍</span><span class="p-swiftui-2026-features-hide2">👤</span><span>☰</span>
+          </div>
+        </div>
+      </div>
+      <div class="p-swiftui-2026-features-badges">
+        <button type="button" class="p-swiftui-2026-features-badge" id="p-swiftui-2026-features-bcompare">切换新旧对照</button>
+        <button type="button" class="p-swiftui-2026-features-badge" id="p-swiftui-2026-features-bwidth">拖拽窗口宽度</button>
+        <button type="button" class="p-swiftui-2026-features-badge" id="p-swiftui-2026-features-bscroll">滚动内容（Tab 收起）</button>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-swiftui-2026-features-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-swiftui-2026-features-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：按「旧痛点 → 新 API」看 5 个分镜——WebView 一行替代桥接样板、AsyncImage 二次加载命中缓存、窗口变窄时工具栏按钮滑入溢出菜单、Tab 栏滚动收起、@State 引用类型懒初始化；每步标注适用版本。</p>
+      <ul class="p-swiftui-2026-features-legend">
+        <li><strong>版本角标规则</strong>：分镜 ①④（WebView / Tab 收起）= iOS 26+，已发布；</li>
+        <li><strong>分镜 ②③⑤（缓存 / 工具栏 / 懒 State）</strong>= 2027 系系统，WWDC26 beta，官方标注功能可能调整；</li>
+        <li><strong>AsyncImage 缓存</strong>：零改动生效（遵循服务器缓存头），定制时用 asyncImageURLSession 指定 URLCache。</li>
+      </ul>
+      <div class="p-swiftui-2026-features-cap" id="p-swiftui-2026-features-cap">点「▶ 播放」按顺序看 5 个分镜，或用上方开关单独体验。</div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>import SwiftUI
+
+// ① 原生 WebView（iOS 26+）：旧痛点——必须 UIViewRepresentable 包一层 WKWebView
+WebView(url: URL(string: "https://developer.apple.com")!)
+
+// ② 富文本编辑（iOS 26+）：旧痛点——TextEditor 只支持纯文本
+@State private var rich = AttributedString("你好，SwiftUI")
+TextEditor(text: $rich)
+
+// ③ WWDC26 工具栏精细控制（2027 系系统）：旧痛点——窗口缩放时按钮排布不可控
+ContentScreen()
+    .toolbar {
+        ToolbarItemGroup { Button(systemImage: "square.and.arrow.up") { } }
+            .visibilityPriority(.high)          // 空间不足时优先保留这一组
+        // toolbarOverflowMenu：低优先级项常驻溢出菜单；topBarPinnedTrailing：钉住关键操作
+    }
+    .toolbarMinimizeBehavior(.onScrollDown)     // 滚动时自动收起导航栏
+
+// ④ WWDC26 AsyncImage 默认遵循 HTTP 缓存头（2027 系系统）：旧痛点——多年无内置缓存
+AsyncImage(url: imageURL)                        // 零改动生效；需要定制时用 asyncImageURLSession 指定 URLCache
+
+// ⑤ WWDC26 文档 API（2027 系系统）：旧痛点——DocumentGroup 下磁盘结构不可控
+// 遵循 WritableDocument / ReadableDocument：异步增量读写 + Subprogress 进度上报</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <p class="quiz-intro">注：答题先报版本——26 系（已发布）与 27 系（beta，功能可能调整）是本题组的隐藏考点。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "下列哪组 API 是 WWDC26（iOS 27）新增、用于精细控制工具栏的？",
+      "options": [
+        "glassEffect 与 GlassEffectContainer",
+        "visibilityPriority 与 toolbarOverflowMenu",
+        "@State 与 @Observable",
+        "WebView 与 TextEditor 富文本"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错。这是 WWDC25/iOS 26 的 Liquid Glass 自定义 API，用于给自定义控件施加玻璃效果，不是工具栏控制。",
+        "1": "对。WWDC26 官方 SwiftUI 指南列出的工具栏新 API：visibilityPriority 声明优先级、toolbarOverflowMenu 管理溢出菜单（2027 系系统，beta）。",
+        "2": "错。@State 与 @Observable 是状态管理的既有 API，并非本届新增。",
+        "3": "错。WebView 与 TextEditor 富文本属于 WWDC25/iOS 26 的新能力，且用途不是工具栏控制。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「iOS 26 起 SwiftUI 的 AsyncImage 已经内置图片磁盘缓存，开发者无需再做任何事。」",
+      "answer": false,
+      "explain": {
+        "true": "如果选「正确」，就把版本和现状都搞错了：iOS 26 时代缓存控制仍被列为缺失能力。",
+        "false": "对。AsyncImage 的 HTTP 缓存（遵循服务器缓存头）是 WWDC26/2027 系系统才引入的，当前 beta、官方标注功能可能调整；iOS 26 时代 Hacking with Swift 仍把「AsyncImage 缓存控制」列为缺失能力，生产中常用自定义 URLCache 或三方库。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "举一个「SwiftUI 新 API 解决旧痛点」的例子，并说明版本要求。",
+      "keywords": ["WebView", "UIViewRepresentable", "iOS 26", "声明式"],
+      "reference": "如原生 WebView（iOS 26+）：过去要在 SwiftUI 中用 UIViewRepresentable 包装 WKWebView，并手写 Coordinator 管理导航与代理，现在一行代码即可嵌入网页内容并保持声明式更新。类似的还有 TextEditor 富文本（iOS 26+）与 AsyncImage 的 HTTP 缓存（2027 系系统，beta，功能可能调整）。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/swiftui-ui/swiftui-state.html">@State 与 @Binding</a><span class="rel-why">新 API 依然建立在声明式状态驱动之上（含 @State 懒初始化改进）。</span></div>
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/swiftui-ui/swiftui-view.html">第一个 SwiftUI 页面</a><span class="rel-why">视图与修饰器语法是读懂新 API 的基础。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="liquid-glass-design.html">Liquid Glass 设计适配</a><span class="rel-why">Tab 收起、scroll edge effect 等新 API 本质是 Liquid Glass 设计语言的 SwiftUI 表达。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="xcode-ai-coding.html">Xcode AI 辅助编码</a><span class="rel-why">Xcode 27 提供 agent skills 引导使用这些新 SwiftUI API。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">「26 补件：WebView、富文本、Tab 收起；27 提效：工具栏、文档、缓存、懒 State」</p>
+      <p>记忆卡：先分版本再答题——WebView/富文本/@Animatable/Tab 收起是 iOS 26（已发布）；visibilityPriority、toolbarOverflowMenu、WritableDocument、AsyncImage 缓存是 2027 系（beta，可能调整）。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-low">低-中</span>（新特性题多为开放性「关注 WWDC 吗」。依据：牛客面经样本中尚未见直接考 iOS 26/27 API 的记录（面经归纳）；英文招聘侧文章显示 SwiftUI 已成新项目默认框架，状态管理与渲染原理才是核心考法（面经/招聘内容归纳））</p>
+      <div class="followup"><strong>可能的追问：</strong>tabBarMinimizeBehavior 和手动隐藏 Tab 栏有何区别？</div>
+      <div class="followup"><strong>可能的追问：</strong>为什么 @State 存引用类型「懒初始化」是 WWDC26 的改进？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>追问一：系统管理的滚动联动 + 展开动画，交互语义与系统一致，无需手写滚动监听（来源：Apple Adopting Liquid Glass 文档含代码示例）。追问二：State 成为宏后，@State 中的类对象每视图生命周期只初始化一次，避免旧写法中属性包装器初始化时机的坑（来源：Apple WWDC26 SwiftUI 指南，beta 说法）。</p></details>
+    </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/wwdc26/guides/swiftui/" target="_blank" rel="noopener">WWDC26 SwiftUI guide - Apple Developer</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://www.hackingwithswift.com/articles/278/whats-new-in-swiftui-for-ios-26" target="_blank" rel="noopener">What's new in SwiftUI for iOS 26 – Hacking with Swift</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：① WebView、富文本、@Animatable、Tab 收起/配件、scroll edge effect = iOS 26（已发布）；② visibilityPriority、toolbarOverflowMenu、topBarPinnedTrailing、toolbarMinimizeBehavior、WritableDocument/ReadableDocument、AsyncImage HTTP 缓存、asyncImageURLSession、@State 懒初始化、ViewBuilder→ContentBuilder 构建提速 = 2027 系系统（WWDC26 发布时为 beta，官方标注「Features are subject to change」）。「TabView 底部配件」的具体符号名在本次检索来源中未给出——待确认，页面按功能描述表述。</p>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：旧痛点 vs 新 API 五分镜对照（前缀 p_swiftui_2026_features_） */
+(function () {
+  'use strict';
+  var p_swiftui_2026_features_timers = [];
+  var p_swiftui_2026_features_capDefault = '点「▶ 播放」按顺序看 5 个分镜，或用上方开关单独体验。';
+  function p_swiftui_2026_features_$(id) { return document.getElementById('p-swiftui-2026-features-' + id); }
+  function p_swiftui_2026_features_after(d, fn) { p_swiftui_2026_features_timers.push(setTimeout(fn, d)); }
+  function p_swiftui_2026_features_clearTimers() {
+    p_swiftui_2026_features_timers.forEach(function (t) { clearTimeout(t); });
+    p_swiftui_2026_features_timers = [];
+  }
+  function p_swiftui_2026_features_clsStage(c, on) {
+    var st = p_swiftui_2026_features_$('stage');
+    if (st) st.classList.toggle('p-swiftui-2026-features-' + c, on);
+  }
+  function p_swiftui_2026_features_cls(id, c, on) {
+    var el = p_swiftui_2026_features_$(id);
+    if (el) el.classList.toggle('p-swiftui-2026-features-' + c, on);
+  }
+  function p_swiftui_2026_features_cap(t) { var c = p_swiftui_2026_features_$('cap'); if (c) c.textContent = t; }
+
+  function p_swiftui_2026_features_clearState() {
+    p_swiftui_2026_features_clsStage('compared', false);
+    p_swiftui_2026_features_clsStage('narrow', false);
+    p_swiftui_2026_features_clsStage('tabmin', false);
+    p_swiftui_2026_features_cls('spin', 'on', false);
+    p_swiftui_2026_features_cls('cachehit', 'on', false);
+    p_swiftui_2026_features_cls('lazy', 'on', false);
+    ['bcompare', 'bwidth', 'bscroll'].forEach(function (b) {
+      p_swiftui_2026_features_cls(b, 'bon', false);
+    });
+  }
+
+  function p_swiftui_2026_features_reset() {
+    p_swiftui_2026_features_clearTimers();
+    p_swiftui_2026_features_clearState();
+    p_swiftui_2026_features_cap(p_swiftui_2026_features_capDefault);
+    var pb = p_swiftui_2026_features_$('play');
+    if (pb) pb.textContent = '▶ 播放';
+  }
+
+  function p_swiftui_2026_features_steps() {
+    return [
+      { d: 400, f: function () {
+          p_swiftui_2026_features_clsStage('compared', true);
+          p_swiftui_2026_features_cap('① WebView（iOS 26+）：左边 UIViewRepresentable 包装 WKWebView + Coordinator 的样板代码淡出，右边 WebView(url:) 一行淡入');
+      } },
+      { d: 3400, f: function () {
+          p_swiftui_2026_features_cls('spin', 'on', true);
+          p_swiftui_2026_features_cap('② AsyncImage 第一次加载：转圈等待——旧痛点是多年没有内置缓存控制（iOS 26 时代仍缺失）');
+      } },
+      { d: 2000, f: function () {
+          p_swiftui_2026_features_cls('spin', 'on', false);
+          p_swiftui_2026_features_cap('图片到达。接下来看第二次加载……');
+      } },
+      { d: 1500, f: function () {
+          p_swiftui_2026_features_cls('cachehit', 'on', true);
+          p_swiftui_2026_features_cap('②（续）第二次加载秒出：WWDC26 起 AsyncImage 默认遵循 HTTP 缓存头（2027 系系统 beta，可用 asyncImageURLSession 指定 URLCache）');
+      } },
+      { d: 3000, f: function () {
+          p_swiftui_2026_features_clsStage('narrow', true);
+          p_swiftui_2026_features_cap('③ 工具栏精细控制（WWDC26，2027 系 beta）：窗口变窄，低优先级按钮滑入溢出菜单，高优先级（分享）钉在尾部——visibilityPriority / toolbarOverflowMenu');
+      } },
+      { d: 3000, f: function () {
+          p_swiftui_2026_features_clsStage('tabmin', true);
+          p_swiftui_2026_features_cap('④ TabView 滚动收起（iOS 26+）：内容向下滚动，Tab 栏缩成小胶囊——tabBarMinimizeBehavior(.onScrollDown)');
+      } },
+      { d: 2400, f: function () {
+          p_swiftui_2026_features_clsStage('tabmin', false);
+          p_swiftui_2026_features_cap('向上滚动，Tab 栏自动复原——联动与动画都由系统管理，无需手写滚动监听');
+      } },
+      { d: 2000, f: function () {
+          p_swiftui_2026_features_cls('lazy', 'on', true);
+          p_swiftui_2026_features_cap('⑤ @State 懒初始化（WWDC26，beta）：@State 中的引用类型对象每视图生命周期只初始化一次，避免属性包装器初始化时机的坑');
+      } },
+      { d: 2600, f: function () {
+          p_swiftui_2026_features_cap('小结：26 系（已发布）补 WebView/富文本/Tab 收起；27 系（beta）提效工具栏/文档/缓存/懒 State——答题先报版本再讲 API');
+      } }
+    ];
+  }
+
+  function p_swiftui_2026_features_play() {
+    p_swiftui_2026_features_clearTimers();
+    p_swiftui_2026_features_clearState();
+    var pb = p_swiftui_2026_features_$('play');
+    if (pb) pb.textContent = '↻ 重放';
+    p_swiftui_2026_features_steps().forEach(function (s) {
+      p_swiftui_2026_features_after(s.d, s.f);
+    });
+  }
+
+  function p_swiftui_2026_features_bind(btnId, onText, offText, apply) {
+    var b = p_swiftui_2026_features_$(btnId);
+    if (!b) return;
+    b.addEventListener('click', function () {
+      var on = !b.classList.contains('p-swiftui-2026-features-bon');
+      p_swiftui_2026_features_cls(btnId, 'bon', on);
+      apply(on);
+      p_swiftui_2026_features_cap(on ? onText : offText);
+    });
+  }
+
+  p_swiftui_2026_features_bind('bcompare',
+    '新旧对照：灰色桥接样板代码（iOS 25 时代）淡出，绿色 WebView(url:) 一行（iOS 26+）淡入',
+    '退出对照：回到两块代码并列的初始画面',
+    function (on) { p_swiftui_2026_features_clsStage('compared', on); });
+  p_swiftui_2026_features_bind('bwidth',
+    '窗口变窄：低优先级工具栏按钮滑入溢出菜单（⋯），高优先级（分享）钉在尾部（visibilityPriority，2027 系 beta）',
+    '窗口变宽：低优先级按钮回到工具栏，溢出菜单收起',
+    function (on) { p_swiftui_2026_features_clsStage('narrow', on); });
+  p_swiftui_2026_features_bind('bscroll',
+    '内容向下滚动：Tab 栏缩成小胶囊（tabBarMinimizeBehavior，iOS 26+）',
+    '内容向上滚动：Tab 栏复原为完整形态',
+    function (on) { p_swiftui_2026_features_clsStage('tabmin', on); });
+
+  var p_swiftui_2026_features_playBtn = p_swiftui_2026_features_$('play');
+  var p_swiftui_2026_features_resetBtn = p_swiftui_2026_features_$('reset');
+  if (p_swiftui_2026_features_playBtn) p_swiftui_2026_features_playBtn.addEventListener('click', p_swiftui_2026_features_play);
+  if (p_swiftui_2026_features_resetBtn) p_swiftui_2026_features_resetBtn.addEventListener('click', p_swiftui_2026_features_reset);
+  p_swiftui_2026_features_cap(p_swiftui_2026_features_capDefault);
+})();
+</script>
+</body>
+</html>

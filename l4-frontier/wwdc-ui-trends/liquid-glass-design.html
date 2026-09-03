@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Liquid Glass 设计语言与 App 适配（iOS 26+） · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-liquid-glass-design- */
+.p-liquid-glass-design-stage { position:relative; height:400px; border:1px dashed #cbd5e1; border-radius:12px; overflow:hidden; background:#dfe9f5; }
+.p-liquid-glass-design-flag { position:absolute; left:10px; top:10px; z-index:8; font-size:11px; color:#fff; background:rgba(15,23,42,.55); border-radius:999px; padding:2px 10px; }
+.p-liquid-glass-design-bg { position:absolute; top:-12%; left:-30%; width:280%; height:124%; background:linear-gradient(115deg,#ff9a9e 0%,#fad0c4 9%,#fbc2eb 18%,#a1c4fd 30%,#c2e9fb 42%,#30d158 56%,#f6d365 70%,#ff6f91 85%,#a18cd1 100%); }
+.p-liquid-glass-design-stage.p-liquid-glass-design-panning .p-liquid-glass-design-bg { animation:p-liquid-glass-design-pan 8s linear infinite alternate; }
+@keyframes p-liquid-glass-design-pan { from { transform:translateX(0); } to { transform:translateX(-32%); } }
+.p-liquid-glass-design-feed { position:absolute; left:7%; top:12px; width:86%; display:flex; flex-direction:column; gap:9px; }
+.p-liquid-glass-design-cell { background:rgba(255,255,255,.86); border-radius:11px; padding:8px 12px; font-size:11.5px; color:#334155; box-shadow:0 2px 8px rgba(15,23,42,.08); }
+.p-liquid-glass-design-stage.p-liquid-glass-design-scrolling .p-liquid-glass-design-feed { animation:p-liquid-glass-design-feedup 3.2s ease-in-out infinite alternate; }
+@keyframes p-liquid-glass-design-feedup { from { transform:translateY(0); } to { transform:translateY(-140px); } }
+.p-liquid-glass-design-glass { position:absolute; left:50%; top:112px; width:256px; margin-left:-128px; border-radius:22px; padding:12px; text-align:center; background:rgba(255,255,255,.22); backdrop-filter:blur(8px) saturate(1.8); -webkit-backdrop-filter:blur(8px) saturate(1.8); border:1px solid rgba(255,255,255,.65); box-shadow:0 10px 28px rgba(15,23,42,.2), inset 0 1px 0 rgba(255,255,255,.7); transition:all .9s cubic-bezier(.5,0,.2,1); z-index:6; }
+.p-liquid-glass-design-glass small { display:block; margin-top:6px; font-size:10.5px; color:#0f172a; }
+.p-liquid-glass-design-icons { display:flex; justify-content:center; gap:14px; }
+.p-liquid-glass-design-ico { width:38px; height:38px; line-height:36px; border-radius:50%; background:rgba(255,255,255,.35); border:1px solid rgba(255,255,255,.6); font-size:15px; transition:all .9s; }
+.p-liquid-glass-design-glass.p-liquid-glass-design-tab { top:auto; bottom:16px; width:176px; margin-left:-88px; padding:7px; border-radius:999px; }
+.p-liquid-glass-design-glass.p-liquid-glass-design-tab .p-liquid-glass-design-ico { width:30px; height:30px; line-height:28px; font-size:12px; }
+.p-liquid-glass-design-glass.p-liquid-glass-design-tab small { display:none; }
+.p-liquid-glass-design-glass.p-liquid-glass-design-solid { background:rgba(255,255,255,.94); backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:0 10px 28px rgba(15,23,42,.22); }
+.p-liquid-glass-design-edge { position:absolute; left:0; right:0; bottom:66px; height:72px; background:linear-gradient(180deg, rgba(223,233,245,0), rgba(223,233,245,.92) 78%); opacity:0; transition:opacity .8s; z-index:5; pointer-events:none; }
+.p-liquid-glass-design-edge.p-liquid-glass-design-on { opacity:1; }
+.p-liquid-glass-design-chip { position:absolute; right:24px; top:64px; padding:7px 14px; border-radius:999px; font-size:11.5px; color:#0f172a; background:rgba(255,255,255,.22); backdrop-filter:blur(8px) saturate(1.8); -webkit-backdrop-filter:blur(8px) saturate(1.8); border:1px solid rgba(255,255,255,.65); box-shadow:0 8px 20px rgba(15,23,42,.18); transition:all .9s cubic-bezier(.5,0,.2,1); z-index:6; opacity:0; }
+.p-liquid-glass-design-chip.p-liquid-glass-design-show { opacity:1; }
+.p-liquid-glass-design-chip.p-liquid-glass-design-merged { right:auto; left:50%; top:184px; margin-left:-66px; background:rgba(255,255,255,.4); box-shadow:0 0 0 3px rgba(10,132,255,.28), 0 8px 20px rgba(15,23,42,.18); }
+.p-liquid-glass-design-badges { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.p-liquid-glass-design-badge { border:1px solid #cbd5e1; background:#fff; border-radius:999px; padding:4px 12px; font-size:12.5px; cursor:pointer; color:#475569; }
+.p-liquid-glass-design-badge:hover { background:#e3f0ff; }
+.p-liquid-glass-design-badge.p-liquid-glass-design-bon { background:#0a84ff; border-color:#0a84ff; color:#fff; }
+.p-liquid-glass-design-cap { margin-top:10px; text-align:center; font-size:13px; color:#334155; background:#fff; border:1px dashed #b9c8de; border-radius:8px; padding:8px 12px; min-height:22px; }
+.p-liquid-glass-design-legend { margin:10px 0 0; padding-left:20px; font-size:12.5px; color:#64748b; line-height:1.7; }
+.p-liquid-glass-design-legend strong { color:#334155; }
+</style>
+</head>
+<body data-layer="l4" data-module="wwdc-ui-trends" data-point="liquid-glass-design">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L4 前沿 · WWDC 与 UI 工程前沿</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>Liquid Glass 设计语言与 App 适配（iOS 26+）</h1>
+    <div class="tag-row">
+      <span class="tag tag-y2026">2026 新知</span>
+      <span class="tag tag-adv">进阶</span>
+    </div>
+    <p class="kp-meta">WWDC 与 UI 工程前沿 · 预计 20 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p><strong>是什么：</strong>Liquid Glass 是 Apple 在 WWDC25（2025-06）发布的全系统新设计材料，官方定义为「兼具玻璃的光学特性与流动感的动态材料」。它不是给内容用的，而是专门给<strong>控件与导航元素</strong>用的一层——系统把界面分成「内容层」和「功能层」：照片、文章等内容在下面，按钮、Tab 栏、滑块浮在上面一层玻璃里，会折射、反光、随下层内容流动。它随 2025 秋的 iOS 26、iPadOS 26、macOS 26（Tahoe）、watchOS 26、tvOS 26、visionOS 26 一同落地。</p>
+    <p><strong>为什么需要它：</strong>这是 iOS 7 以来最大规模的一次系统级设计革新，App Store 审核与用户审美会快速向新外观收敛。适配期最容易翻车的点是不懂分层逻辑：自定义背景把系统玻璃效果压住了、或者做出「玻璃叠玻璃」的观感灾难。</p>
+    <p>一个时效细节：Apple 官方文档统一以「最新平台版本」表述这套设计的落地范围，26 系版本号以 Apple Newsroom 与社区报道为准；另有设备差异——tvOS 侧仅 Apple TV 4K（2 代及以上）支持 Liquid Glass 效果，老设备保持原外观（详见第 9 节版本差异）。</p>
+    <p><strong>怎么用：</strong>官方口径第一步是「用最新 Xcode、最新 SDK 重新编译，跑在最新系统上看变化」——只要用的是 SwiftUI/UIKit 标准组件（导航栏、Tab 栏、Sheet、弹窗、各类控件），新外观自动生效，基本零代码。要做的反而是做减法：删掉控件/导航元素上的自定义背景；自定义控件用 <code>glassEffect(_:in:)</code>、<code>.glass</code> 按钮样式少量施加玻璃；确实要暂缓新外观，可在 Info.plist 加 <code>UIDesignRequiresCompatibility</code> 保持旧观感。「折射随背景流动」长什么样，看第 3 节动画。</p>
+    <p><strong>适配三步清单（对照官方迁移文档口径）：</strong></p>
+    <ul>
+      <li>① 用最新 Xcode + 最新 SDK 重新编译，跑在最新系统上回归——标准组件自动获得新外观；</li>
+      <li>② 审查自定义背景与外观：文档特别点名检查 tab bar、toolbar、split view，删掉与系统效果冲突的自绘；</li>
+      <li>③ 自定义控件需要玻璃时用 glassEffect(_:in:) / .glass 按钮样式，多个玻璃元素放进 GlassEffectContainer；</li>
+      <li>④ 用 Icon Composer 重做分层 App 图标；</li>
+      <li>⑤ 测试「减弱透明度」「减弱动效」等辅助功能开关；</li>
+      <li>⑥ 需要灰度过渡时，用 Info.plist 的 UIDesignRequiresCompatibility 暂保旧观感。</li>
+    </ul>
+    <p>适配期最常见的三类翻车：自定义背景压住系统玻璃效果、玻璃叠玻璃、忘测辅助功能降级——动画里都能看到对应画面。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：博物馆的玻璃展罩</strong><p>展品（内容）在罩子下面清晰呈现，标签牌和护栏（控件/导航）是一层浮在上面的玻璃，还会随观看角度反光变形——对应 Liquid Glass 控件层「折射并适应下层内容」。<em>类比不成立的地方</em>：玻璃罩是静态的，Liquid Glass 还会响应重叠、焦点、滚动等动态因素，会形变、会合并。</p></div>
+    <div class="analogy-card"><strong>类比 2：汽车 HUD 抬头显示</strong><p>车速信息投射在挡风玻璃上，既贴着玻璃（控件层）又不挡路面（内容层）——对应「导航元素浮于内容之上」的分层思想。<em>类比不成立的地方</em>：HUD 不会参与形变与液体融合动画，而 Liquid Glass 的元素会随位置与上下文流动、融合。</p></div>
+    <p>两个类比的共同提醒：玻璃是「控件/导航层」的材料，不是给内容层用的——把内容也包进玻璃里，就把它做反了。</p>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-liquid-glass-design-stage">
+        <div class="p-liquid-glass-design-flag">内容层 vs 控件层（Liquid Glass 功能层）</div>
+        <div class="p-liquid-glass-design-bg" id="p-liquid-glass-design-bg"></div>
+        <div class="p-liquid-glass-design-feed" id="p-liquid-glass-design-feed">
+          <div class="p-liquid-glass-design-cell">📰 内容层：Feed 卡片 1 —— 内容永远待在玻璃下面</div>
+          <div class="p-liquid-glass-design-cell">📰 内容层：Feed 卡片 2</div>
+          <div class="p-liquid-glass-design-cell">📰 内容层：Feed 卡片 3</div>
+          <div class="p-liquid-glass-design-cell">📰 内容层：Feed 卡片 4</div>
+          <div class="p-liquid-glass-design-cell">📰 内容层：Feed 卡片 5</div>
+          <div class="p-liquid-glass-design-cell">📰 内容层：Feed 卡片 6</div>
+        </div>
+        <div class="p-liquid-glass-design-edge" id="p-liquid-glass-design-edge"></div>
+        <div class="p-liquid-glass-design-glass" id="p-liquid-glass-design-glass">
+          <div class="p-liquid-glass-design-icons">
+            <div class="p-liquid-glass-design-ico">▶️</div>
+            <div class="p-liquid-glass-design-ico">♡</div>
+            <div class="p-liquid-glass-design-ico">⚙️</div>
+          </div>
+          <small>控件层（Liquid Glass）· 折射影像随背景流动</small>
+        </div>
+        <div class="p-liquid-glass-design-chip" id="p-liquid-glass-design-chip">♪ 第二块玻璃</div>
+      </div>
+      <div class="p-liquid-glass-design-badges">
+        <button type="button" class="p-liquid-glass-design-badge" id="p-liquid-glass-design-bscroll">滚动内容</button>
+        <button type="button" class="p-liquid-glass-design-badge" id="p-liquid-glass-design-btab">收起/展开 Tab 栏</button>
+        <button type="button" class="p-liquid-glass-design-badge" id="p-liquid-glass-design-breduce">减弱透明度</button>
+        <button type="button" class="p-liquid-glass-design-badge" id="p-liquid-glass-design-bmerge">重叠两个玻璃元素</button>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-liquid-glass-design-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-liquid-glass-design-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：看玻璃卡片内的「毛玻璃折射影像随背景流动」（backdrop-filter 天然实现），再依次看 Tab 栏收起、scroll edge effect 渐隐、减弱透明度降级、两块玻璃合并形变。</p>
+      <ul class="p-liquid-glass-design-legend">
+        <li><strong>Liquid Glass 功能层</strong>：控件与导航所在的玻璃层，折射并适应下层内容；</li>
+        <li><strong>scroll edge effect</strong>：内容滚动穿过控件层下缘时的柔和渐隐遮罩；</li>
+        <li><strong>GlassEffectContainer</strong>：合并多个玻璃效果、优化渲染并支持形变融合；</li>
+        <li><strong>glassEffect(_:in:)</strong>：给单个自定义控件施加玻璃的修饰符——少量用于最重要的元素，勿滥用；</li>
+        <li><strong>减弱透明度（Reduce Transparency）</strong>：辅助功能开关，开启后玻璃变实、模糊消失。</li>
+      </ul>
+      <p class="demo-note">快捷记忆：前两步看「玻璃是什么」（功能层 + 折射），后三步看「玻璃怎么变」（收起、渐隐、降级、合并）——每步画面旁都有对应官方概念文字标注。</p>
+      <div class="p-liquid-glass-design-cap" id="p-liquid-glass-design-cap">点「▶ 播放」看五步连续演示，或用上方开关单独体验各特征。</div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>import SwiftUI
+
+struct ContentView: View {
+    var body: some View {
+        TabView {
+            Tab("首页", systemImage: "house") { HomeFeed() }
+            Tab(role: .search) { SearchScreen() }      // 搜索 Tab 自动分离到栏尾（官方建议用法）
+        }
+        .tabBarMinimizeBehavior(.onScrollDown)          // 向下滚动时 Tab 栏自动收起，反向滚动展开
+    }
+}
+
+struct PlayerBar: View {
+    var body: some View {
+        GlassEffectContainer(spacing: 24) {             // 官方建议：合并多个玻璃效果以优化渲染并支持形变融合
+            HStack(spacing: 24) {
+                Image(systemName: "play.fill")
+                    .frame(width: 44, height: 44)
+                    .glassEffect()                      // 给自定义控件施加 Liquid Glass（少量用于最重要元素）
+                Text("正在播放").font(.headline)
+            }
+            .padding()
+        }
+    }
+}
+
+// 兼容开关（官方迁移文档）：想在更新 SDK 的同时暂缓新外观
+// 在 Xcode 项目的 Info 面板添加 Info.plist 键：
+//   UIDesignRequiresCompatibility = YES   → App 保持按旧 SDK 构建时的外观</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <p class="quiz-intro">注：本页题目与解析均以 Apple《Adopting Liquid Glass》官方迁移文档口径为准（见第 9 节来源）。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "关于旧项目适配 Liquid Glass，符合 Apple 官方迁移文档的做法是？",
+      "options": [
+        "必须用 Liquid Glass 重写全部自定义控件才能上架",
+        "用最新 Xcode/SDK 重新编译并在最新系统上运行，标准组件即可自动获得新外观",
+        "必须在 Info.plist 中声明 UIDesignRequiresCompatibility 才能看到新外观",
+        "Liquid Glass 只影响 App 图标，不影响界面控件"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错。标准组件自动适配，自定义控件只是「建议少量使用 glassEffect」，官方迁移文档没有「不重写就不能上架」的要求。",
+        "1": "对。官方迁移文档第一步就是「build with the latest SDKs, run on the latest platform releases」——标准组件的新外观自动生效，基本零代码。",
+        "2": "反了。UIDesignRequiresCompatibility 是「保持旧外观」的兼容开关，声明它看到的是旧观感而不是新外观。",
+        "3": "错。它首先影响控件与导航所在的「功能层」，App 图标只是其中一环。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "根据官方迁移文档，适配 Liquid Glass 时应尽量减少在控件和导航元素上叠自定义背景与外观效果。",
+      "answer": true,
+      "explain": {
+        "true": "对。文档明确 custom backgrounds「might overlay or interfere with Liquid Glass or other effects」，建议移除自定义效果、让系统决定背景外观，并特别点名检查 tab bar、toolbar、split view。",
+        "false": "如果选「错误」就与官方迁移建议相反：自定义背景可能压住或干扰 Liquid Glass 效果，文档建议删掉、让系统接管背景外观。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "面试官问：「iOS 26 的 Liquid Glass，你们的存量 App 打算怎么适配？」请给出要点。",
+      "keywords": ["最新 SDK 重编译自动适配", "移除自定义背景", "glassEffect/GlassEffectContainer", "Icon Composer 分层图标", "辅助功能与 UIDesignRequiresCompatibility"],
+      "reference": "先用最新 Xcode/SDK 重编译并在新系统上回归，标准控件自动获得新外观；然后审查自定义背景（尤其 tab bar/导航/工具栏），删掉与系统效果冲突的自绘；自定义控件按需少量使用 glassEffect/.glass 按钮样式并用 GlassEffectContainer 合并；用 Icon Composer 重做分层图标；测试减弱透明度/动效等辅助功能开关；如需灰度过渡可用 UIDesignRequiresCompatibility 暂保旧观感。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/swiftui-ui/swiftui-view.html">第一个 SwiftUI 页面</a><span class="rel-why">标准控件与视图结构是「换 SDK 即自动适配」的前提。</span></div>
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/xcode-essentials/xcode-ide.html">认识 Xcode</a><span class="rel-why">换 SDK 重编译、Info.plist 兼容开关都在 Xcode 中完成。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="swiftui-2026-features.html">SwiftUI 最新能力盘点</a><span class="rel-why">WWDC26 对 Liquid Glass 时代的 SwiftUI API 继续加码（如 toolbar 溢出菜单）。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">「新 SDK 一编，标准控件自动玻璃；自定义背景要删，兼容开关可暂缓」</p>
+      <p>记忆卡：先重编译看变化 → 删自定义背景 → 自定义控件少量 glassEffect + GlassEffectContainer → Icon Composer 重做图标 → 测辅助功能 → 需要时 UIDesignRequiresCompatibility 暂缓。</p>
+      <p>反着记「不做什么」：不重写全部控件、不拿 UIDesignRequiresCompatibility 当新外观开关、不在控件上叠自定义背景。</p>
+      <p>联想第 3 节动画：玻璃卡片静止而背景流动（折射）、滑到底部变胶囊（收起）、上缘发白（scroll edge effect）、变实（降级）、两块并一块（合并）。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（依据：官方迁移文档为一线资料，但牛客 2025-2026 客户端面经以传统底层题为主、直接深挖 Liquid Glass 的样本尚少（面经归纳）；不过「最新 WWDC 了解多少」类开放题几乎必涉及它）</p>
+      <div class="followup"><strong>可能的追问：</strong>怎么让 App 在 SDK 升级后暂时保持旧外观？</div>
+      <div class="followup"><strong>可能的追问：</strong>给自定义控件加 Liquid Glass 效果要注意什么？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>追问一：Info.plist 加 UIDesignRequiresCompatibility（来源：Apple《Adopting Liquid Glass》），App 保持按旧 SDK 构建时的外观，便于灰度过渡。追问二：glassEffect(_:in:) 少量用于最重要元素、用 GlassEffectContainer 合并以优化性能、避免「玻璃叠玻璃」、并测试减弱透明度/减弱动效等辅助功能设置（来源：同上官方文档）。</p></details>
+    </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass" target="_blank" rel="noopener">Adopting Liquid Glass | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://www.apple.com/newsroom/2025/06/apple-introduces-a-delightful-and-elegant-new-software-design/" target="_blank" rel="noopener">Apple Newsroom — Apple introduces a delightful and elegant new software design</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：WWDC25（2025-06）随「26」系系统引入；WWDC26（2026-06，iOS 27）对 Liquid Glass 界面继续微调并重设计相机/天气等系统 App（TechRadar WWDC26 live、MacRumors iOS 27 汇总，均为新闻报道性质）；tvOS 侧仅 Apple TV 4K（2 代及以上）支持 Liquid Glass 效果，老设备保持原外观（来源 1）。</p>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：毛玻璃折射层随背景移动 + 五个 Liquid Glass 特征（前缀 p_liquid_glass_design_） */
+(function () {
+  'use strict';
+  var p_liquid_glass_design_timers = [];
+  var p_liquid_glass_design_capDefault = '点「▶ 播放」看五步连续演示，或用上方开关单独体验各特征。';
+  function p_liquid_glass_design_$(id) { return document.getElementById('p-liquid-glass-design-' + id); }
+  function p_liquid_glass_design_after(d, fn) { p_liquid_glass_design_timers.push(setTimeout(fn, d)); }
+  function p_liquid_glass_design_clearTimers() {
+    p_liquid_glass_design_timers.forEach(function (t) { clearTimeout(t); });
+    p_liquid_glass_design_timers = [];
+  }
+  function p_liquid_glass_design_cls(id, c, on) {
+    var el = p_liquid_glass_design_$(id);
+    if (el) el.classList.toggle('p-liquid-glass-design-' + c, on);
+  }
+  function p_liquid_glass_design_cap(t) { var c = p_liquid_glass_design_$('cap'); if (c) c.textContent = t; }
+
+  function p_liquid_glass_design_clearState() {
+    p_liquid_glass_design_cls('stage', 'panning', false);
+    p_liquid_glass_design_cls('stage', 'scrolling', false);
+    p_liquid_glass_design_cls('glass', 'tab', false);
+    p_liquid_glass_design_cls('glass', 'solid', false);
+    p_liquid_glass_design_cls('edge', 'on', false);
+    p_liquid_glass_design_cls('chip', 'show', false);
+    p_liquid_glass_design_cls('chip', 'merged', false);
+    ['bscroll', 'btab', 'breduce', 'bmerge'].forEach(function (b) {
+      p_liquid_glass_design_cls(b, 'bon', false);
+    });
+  }
+
+  function p_liquid_glass_design_reset() {
+    p_liquid_glass_design_clearTimers();
+    p_liquid_glass_design_clearState();
+    p_liquid_glass_design_cap(p_liquid_glass_design_capDefault);
+    var pb = p_liquid_glass_design_$('play');
+    if (pb) pb.textContent = '▶ 播放';
+  }
+
+  function p_liquid_glass_design_steps() {
+    return [
+      { d: 400, f: function () {
+          p_liquid_glass_design_cls('stage', 'panning', true);
+          p_liquid_glass_design_cap('① Liquid Glass 是独立于内容层的「功能层」：背景在动，玻璃卡片里的折射影像跟着流动（backdrop-filter 折射 + 高光边框）');
+      } },
+      { d: 3600, f: function () {
+          p_liquid_glass_design_cls('glass', 'tab', true);
+          p_liquid_glass_design_cap('② 对应 tabBarMinimizeBehavior(.onScrollDown)：玻璃滑到屏幕底部，收窄成胶囊 Tab 栏，反向滚动再展开');
+      } },
+      { d: 2600, f: function () {
+          p_liquid_glass_design_cls('stage', 'scrolling', true);
+          p_liquid_glass_design_cls('edge', 'on', true);
+          p_liquid_glass_design_cap('③ 内容从控件层下方穿过：卡片上缘出现柔和的 scroll edge effect 渐隐遮罩');
+      } },
+      { d: 2800, f: function () {
+          p_liquid_glass_design_cls('glass', 'solid', true);
+          p_liquid_glass_design_cap('④ 辅助功能：用户开启「减弱透明度」后，玻璃变实、折射消失——适配时必须测试这一开关');
+      } },
+      { d: 2600, f: function () {
+          p_liquid_glass_design_cls('chip', 'show', true);
+          p_liquid_glass_design_cls('chip', 'merged', true);
+          p_liquid_glass_design_cap('⑤ 两个玻璃元素重叠时用 GlassEffectContainer 合并形变，避免「玻璃叠玻璃」并优化渲染');
+      } },
+      { d: 2800, f: function () {
+          p_liquid_glass_design_cap('小结：折射随内容流动 · Tab 滚动收起 · scroll edge effect · 辅助功能降级 · 合并形变——标准控件自动获得，自定义控件用 glassEffect 少量施加');
+      } }
+    ];
+  }
+
+  function p_liquid_glass_design_play() {
+    p_liquid_glass_design_clearTimers();
+    p_liquid_glass_design_clearState();
+    var pb = p_liquid_glass_design_$('play');
+    if (pb) pb.textContent = '↻ 重放';
+    p_liquid_glass_design_steps().forEach(function (s) {
+      p_liquid_glass_design_after(s.d, s.f);
+    });
+  }
+
+  /* 单项开关：点击在开/关之间切换，并同步说明文字 */
+  function p_liquid_glass_design_bind(btnId, onText, offText, apply) {
+    var b = p_liquid_glass_design_$(btnId);
+    if (!b) return;
+    b.addEventListener('click', function () {
+      var on = !b.classList.contains('p-liquid-glass-design-bon');
+      p_liquid_glass_design_cls(btnId, 'bon', on);
+      apply(on);
+      p_liquid_glass_design_cap(on ? onText : offText);
+    });
+  }
+
+  p_liquid_glass_design_bind('bscroll',
+    '「滚动内容」开：内容向上滚动、穿过控件层下方，scroll edge effect 渐隐出现',
+    '「滚动内容」关：内容回到原位，scroll edge effect 消失',
+    function (on) {
+      p_liquid_glass_design_cls('stage', 'scrolling', on);
+      p_liquid_glass_design_cls('edge', 'on', on);
+    });
+  p_liquid_glass_design_bind('btab',
+    'Tab 栏收起：对应 tabBarMinimizeBehavior(.onScrollDown) 的收起形态',
+    'Tab 栏展开：反向滚动即恢复完整 Tab 栏',
+    function (on) { p_liquid_glass_design_cls('glass', 'tab', on); });
+  p_liquid_glass_design_bind('breduce',
+    '「减弱透明度」开：玻璃变实、折射消失（辅助功能适配必测项）',
+    '「减弱透明度」关：恢复玻璃质感与折射',
+    function (on) { p_liquid_glass_design_cls('glass', 'solid', on); });
+  p_liquid_glass_design_bind('bmerge',
+    '两个玻璃元素重叠：GlassEffectContainer 让它们合并形变、优化渲染',
+    '玻璃元素分离：恢复各自独立的玻璃形态',
+    function (on) {
+      p_liquid_glass_design_cls('chip', 'show', on);
+      p_liquid_glass_design_cls('chip', 'merged', on);
+    });
+
+  var p_liquid_glass_design_playBtn = p_liquid_glass_design_$('play');
+  var p_liquid_glass_design_resetBtn = p_liquid_glass_design_$('reset');
+  if (p_liquid_glass_design_playBtn) p_liquid_glass_design_playBtn.addEventListener('click', p_liquid_glass_design_play);
+  if (p_liquid_glass_design_resetBtn) p_liquid_glass_design_resetBtn.addEventListener('click', p_liquid_glass_design_reset);
+  p_liquid_glass_design_cap(p_liquid_glass_design_capDefault);
+})();
+</script>
+</body>
+</html>

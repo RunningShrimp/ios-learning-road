@@ -249,11 +249,20 @@ final class CounterViewController: UIViewController {
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（iOS 面试基础必考：存量项目全是 MVC，它还是 MVVM/VIPER 的对照起点，答不好直接暴露基础）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（iOS 面试基础必考：存量项目全是 MVC，它还是 MVVM/VIPER 的对照起点，答不好直接暴露基础；依据：牛客 iOS 社招面经常问，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>苹果版 MVC 和教科书（Smalltalk）MVC 的区别是什么？</div>
       <div class="followup"><strong>可能的追问：</strong>delegate 和 target-action 在 MVC 里扮演什么角色？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>经典 MVC 允许 Model 通过观察者直接通知 View；苹果版中 View 与 Model 不通信，一切经过 Controller。delegate 与 target-action 都是 View 把用户事件传给 Controller 的「上行通道」。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/library/archive/documentation/General/Conceptual/DevPedia-CocoaCore/MVC.html" target="_blank" rel="noopener">Model-View-Controller — Apple 官方文档存档页（Retired）</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://www.kodeco.com/1000705-model-view-controller-mvc-in-ios-a-modern-approach" target="_blank" rel="noopener">Model-View-Controller (MVC) in iOS – A Modern Approach — Kodeco</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：官方 MVC 权威页已标记 Retired（2018 存档版），引用时请注明为存档版本。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

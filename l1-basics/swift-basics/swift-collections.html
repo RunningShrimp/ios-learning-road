@@ -231,11 +231,20 @@ for (name, age) in ages { print(name, age) }</code></pre>
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（选型题是必问的送分题，而「字典取值为什么返回 Optional」是区分背书与理解的关键题，答不好会当场扣印象分）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（选型题是必问的送分题，而「字典取值为什么返回 Optional」是区分背书与理解的关键题，答不好会当场扣印象分）（依据：对照表 M1 面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>字典取值为什么设计成返回 Optional，而不是直接给值或越界崩溃？</div>
       <div class="followup"><strong>可能的追问：</strong>Array 和 Set 的 contains 查找效率差在哪？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>字典返回 Optional 是把「键可能不存在」写进类型系统，强迫调用者处理，避免 OC 时代静默返回垃圾值；数组 contains 从头逐个比是 O(n)，Set 走哈希约 O(1)，数据量大时选型直接决定性能。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/" target="_blank" rel="noopener">The Swift Programming Language (TSPL) — Swift 官方语言书</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/thebasics/" target="_blank" rel="noopener">The Basics - Documentation | Swift.org</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：无（本页表述以 Swift 6.x 为准）。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

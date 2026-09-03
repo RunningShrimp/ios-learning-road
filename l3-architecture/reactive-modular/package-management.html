@@ -234,11 +234,20 @@ let package = Package(
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（很少单独深挖，但“你们用 SPM 还是 CocoaPods、为什么”几乎是组件化话题的固定尾声；SemVer 与锁文件是常被顺手考察的细节）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（很少单独深挖，但“你们用 SPM 还是 CocoaPods、为什么”几乎是组件化话题的固定尾声；SemVer 与锁文件是常被顺手考察的细节；依据：牛客 iOS 社招面经常问，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>SPM 和 CocoaPods 的核心差异？为什么新项目多选 SPM？</div>
       <div class="followup"><strong>可能的追问：</strong>两个第三方库依赖同一个库的不同主版本，怎么办？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>SPM 是 Apple 官方、Xcode 原生集成、直接参与构建；CocoaPods 是社区老牌、库覆盖广、生态成熟但需生成独立 Pods 工程——新项目默认优先 SPM，老项目看存量生态。主版本冲突是最难仲裁的硬冲突：避免为先——统一版本规则/必要时 fork 对齐，并用依赖图提前预判。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://docs.swift.org/package-manager/" target="_blank" rel="noopener">Contents — Swift Package Manager（swift.org 官方清单 API 参考）</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://developer.apple.com/documentation/xcode/swift-packages" target="_blank" rel="noopener">Swift packages | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：SwiftPM 官方文档快照显示 6.4 起 Swift Build 成为默认构建系统。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

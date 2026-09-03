@@ -237,11 +237,20 @@
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（不常作为独立大题，但「为什么 iOS 必须签名」是考察安全与分发理解的高频小题，发布经验是架构师履历的必备项）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（不常作为独立大题，但「为什么 iOS 必须签名」是考察安全与分发理解的高频小题，发布经验是架构师履历的必备项；依据：牛客 iOS 面经，上架审核流程多在业务面提及，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>为什么 iOS 上的 App 必须签名，而桌面系统可以随意运行未签名程序？</div>
       <div class="followup"><strong>可能的追问：</strong>TestFlight 的包和 App Store 的包是什么关系？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>这是平台的分发策略与安全模型选择——iOS 只信任沿签名链验证通过的代码来源，从源头压缩恶意软件空间。TestFlight 包与商店包用同一套签名与信任体系，走不同分发渠道与描述文件配置；内测先验证质量，再进正式审核。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/app-store/review/guidelines/" target="_blank" rel="noopener">App Review Guidelines — Apple 官方审核指南</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://developer.apple.com/app-store/submitting/" target="_blank" rel="noopener">Submitting - App Store — Apple 官方提交流程页</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：审核条款细节随政策更新，以官方指南当前版本为准；TestFlight 分发的构建同样需符合 App Review Guidelines。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

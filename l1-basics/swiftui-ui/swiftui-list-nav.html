@@ -255,11 +255,20 @@ struct DetailView: View {
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>列表与导航是日常开发第一高频场景，但初级考点偏实操；深挖会问到 id 机制与栈路径管理。</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>列表与导航是日常开发第一高频场景，但初级考点偏实操；深挖会问到 id 机制与栈路径管理。（依据：对照表 M3 面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>ForEach 的 id 参数是干什么的？给错了会出什么问题？</div>
       <div class="followup"><strong>可能的追问：</strong>NavigationStack 比 NavigationView 强在哪？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>id 是 SwiftUI 做差异比对的身份证；id 重复或不稳定会导致更新错乱、动画异常，甚至某行看起来「不刷新」。NavigationStack 的栈路径可编程管理，深层跳转、按条件返回更清晰；旧 API 已弃用，新特性只在 Stack 上提供。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/documentation/swiftui" target="_blank" rel="noopener">SwiftUI | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://developer.apple.com/tutorials/swiftui" target="_blank" rel="noopener">SwiftUI Tutorials — Apple 官方教程</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：NavigationView 自 iOS 16 起被 NavigationStack/NavigationSplitView 取代，本页以 NavigationStack 表述导航。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

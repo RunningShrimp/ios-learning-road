@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Xcode AI 辅助编码（Xcode 26/27 编码智能） · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-xcode-ai-coding- */
+.p-xcode-ai-coding-stage { position:relative; height:420px; border:1px dashed #cbd5e1; border-radius:12px; background:#eef2f7; overflow:hidden; }
+.p-xcode-ai-coding-titlebar { display:flex; align-items:center; gap:8px; height:34px; padding:0 12px; background:#dbe4ef; border-bottom:1px solid #c3d0e0; font-size:12px; color:#334155; }
+.p-xcode-ai-coding-dot { width:10px; height:10px; border-radius:50%; background:#f87171; box-shadow:14px 0 0 #fbbf24, 28px 0 0 #34d399; margin-right:22px; }
+.p-xcode-ai-coding-modepill { margin-left:auto; font-size:11px; color:#fff; background:#0a84ff; border-radius:999px; padding:1px 10px; }
+.p-xcode-ai-coding-modepill.p-xcode-ai-coding-chat { background:#8b5cf6; }
+.p-xcode-ai-coding-body { display:flex; gap:8px; padding:8px; height:calc(100% - 34px); box-sizing:border-box; }
+.p-xcode-ai-coding-side { flex:none; width:128px; background:#fff; border:1px solid #d8e2f0; border-radius:9px; padding:7px; font-size:11px; color:#64748b; }
+.p-xcode-ai-coding-side b { display:block; font-size:11.5px; color:#334155; margin-bottom:5px; }
+.p-xcode-ai-coding-sess { border-radius:7px; padding:4px 6px; margin-bottom:4px; background:#f1f5f9; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.p-xcode-ai-coding-sess.p-xcode-ai-coding-on { background:#e3f0ff; color:#1e40af; }
+.p-xcode-ai-coding-mid { flex:1; background:#fff; border:1px solid #d8e2f0; border-radius:9px; padding:8px; display:flex; flex-direction:column; gap:7px; min-width:0; }
+.p-xcode-ai-coding-modelmenu { align-self:center; font-size:11px; color:#1e40af; background:#e3f0ff; border:1px solid #bcd8fb; border-radius:999px; padding:3px 10px; opacity:0; transform:translateY(-8px); transition:all .5s; }
+.p-xcode-ai-coding-modelmenu.p-xcode-ai-coding-on { opacity:1; transform:translateY(0); }
+.p-xcode-ai-coding-userline { border:1.5px solid #cbd5e1; border-radius:9px; background:#f8fafc; font-size:11.5px; color:#0f172a; padding:6px 8px; min-height:30px; position:relative; }
+.p-xcode-ai-coding-caret { display:inline-block; width:1px; height:12px; background:#0a84ff; vertical-align:middle; animation:p-xcode-ai-coding-blink .8s step-end infinite; }
+@keyframes p-xcode-ai-coding-blink { 50% { opacity:0; } }
+.p-xcode-ai-coding-atlist { align-self:flex-start; font-size:10.5px; color:#166534; background:#f0fdf4; border:1px solid #86efac; border-radius:8px; padding:3px 8px; opacity:0; transform:translateY(-6px); transition:all .4s; }
+.p-xcode-ai-coding-atlist.p-xcode-ai-coding-on { opacity:1; transform:translateY(0); }
+.p-xcode-ai-coding-agentmsg { display:flex; align-items:center; gap:7px; font-size:11.5px; color:#475569; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:9px; padding:6px 8px; opacity:0; transition:opacity .5s; }
+.p-xcode-ai-coding-agentmsg.p-xcode-ai-coding-on { opacity:1; }
+.p-xcode-ai-coding-spin { flex:none; width:16px; height:16px; border:2.5px solid #dbeafe; border-top-color:#0a84ff; border-radius:50%; animation:p-xcode-ai-coding-rot 1s linear infinite; }
+.p-xcode-ai-coding-agentmsg.p-xcode-ai-coding-done .p-xcode-ai-coding-spin { border-color:#dcfce7; border-top-color:#16a34a; animation:none; }
+@keyframes p-xcode-ai-coding-rot { to { transform:rotate(360deg); } }
+.p-xcode-ai-coding-ctxrow { margin-top:auto; display:flex; gap:6px; flex-wrap:wrap; }
+.p-xcode-ai-coding-ctx { font-size:10.5px; border:1px solid #cbd5e1; border-radius:999px; background:#fff; color:#475569; padding:2px 9px; cursor:pointer; }
+.p-xcode-ai-coding-ctx.p-xcode-ai-coding-off { color:#b45309; border-color:#f59e0b; background:#fffbeb; }
+.p-xcode-ai-coding-artifacts { flex:none; width:172px; background:#fff; border:1px solid #d8e2f0; border-radius:9px; padding:8px; font-size:10.5px; color:#334155; opacity:.45; transition:opacity .5s; }
+.p-xcode-ai-coding-artifacts.p-xcode-ai-coding-on { opacity:1; box-shadow:0 0 0 2px rgba(10,132,255,.18); }
+.p-xcode-ai-coding-artifacts b { display:block; font-size:11px; margin-bottom:5px; }
+.p-xcode-ai-coding-diff { border:1px solid #e2e8f0; border-radius:8px; overflow:hidden; font-family:Menlo,Consolas,monospace; font-size:9.5px; transition:opacity .7s, border-color .5s; }
+.p-xcode-ai-coding-diff.p-xcode-ai-coding-faded { opacity:.15; }
+.p-xcode-ai-coding-diff.p-xcode-ai-coding-proposal { border-color:#f59e0b; }
+.p-xcode-ai-coding-dl { padding:3px 6px 3px 10px; position:relative; opacity:0; transform:translateX(-8px); transition:all .5s; }
+.p-xcode-ai-coding-dl.p-xcode-ai-coding-in { opacity:1; transform:translateX(0); }
+.p-xcode-ai-coding-dl::before { content:''; position:absolute; left:0; top:0; bottom:0; width:4px; }
+.p-xcode-ai-coding-del { background:#fef2f2; color:#b91c1c; }
+.p-xcode-ai-coding-del::before { background:#ef4444; }
+.p-xcode-ai-coding-add { background:#f0fdf4; color:#15803d; }
+.p-xcode-ai-coding-add::before { background:#22c55e; }
+.p-xcode-ai-coding-proposalrow { display:none; margin-top:6px; font-size:10.5px; color:#b45309; }
+.p-xcode-ai-coding-proposalrow.p-xcode-ai-coding-on { display:block; }
+.p-xcode-ai-coding-history { margin-top:8px; border-top:1px dashed #e2e8f0; padding-top:6px; opacity:0; transition:opacity .6s; }
+.p-xcode-ai-coding-history.p-xcode-ai-coding-on { opacity:1; }
+.p-xcode-ai-coding-track { position:relative; height:10px; border-radius:999px; background:#e2e8f0; margin:6px 0 3px; }
+.p-xcode-ai-coding-knob { position:absolute; left:0; top:-3px; width:16px; height:16px; border-radius:50%; background:#0a84ff; border:2px solid #fff; box-shadow:0 1px 4px rgba(15,23,42,.3); transition:left 1.2s ease; }
+.p-xcode-ai-coding-hsteps { display:flex; justify-content:space-between; font-size:9px; color:#94a3b8; }
+.p-xcode-ai-coding-restore { display:inline-block; margin-top:5px; font-size:10.5px; color:#1e40af; border:1px solid #bcd8fb; background:#e3f0ff; border-radius:7px; padding:2px 9px; opacity:.35; transition:opacity .5s; }
+.p-xcode-ai-coding-restore.p-xcode-ai-coding-on { opacity:1; }
+.p-xcode-ai-coding-badges { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.p-xcode-ai-coding-badge { border:1px solid #cbd5e1; background:#fff; border-radius:999px; padding:4px 12px; font-size:12.5px; cursor:pointer; color:#475569; }
+.p-xcode-ai-coding-badge:hover { background:#e3f0ff; }
+.p-xcode-ai-coding-badge.p-xcode-ai-coding-bon { background:#0a84ff; border-color:#0a84ff; color:#fff; }
+.p-xcode-ai-coding-cap { margin-top:10px; text-align:center; font-size:13px; color:#334155; background:#fff; border:1px dashed #b9c8de; border-radius:8px; padding:8px 12px; min-height:22px; }
+</style>
+</head>
+<body data-layer="l4" data-module="wwdc-ui-trends" data-point="xcode-ai-coding">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L4 前沿 · WWDC 与 UI 工程前沿</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>Xcode AI 辅助编码（Xcode 26/27 编码智能）</h1>
+    <div class="tag-row">
+      <span class="tag tag-y2026">2026 新知</span>
+      <span class="tag tag-hf">面试高频</span>
+    </div>
+    <p class="kp-meta">WWDC 与 UI 工程前沿 · 预计 15 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p><strong>是什么：</strong>Xcode 26（WWDC25 发布）把 AI 深度内置为「编码智能（coding intelligence）」，两条腿走路：一是延续自 Xcode 16 的<strong>预测式代码补全</strong>（Apple 内置模型驱动，边写边猜你下一行）；二是全新的 <strong>Coding Assistant 编程助手</strong>——与 Agent 或聊天模型对话来生成代码、读懂陌生代码库、修复/重构现有代码，支持接入 ChatGPT、Claude 等多个模型（在 Xcode &gt; Settings &gt; Intelligence 中开启），社区报道还支持本地/其他 provider（第三方说法）。</p>
+    <p><strong>为什么需要它：</strong>AI 辅助已是工程默认动作，Cursor 类工具倒逼 Xcode 内置。内置的价值在于模型能拿到<strong>工程级上下文</strong>（符号索引、文件、构建结果）：Agent 模式能自己编译验证、自动修 warning，还有 Git History 一键回滚 AI 改动——这三点是通用网页聊天做不到的。</p>
+    <p><strong>怎么用：</strong>Settings &gt; Intelligence 启用模型 → 快捷键 <code>Command-0</code> 打开 Coding Assistant → 新建会话选 Agent 或 Chat 模式 → 提示词里用 <code>@</code> 引用符号或文件精确控制上下文；Chat 模式可关掉「自动应用改动」，改为逐条 Proposal 审批；Agent 模式先 Plan Mode 过方案再让它动代码；要撤销时用 History 滑块按提示词回滚（要求项目有 Git 仓库）。完整流程看第 3 节动画。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：坐在旁边的资深同事 vs 实习生</strong><p>Chat 模式像「实习生交方案给你审批」（Proposal 模式，逐条 Apply）；Agent 模式像「资深同事领了任务自己去改代码、编译验证、回来汇报」——但你保留 Git History 这本「台账」，随时翻旧账回滚。<em>类比不成立的地方</em>：不管是实习生还是资深同事，都可能出错，审批权始终在你手里。</p></div>
+    <div class="analogy-card"><strong>类比 2：点菜时的「auto 配菜」开关</strong><p>Project Context 开关决定是否让厨房（模型）自动看你的冰箱（项目代码）来配菜；关掉它就改为手动报菜名（<code>@</code> 显式引用文件/符号）——这正是官方给的隐私/上下文控制口径。<em>类比不成立的地方</em>：开了自动搜索更省事，但共享给模型的范围也更大，省事和隐私之间要自己权衡。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-xcode-ai-coding-stage">
+        <div class="p-xcode-ai-coding-titlebar">
+          <span class="p-xcode-ai-coding-dot"></span>Xcode · Coding Assistant（⌘0 呼出 · Settings &gt; Intelligence 启用）
+          <span class="p-xcode-ai-coding-modepill" id="p-xcode-ai-coding-modepill">Agent 模式</span>
+        </div>
+        <div class="p-xcode-ai-coding-body">
+          <div class="p-xcode-ai-coding-side">
+            <b>会话</b>
+            <div class="p-xcode-ai-coding-sess p-xcode-ai-coding-on">修复 fetchToken 重复调用</div>
+            <div class="p-xcode-ai-coding-sess">解释缓冲逻辑并抽协议</div>
+            <div class="p-xcode-ai-coding-sess">重构 NetworkClient</div>
+          </div>
+          <div class="p-xcode-ai-coding-mid">
+            <div class="p-xcode-ai-coding-modelmenu" id="p-xcode-ai-coding-modelmenu">选择模型：ChatGPT ｜ Claude ｜ 预测式补全（Apple 内置）</div>
+            <div class="p-xcode-ai-coding-userline"><span id="p-xcode-ai-coding-typed"></span><span class="p-xcode-ai-coding-caret" id="p-xcode-ai-coding-caret"></span></div>
+            <div class="p-xcode-ai-coding-atlist" id="p-xcode-ai-coding-atlist">@ 符号联想：UserStore · UserStore.fetchToken() · UserStore.swift</div>
+            <div class="p-xcode-ai-coding-agentmsg" id="p-xcode-ai-coding-agentmsg"><span class="p-xcode-ai-coding-spin"></span><span id="p-xcode-ai-coding-agenttext">Agent：正在修改代码并编译验证…</span></div>
+            <div class="p-xcode-ai-coding-ctxrow">
+              <button type="button" class="p-xcode-ai-coding-ctx" id="p-xcode-ai-coding-bctx">Project Context：开</button>
+              <button type="button" class="p-xcode-ai-coding-ctx" id="p-xcode-ai-coding-bauto">自动应用改动：关</button>
+            </div>
+          </div>
+          <div class="p-xcode-ai-coding-artifacts" id="p-xcode-ai-coding-artifacts">
+            <b>Artifacts · UserStore.swift</b>
+            <div class="p-xcode-ai-coding-diff" id="p-xcode-ai-coding-diff">
+              <div class="p-xcode-ai-coding-dl p-xcode-ai-coding-del">- func fetchToken() {</div>
+              <div class="p-xcode-ai-coding-dl p-xcode-ai-coding-del">-   token = request()</div>
+              <div class="p-xcode-ai-coding-dl p-xcode-ai-coding-add">+ guard !inflight else { return }</div>
+              <div class="p-xcode-ai-coding-dl p-xcode-ai-coding-add">+ inflight = true</div>
+            </div>
+            <div class="p-xcode-ai-coding-proposalrow" id="p-xcode-ai-coding-proposalrow">📋 Proposal 待审批：[Apply] [跳过]</div>
+            <button type="button" class="p-xcode-ai-coding-ctx" id="p-xcode-ai-coding-undo" style="margin-top:6px;">Undo Changes</button>
+            <div class="p-xcode-ai-coding-history" id="p-xcode-ai-coding-history">
+              <b>History（需 Git 仓库）</b>
+              <div class="p-xcode-ai-coding-track"><div class="p-xcode-ai-coding-knob" id="p-xcode-ai-coding-knob"></div></div>
+              <div class="p-xcode-ai-coding-hsteps"><span>提示词1</span><span>提示词2</span><span>提示词3</span></div>
+              <span class="p-xcode-ai-coding-restore" id="p-xcode-ai-coding-restore">Restore 回滚落盘</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="p-xcode-ai-coding-badges">
+        <button type="button" class="p-xcode-ai-coding-badge" id="p-xcode-ai-coding-bmode">切换 Chat/Agent 模式</button>
+        <button type="button" class="p-xcode-ai-coding-badge" id="p-xcode-ai-coding-bctx2">开/关 Project Context</button>
+        <button type="button" class="p-xcode-ai-coding-badge" id="p-xcode-ai-coding-bauto2">自动应用 vs Proposal</button>
+        <button type="button" class="p-xcode-ai-coding-badge" id="p-xcode-ai-coding-bhist">History 回滚滑块</button>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-xcode-ai-coding-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-xcode-ai-coding-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：看一次完整的「AI 结对」——⌘0 呼出助手选模型、@ 引用上下文提问、Agent 转圈出 diff、Undo 撤销、History 滑块按提示词回滚；右侧 diff 面板高亮即改动落点。</p>
+      <div class="p-xcode-ai-coding-cap" id="p-xcode-ai-coding-cap">点「▶ 播放」看完整流程，或用上方开关单独体验两个安全阀（Proposal / History）。</div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>// Xcode 26/27 编码智能 · 使用流程速记（启用路径：Xcode &gt; Settings &gt; Intelligence）
+//
+// 1. ⌘0 打开 Coding Assistant → New Conversation → 选 Agent 或 Chat 模型（ChatGPT / Claude 等）
+// 2. 提示词中用 @ 精确引用上下文，缩小共享范围：
+//      "@NetworkClient 的 request(_:)"
+//      "解释 @PodcastPlayer.swift 里的缓冲逻辑并抽出协议"
+// 3. Chat 模式（可控行）：
+//      关闭 "Automatically apply code changes" → 改动以 Proposal 呈现，逐条 Apply / 建新文件
+//      Project Context 开关 = 是否自动向模型共享项目代码（隐私口径，可关闭）
+// 4. Agent 模式（自动化行）：
+//      先 Plan Mode 审方案 → 批准后 Agent 迭代修改、自动编译验证并修复告警
+//      执行外部命令行工具前会请求授权（transcript 内问答确认）
+// 5. 回滚：History 面板按提示词为刻度滑动回退，点 Restore 生效
+//      ※ 前提：项目必须是 Git 仓库（无仓库时助手提供一键创建）
+// 6. 另一条腿：预测式代码补全（Xcode 16 引入，Apple 内置模型），与聊天/Agent 互补</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "关于 Xcode 26 的编码智能，下列说法正确的是？",
+      "options": [
+        "只能使用 ChatGPT，且必须联网",
+        "预测式代码补全与聊天/Agent 助手是同一功能",
+        "关闭「自动应用代码改动」后，模型的修改会以 Proposal 形式呈现供逐条应用",
+        "History 回滚功能不依赖版本控制"
+      ],
+      "answer": 2,
+      "explain": {
+        "0": "错。可在 Settings > Intelligence 中开启 Claude 等多个模型，第三方报道还支持本地/其他 provider。",
+        "1": "错。预测式补全由 Apple 内置模型驱动（Xcode 16 引入并延续），Coding Assistant 是独立的对话系统，两者互补。",
+        "2": "对。官方文档明确该开关行为：关闭自动应用后，改动以 Proposal 形式呈现，由你逐条 Apply 或建新文件。",
+        "3": "错。官方注明 History 回滚需要项目有 Git 仓库，无仓库时助手提供一键创建。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "在 Xcode 的 AI 对话中用 @ 引用符号/文件，主要是为了控制发送给模型的上下文范围。",
+      "answer": true,
+      "explain": {
+        "true": "对。官方文档说明 Xcode 会依据提示词自动收集上下文，而 @ 引用与「Add context from project/Upload files」是显式补充；Project Context 自动搜索功能可以关闭以收窄共享范围——这正是隐私控制手段之一。",
+        "false": "如果选「错误」，就忽略了 @ 的核心价值：除了表达意图，更重要的是精确限定共享给模型的上下文范围，避免无关文件被牵连。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "团队担心 AI 助手「乱改代码」，你会用 Xcode 的哪些机制来兜底？",
+      "keywords": ["Proposal", "Plan Mode", "History 回滚", "Git", "@ 上下文"],
+      "reference": "三层兜底：① Chat 模式关闭自动应用，所有改动以 Proposal 呈现、人工逐条 Apply；② Agent 模式先走 Plan Mode 审批方案再放行修改，且 Agent 动用命令行工具需在会话中确认授权；③ 所有改动可在 History 面板按提示词粒度滑块回滚（依赖 Git），配合代码评审。另外用 @ 显式引用缩小上下文，避免无关文件被牵连。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/xcode-essentials/xcode-ide.html">认识 Xcode</a><span class="rel-why">界面分区、快捷键与 Git 集成是使用编码助手的前提。</span></div>
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l2-advanced/concurrency-gcd/swift-concurrency.html">async/await 与 actor</a><span class="rel-why">AI 生成的并发代码，需要你具备 Swift Concurrency 的判断力来审查。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l4-frontier/ai-on-device/apple-intelligence-overview.html">Apple Intelligence 全景</a><span class="rel-why">WWDC26 的 Siri AI 与 Foundation Models 是「AI 进 App」的下一站，与工具侧 AI 形成端到端图景。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="ios-interview-trends-2026.html">2026 iOS 面试新趋势</a><span class="rel-why">AI 工具使用已成面试新考点，本页是答题素材来源。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">「⌘0 唤助手，@ 符号控上下文；Chat 提案、Agent 编译，Git 滑块可回滚」</p>
+      <p>记忆卡：两条腿——预测式补全（内置模型）+ Coding Assistant（多模型对话）；两个安全阀——Proposal 逐条审批、History 按提示词回滚（要 Git）；一个隐私开关——Project Context 可关。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（作为「工程素养/工具使用」话题。依据：牛客客户端面经已出现直接提问——「有没有了解过 AI？知不知道 MCP 是什么，用没用过 Cursor 等编程软件？」（牛客 2026-05 客户端一面实录，面经归纳）；面试鸭等渠道亦将 AI 工具列为新考点（面经说法））</p>
+      <div class="followup"><strong>可能的追问：</strong>Xcode 内置助手和直接用 Cursor/Claude Code 有什么差异？</div>
+      <div class="followup"><strong>可能的追问：</strong>AI 生成的 Swift 并发代码你怎么审？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>追问一：Xcode 内置有工程级上下文（符号索引、构建验证、模拟器）、与断点/调试一体、官方 History 回滚；通用工具生态更活。答「各取所长、关键在上下文与安全边界」即合格。追问二：核对 Sendable、@MainActor 边界、Task 取消传播；结合 L3 swift-concurrency 知识逐条检查。</p></details>
+    </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/documentation/xcode/writing-code-with-intelligence-in-xcode" target="_blank" rel="noopener">Writing code with intelligence in Xcode | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://developer.apple.com/documentation/xcode/setting-up-coding-intelligence" target="_blank" rel="noopener">Setting up coding intelligence | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：预测式补全自 Xcode 16 引入并延续至 26；Coding Assistant 与多模型接入为 Xcode 26 新增，且社区报道/StackOverflow 指出完整助手体验（如 ChatGPT 接入）要求 macOS 26 Tahoe（Xcode 26 本体可运行于 macOS 15+；Dimillian 博客与 StackOverflow 讨论，第三方说法，待确认）；Xcode 27 新增 agent skills（含 SwiftUI 新 API 技能包）与「用 Agent 做本地化」文档（Apple 官方，beta）。</p>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：AI 结对全流程 + Proposal/History 两个安全阀（前缀 p_xcode_ai_coding_） */
+(function () {
+  'use strict';
+  var p_xcode_ai_coding_timers = [];
+  var p_xcode_ai_coding_capDefault = '点「▶ 播放」看完整流程，或用上方开关单独体验两个安全阀（Proposal / History）。';
+  var p_xcode_ai_coding_full = '@UserStore 里的 fetchToken 为什么被重复调用？';
+  function p_xcode_ai_coding_$(id) { return document.getElementById('p-xcode-ai-coding-' + id); }
+  function p_xcode_ai_coding_after(d, fn) { p_xcode_ai_coding_timers.push(setTimeout(fn, d)); }
+  function p_xcode_ai_coding_clearTimers() {
+    p_xcode_ai_coding_timers.forEach(function (t) { clearTimeout(t); });
+    p_xcode_ai_coding_timers = [];
+  }
+  function p_xcode_ai_coding_cls(id, c, on) {
+    var el = p_xcode_ai_coding_$(id);
+    if (el) el.classList.toggle('p-xcode-ai-coding-' + c, on);
+  }
+  function p_xcode_ai_coding_cap(t) { var c = p_xcode_ai_coding_$('cap'); if (c) c.textContent = t; }
+  function p_xcode_ai_coding_setText(id, t) { var el = p_xcode_ai_coding_$(id); if (el) el.textContent = t; }
+
+  function p_xcode_ai_coding_clearState() {
+    ['modelmenu', 'atlist', 'agentmsg', 'artifacts', 'history', 'restore', 'proposalrow'].forEach(function (id) {
+      p_xcode_ai_coding_cls(id, 'on', false);
+    });
+    p_xcode_ai_coding_cls('agentmsg', 'done', false);
+    p_xcode_ai_coding_cls('diff', 'faded', false);
+    p_xcode_ai_coding_cls('diff', 'proposal', false);
+    var diff = p_xcode_ai_coding_$('diff');
+    if (diff) {
+      diff.querySelectorAll('.p-xcode-ai-coding-dl').forEach(function (el) {
+        el.classList.remove('p-xcode-ai-coding-in');
+      });
+    }
+    p_xcode_ai_coding_setText('typed', '');
+    p_xcode_ai_coding_setText('agenttext', 'Agent：正在修改代码并编译验证…');
+    var knob = p_xcode_ai_coding_$('knob');
+    if (knob) knob.style.left = '0px';
+    p_xcode_ai_coding_setText('modepill', 'Agent 模式');
+    var pill = p_xcode_ai_coding_$('modepill');
+    if (pill) pill.classList.remove('p-xcode-ai-coding-chat');
+    var bctx = p_xcode_ai_coding_$('bctx');
+    if (bctx) { bctx.textContent = 'Project Context：开'; bctx.classList.remove('p-xcode-ai-coding-off'); }
+    var bauto = p_xcode_ai_coding_$('bauto');
+    if (bauto) { bauto.textContent = '自动应用改动：关'; bauto.classList.add('p-xcode-ai-coding-off'); }
+    ['bmode', 'bctx2', 'bauto2', 'bhist'].forEach(function (b) {
+      p_xcode_ai_coding_cls(b, 'bon', false);
+    });
+  }
+
+  function p_xcode_ai_coding_reset() {
+    p_xcode_ai_coding_clearTimers();
+    p_xcode_ai_coding_clearState();
+    p_xcode_ai_coding_cap(p_xcode_ai_coding_capDefault);
+    var pb = p_xcode_ai_coding_$('play');
+    if (pb) pb.textContent = '▶ 播放';
+  }
+
+  function p_xcode_ai_coding_type(text, speed, done) {
+    var out = p_xcode_ai_coding_$('typed');
+    if (!out) { if (done) done(); return; }
+    out.textContent = '';
+    var i = 0;
+    var t = setInterval(function () {
+      i++;
+      out.textContent = text.slice(0, i);
+      if (i >= text.length) {
+        clearInterval(t);
+        if (done) done();
+      }
+    }, speed);
+    p_xcode_ai_coding_timers.push(t);
+  }
+
+  function p_xcode_ai_coding_showDiff() {
+    var lines = document.querySelectorAll('#p-xcode-ai-coding-diff .p-xcode-ai-coding-dl');
+    lines.forEach(function (el, i) {
+      p_xcode_ai_coding_after(260 * (i + 1), function () {
+        el.classList.add('p-xcode-ai-coding-in');
+      });
+    });
+  }
+
+  function p_xcode_ai_coding_steps() {
+    return [
+      { d: 400, f: function () {
+          p_xcode_ai_coding_cls('modelmenu', 'on', true);
+          p_xcode_ai_coding_cap('① ⌘0 呼出 Coding Assistant，弹出模型菜单：ChatGPT / Claude / Apple 内置预测式补全（在 Settings > Intelligence 启用）');
+      } },
+      { d: 2600, f: function () {
+          p_xcode_ai_coding_cls('modelmenu', 'on', false);
+          p_xcode_ai_coding_type(p_xcode_ai_coding_full, 55, function () {});
+          p_xcode_ai_coding_cap('② 输入提示词：键入 @ 时弹出符号联想列表——@ 精确引用符号/文件，控制发送给模型的上下文范围');
+      } },
+      { d: 1200, f: function () { p_xcode_ai_coding_cls('atlist', 'on', true); } },
+      { d: 1500, f: function () {
+          p_xcode_ai_coding_cls('atlist', 'on', false);
+          p_xcode_ai_coding_cls('agentmsg', 'on', true);
+          p_xcode_ai_coding_cls('artifacts', 'on', true);
+          p_xcode_ai_coding_showDiff();
+          p_xcode_ai_coding_cap('③ Agent 模式：头像转圈（Assistant Activity），右侧 artifacts 出现文件 diff——Agent 会自动编译验证并修复告警；动用外部命令行工具会先请求授权');
+      } },
+      { d: 3000, f: function () {
+          p_xcode_ai_coding_cls('agentmsg', 'done', true);
+          p_xcode_ai_coding_setText('agenttext', 'Agent：完成，编译通过 ✔（History 已记录本次改动）');
+          p_xcode_ai_coding_cap('④ 安全阀一：Chat 模式关掉「自动应用改动」→ 改动以 Proposal 呈现、逐条 Apply；点 Undo Changes 可整体撤销（对照自动应用模式）');
+      } },
+      { d: 3000, f: function () {
+          p_xcode_ai_coding_cls('diff', 'faded', true);
+          p_xcode_ai_coding_cls('history', 'on', true);
+          var knob = p_xcode_ai_coding_$('knob');
+          if (knob) knob.style.left = 'calc(100% - 16px)';
+          p_xcode_ai_coding_cap('⑤ 安全阀二：History 面板——滑块从下往上拖，多次 AI 改动按提示词逐条回退（前提：项目有 Git 仓库），点 Restore 落盘');
+      } },
+      { d: 2600, f: function () {
+          p_xcode_ai_coding_cls('restore', 'on', true);
+          p_xcode_ai_coding_cap('小结：⌘0 唤助手 → @ 控上下文 → Chat 提案 / Agent 编译 → Proposal 审批 → Git History 回滚——审批权始终在你');
+      } }
+    ];
+  }
+
+  function p_xcode_ai_coding_play() {
+    p_xcode_ai_coding_clearTimers();
+    p_xcode_ai_coding_clearState();
+    var pb = p_xcode_ai_coding_$('play');
+    if (pb) pb.textContent = '↻ 重放';
+    p_xcode_ai_coding_steps().forEach(function (s) {
+      p_xcode_ai_coding_after(s.d, s.f);
+    });
+  }
+
+  /* 模式切换：Agent（自动执行）↔ Chat（Proposal 审批） */
+  (function () {
+    var b = p_xcode_ai_coding_$('bmode');
+    if (!b) return;
+    b.addEventListener('click', function () {
+      var toChat = !p_xcode_ai_coding_$('modepill').classList.contains('p-xcode-ai-coding-chat');
+      p_xcode_ai_coding_$('modepill').classList.toggle('p-xcode-ai-coding-chat', toChat);
+      p_xcode_ai_coding_setText('modepill', toChat ? 'Chat 模式' : 'Agent 模式');
+      p_xcode_ai_coding_cls('bmode', 'bon', toChat);
+      p_xcode_ai_coding_cap(toChat
+        ? 'Chat 模式：像实习生交方案——改动以 Proposal 呈现，你逐条审批 Apply'
+        : 'Agent 模式：像资深同事领任务自己干——迭代修改、自动编译验证，但动外部命令需授权');
+    });
+  })();
+
+  /* Project Context 开关：是否自动向模型共享项目代码（隐私口径） */
+  (function () {
+    var b = p_xcode_ai_coding_$('bctx');
+    var b2 = p_xcode_ai_coding_$('bctx2');
+    if (!b || !b2) return;
+    var toggle = function () {
+      var off = b.classList.toggle('p-xcode-ai-coding-off');
+      b.textContent = off ? 'Project Context：关' : 'Project Context：开';
+      p_xcode_ai_coding_cls('bctx2', 'bon', off);
+      p_xcode_ai_coding_cap(off
+        ? 'Project Context 关：不再自动搜索共享项目代码，改为 @ 显式引用——官方隐私控制口径，共享范围更小'
+        : 'Project Context 开：Xcode 自动依据提示词收集项目上下文，更省事但共享范围更大');
+    };
+    b.addEventListener('click', toggle);
+    b2.addEventListener('click', toggle);
+  })();
+
+  /* 自动应用 vs Proposal 开关 */
+  (function () {
+    var b = p_xcode_ai_coding_$('bauto');
+    var b2 = p_xcode_ai_coding_$('bauto2');
+    if (!b || !b2) return;
+    var toggle = function () {
+      var off = b.classList.toggle('p-xcode-ai-coding-off');
+      b.textContent = off ? '自动应用改动：关' : '自动应用改动：开';
+      p_xcode_ai_coding_cls('bauto2', 'bon', off);
+      p_xcode_ai_coding_cls('diff', 'proposal', off);
+      p_xcode_ai_coding_cls('proposalrow', 'on', off);
+      p_xcode_ai_coding_cls('artifacts', 'on', true);
+      p_xcode_ai_coding_cap(off
+        ? '自动应用关（Proposal 模式）：diff 面板出现「待审批」标记，改动需逐条 Apply 才落盘'
+        : '自动应用开：模型改动直接写入文件——快，但要靠 Undo/History 兜底');
+    };
+    b.addEventListener('click', toggle);
+    b2.addEventListener('click', toggle);
+  })();
+
+  /* History 回滚滑块 */
+  (function () {
+    var b = p_xcode_ai_coding_$('bhist');
+    if (!b) return;
+    b.addEventListener('click', function () {
+      p_xcode_ai_coding_cls('history', 'on', true);
+      p_xcode_ai_coding_cls('artifacts', 'on', true);
+      p_xcode_ai_coding_cls('diff', 'faded', true);
+      var knob = p_xcode_ai_coding_$('knob');
+      if (knob) knob.style.left = 'calc(100% - 16px)';
+      p_xcode_ai_coding_cls('restore', 'on', true);
+      p_xcode_ai_coding_cls('bhist', 'bon', true);
+      p_xcode_ai_coding_cap('History 回滚：滑块按提示词为刻度拖动，多次 AI 改动逐条回退，点 Restore 生效（前提：Git 仓库）');
+    });
+  })();
+
+  /* Undo 按钮：diff 淡出还原 */
+  (function () {
+    var b = p_xcode_ai_coding_$('undo');
+    if (!b) return;
+    b.addEventListener('click', function () {
+      p_xcode_ai_coding_cls('diff', 'faded', true);
+      p_xcode_ai_coding_cap('Undo Changes：本次 AI 改动整体淡出还原（History 中仍留有记录，可随时找回）');
+    });
+  })();
+
+  var p_xcode_ai_coding_playBtn = p_xcode_ai_coding_$('play');
+  var p_xcode_ai_coding_resetBtn = p_xcode_ai_coding_$('reset');
+  if (p_xcode_ai_coding_playBtn) p_xcode_ai_coding_playBtn.addEventListener('click', p_xcode_ai_coding_play);
+  if (p_xcode_ai_coding_resetBtn) p_xcode_ai_coding_resetBtn.addEventListener('click', p_xcode_ai_coding_reset);
+  p_xcode_ai_coding_cap(p_xcode_ai_coding_capDefault);
+})();
+</script>
+</body>
+</html>

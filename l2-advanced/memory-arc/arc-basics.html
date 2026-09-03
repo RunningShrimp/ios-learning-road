@@ -226,11 +226,20 @@ print("脚本结束")                        // 三次 deinit 都是"当场打�
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（ARC 是 iOS 面试的心脏题，初中高级都会从它切入内存管理，答不准后面的问题很难展开）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（ARC 是 iOS 面试的心脏题，初中高级都会从它切入内存管理，答不准后面的问题很难展开）（依据：牛客 iOS 面经高频，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>ARC 和 Java/ObjC 时代的 GC 有什么区别？</div>
       <div class="followup"><strong>可能的追问：</strong>为什么 struct 不需要 ARC？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>ARC 在编译期插入 retain/release，立即、确定性释放，无全局扫描和停顿，代价是处理不了循环引用。struct 不需要 ARC：值类型没有「共享」，随栈帧/容器生死自然消亡；计数只存在于堆上的 class 实例。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/automaticreferencecounting/" target="_blank" rel="noopener">Automatic Reference Counting - Documentation | Swift.org</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/" target="_blank" rel="noopener">The Swift Programming Language (TSPL) — Swift 官方语言书</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：无（ARC 章节为长期稳定主题页，行为无版本级变化）</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

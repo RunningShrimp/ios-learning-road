@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Swift Testing 官方测试框架 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-swift-testing- */
+.p-swift-testing-panels { display:flex; gap:10px; flex-wrap:wrap; }
+.p-swift-testing-old { flex:1 1 220px; border:2px solid #cbd5e1; border-radius:12px; background:#f8fafc; padding:10px 12px; font-size:12.5px; color:#475569; transition:box-shadow .4s; }
+.p-swift-testing-old.p-swift-testing-hl { box-shadow:0 0 0 3px rgba(148,163,184,.35); }
+.p-swift-testing-old b { display:block; margin-bottom:6px; }
+.p-swift-testing-window { border:1.5px dashed #94a3b8; border-radius:8px; background:#fff; padding:6px 10px; font-size:12px; }
+.p-swift-testing-queue { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; min-height:26px; }
+.p-swift-testing-cust { font-size:11.5px; border-radius:99px; padding:3px 10px; background:#f1f5f9; border:1px solid #cbd5e1; color:#475569; animation:p-swift-testing-wait 1.6s ease infinite; }
+@keyframes p-swift-testing-wait { 50% { opacity:.45; } }
+.p-swift-testing-new { flex:1.6 1 340px; border:2px solid #16a34a; border-radius:12px; background:#f0fdf4; padding:10px 12px; font-size:12.5px; color:#166534; }
+.p-swift-testing-new b { display:block; margin-bottom:6px; }
+.p-swift-testing-card { display:inline-block; font-family:ui-monospace, Menlo, monospace; font-size:12px; background:#fff; border:1.5px solid #86efac; border-radius:8px; padding:5px 10px; opacity:0; transform:translateY(-6px); transition:all .5s; }
+.p-swift-testing-card.p-swift-testing-show { opacity:1; transform:translateY(0); }
+.p-swift-testing-oldname { display:block; text-decoration:line-through; color:#dc2626; font-size:11px; margin-top:2px; }
+.p-swift-testing-check { margin-top:8px; font-size:12.5px; min-height:20px; }
+.p-swift-testing-verdict { font-weight:700; margin-right:6px; }
+.p-swift-testing-detail { display:block; font-family:ui-monospace, Menlo, monospace; font-size:11.5px; color:#b45309; min-height:15px; margin-top:2px; }
+.p-swift-testing-gate { margin-top:6px; font-size:12.5px; min-height:20px; }
+.p-swift-testing-belt { margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; }
+.p-swift-testing-doc { font-size:11.5px; border-radius:99px; padding:3px 10px; background:#fff; border:1px solid #86efac; color:#166534; opacity:.25; transition:opacity .5s, transform .5s; }
+.p-swift-testing-doc.p-swift-testing-loaded { opacity:1; transform:translateY(-2px); }
+.p-swift-testing-channels { display:flex; gap:6px; margin-top:6px; }
+.p-swift-testing-chan { flex:1; text-align:center; border:1.5px solid #cbd5e1; border-radius:8px; background:#fff; font-size:11.5px; color:#64748b; padding:5px 4px; transition:all .4s; }
+.p-swift-testing-chan.p-swift-testing-pass { border-color:#16a34a; background:#dcfce7; color:#166534; }
+.p-swift-testing-chan.p-swift-testing-fail { border-color:#dc2626; background:#fef2f2; color:#b91c1c; }
+.p-swift-testing-btnrow { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:10px 0 4px; font-size:12.5px; color:#475569; }
+.p-swift-testing-actbtn { border:1px solid #16a34a; background:#fff; color:#16a34a; border-radius:999px; padding:4px 12px; font-size:12.5px; cursor:pointer; }
+.p-swift-testing-cap { margin-top:6px; text-align:center; font-size:13.5px; color:#334155; background:#fff; border:1px dashed #b9c8de; border-radius:8px; padding:8px 12px; min-height:22px; }
+</style>
+</head>
+<body data-layer="l4" data-module="swift-language" data-point="swift-testing">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L4 前沿 · Swift 语言前沿</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>Swift Testing 官方测试框架</h1>
+    <div class="tag-row">
+      <span class="tag tag-y2026">2026 新知</span>
+      <span class="tag tag-hf">面试高频</span>
+    </div>
+    <p class="kp-meta">Swift 语言前沿 · 预计 25 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p><strong>是什么：</strong>Swift Testing 是苹果在 WWDC24 推出的开源测试框架，从 Xcode 16 起，它就是新建单元测试 Bundle 的<strong>默认测试系统</strong>；它基于 Swift 并发实现（测试在进程内并发跑），覆盖 Apple 全平台以及 Linux/Windows。</p>
+    <p><strong>为什么需要它：</strong>XCTest 还是「类 + test 前缀方法 + 几十个 XCTAssert 函数」的 OC 风格；Swift Testing 用 <code>@Test</code> 属性、<code>#expect</code>/<code>#require</code> 两个宏、<code>@Suite</code> 分组把整套体验重写了。最提效的是<strong>参数化测试</strong>：把「一份数据写一个方法」的重复代码，压缩成一个带 <code>arguments</code> 的函数。</p>
+    <p><strong>怎么用：</strong><code>import Testing</code> 后给函数加 <code>@Test</code> 就能跑；断言用 <code>#expect(表达式)</code>——失败时会打印子表达式的值；<code>try #require(...)</code> 用来解包可选值，失败立即抛出并<strong>中止本测试</strong>；<code>@Test(arguments: [...])</code> 生成参数化用例并<strong>默认并行执行</strong>。它可以和 XCTest 在同一个 target 里共存、增量迁移，但两套断言 API 不要混用。哪些场景还离不开 XCTest？第 8 节面试官视角有答案。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：质检流水线升级</strong><p>XCTest 像老式质检车间——一件产品一个质检员（test 前缀方法），排队逐件过检（串行）；Swift Testing 是新流水线——扫码即检（@Test，不用起名 testXxx），同一批次并行过检（参数化 + 并发），问题件直接打上「子表达式差值」标签下线（#expect 的失败报告）。<em>类比不成立的地方</em>：流水线快只代表省时间，新旧车间「检什么」的标准（断言语义）本质相同，别指望换框架能让测试变准。</p></div>
+    <div class="analogy-card"><strong>类比 2：考试判分器</strong><p>XCTest 是「答错只告诉你总分不对」（XCTAssertEqual 旧报告信息少）；#expect 是「把你的算式每一步都亮出来，圈出错的那一步」。#require 则是「第一题不会就交卷本场考试」——中止的是这一场（当前测试），考试周（整个测试套件）继续。<em>类比不成立的地方</em>：交卷后不能再答本题，而测试失败后修复代码重跑即可，成绩还能翻盘。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-swift-testing-stage">
+        <div class="p-swift-testing-panels">
+          <div class="p-swift-testing-old" id="p-swift-testing-oldpanel">
+            <b>🎟️ XCTest 老柜台（单窗口）</b>
+            <div class="p-swift-testing-window">窗口：只收 testXxx 前缀的用例，逐个排队过检</div>
+            <div class="p-swift-testing-queue" id="p-swift-testing-queue"></div>
+          </div>
+          <div class="p-swift-testing-new">
+            <b>⚙️ Swift Testing 流水线（多通道并行）</b>
+            <span class="p-swift-testing-card" id="p-swift-testing-card">@Test func convertsPositive()<span class="p-swift-testing-oldname">testConvertsPositive() ❌ 旧命名划掉</span></span>
+            <div class="p-swift-testing-check"><span class="p-swift-testing-verdict" id="p-swift-testing-verdict">🔍 #expect：</span><span id="p-swift-testing-expectnote">待检查</span><span class="p-swift-testing-detail" id="p-swift-testing-detail"></span></div>
+            <div class="p-swift-testing-gate" id="p-swift-testing-gate">🚧 #require 闸门：待命</div>
+            <div class="p-swift-testing-belt">
+              <span class="p-swift-testing-doc">单据 -1</span>
+              <span class="p-swift-testing-doc">单据 -100</span>
+              <span class="p-swift-testing-doc">单据 -0.01</span>
+            </div>
+            <div class="p-swift-testing-channels">
+              <div class="p-swift-testing-chan" id="p-swift-testing-ch1">通道 1<br>用例 1</div>
+              <div class="p-swift-testing-chan" id="p-swift-testing-ch2">通道 2<br>用例 2</div>
+              <div class="p-swift-testing-chan" id="p-swift-testing-ch3">通道 3<br>用例 3</div>
+            </div>
+          </div>
+        </div>
+        <div class="p-swift-testing-btnrow">
+          <button type="button" class="p-swift-testing-actbtn" id="p-swift-testing-run">▶️ 跑一个测试</button>
+          <button type="button" class="p-swift-testing-actbtn" id="p-swift-testing-fail">💥 制造一次失败</button>
+          <button type="button" class="p-swift-testing-actbtn" id="p-swift-testing-param">🔁 开启参数化</button>
+          <button type="button" class="p-swift-testing-actbtn" id="p-swift-testing-contrast">⚖️ 对比 XCTest</button>
+        </div>
+        <div class="p-swift-testing-cap" id="p-swift-testing-cap">点「▶ 播放」：看 @Test 卡片上架、#expect 放大镜放行、#require 闸门拦 nil、参数化三通道并行亮灯的全流程</div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-swift-testing-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-swift-testing-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：左边老柜台单窗口串行排队；右边流水线 @Test 卡片不用 test 前缀，#expect 放大镜失败时展开左右子表达式的值，#require 闸门拦下 nil 箱子并中止本场测试，参数化三张单据三通道并行过检。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>import Testing
+@testable import MyApp
+
+@Suite("金额换算")                              // 可选分组；含 @Test 的类型即隐式 Suite
+struct MoneyConverterTests {
+
+    // 参数化：3 个用例，默认并行执行、结果里分开展示
+    @Test("负数金额应被拒绝", arguments: [-1, -100, -0.01])
+    func rejectsNegative(amount: Double) {
+        #expect(MoneyConverter.convert(amount) == nil)   // 失败时打印两侧子表达式的值
+    }
+
+    @Test func convertsPositive() async throws {         // 原生支持 async / throws
+        let result = try #require(MoneyConverter.convert(8))  // 为 nil 则抛出、中止本测试
+        #expect(result.value == 8)
+    }
+}
+// XCTest 仍保留：UI 测试（XCUIApplication）、性能测试（XCTMetric）、Objective-C 测试</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。第 3 题改编自面经常见问法（「XCTest 和 Swift Testing 区别 / 你用过新测试框架吗」，掘金、Fatbobman 对比文归纳；牛客站内直接真题本轮未检索到，面经说法：弱）。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。第 3 题改编自面经常见问法（面经说法：弱）。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "Swift Testing 中 #expect 与 #require 的核心区别是？",
+      "options": [
+        "#expect 只能测布尔值，#require 可以测任意表达式",
+        "#expect 记录失败但测试继续，#require 失败即抛出并中止当前测试，还可解包可选值",
+        "#require 失败后整个测试套件全部停止",
+        "两者可以跨框架与 XCTAssert 混用在同一测试里"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错。两者都接收普通表达式，区别不在能测什么，而在失败后的行为。",
+        "1": "对。#expect 失败只记录、测试继续跑；#require 失败立即抛出、中止当前测试，还兼任可选值解包。",
+        "2": "错。#require 只中止当前这一场测试，套件里其他测试照常进行。",
+        "3": "错。两者可与 XCTest 在同一 target 共存，但官方建议同一测试内不要混用两套断言 API。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「Swift Testing 已完全取代 XCTest，iOS 项目里的 UI 测试也必须改用 Swift Testing 编写。」",
+      "answer": false,
+      "explain": {
+        "true": "如果选「正确」，就掉进了「取代论」——这是社区最常见的过度宣传。",
+        "false": "对。官方明确两者可共存、增量迁移；UI 自动化（XCUIApplication）、性能测试（XCTMetric）、Objective-C 测试仍属 XCTest 职责。Swift Testing 是单元测试的默认新选择，不是 XCTest 全量替代。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "相比 XCTest，Swift Testing 的参数化测试解决了什么问题？请描述写法要点与执行特性。（改编自面经常见问法）",
+      "keywords": ["@Test(arguments:)", "独立用例", "默认并行", "随机顺序", "Sendable"],
+      "reference": "它把「同一逻辑、多组输入」的重复测试方法（或手写 for 循环）压缩为一个 @Test(arguments:) 函数，每组参数生成独立用例：结果中单独展示、可单独重跑，且默认并行执行（配合随机顺序可暴露用例间隐藏依赖）。写法要点：参数通过 arguments: 传入、测试函数签名接收参数、参数需要 Sendable。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l2-advanced/concurrency-gcd/swift-concurrency.html">async/await 与 actor</a><span class="rel-why">Swift Testing 建立在 async/await 与 Sendable 之上，参数化测试的参数即需 Sendable。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="swift6-strict-concurrency.html">Swift 6 严格并发与数据竞争安全</a><span class="rel-why">测试参数的 Sendable 约束，正是严格并发在日常工具链里的体现。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="typed-throws-and-new-syntax.html">typed throws 与新语法速览</a><span class="rel-why">async throws 测试函数的抛错类型，可以用 typed throws 写得更精确。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">「@Test 起名不用 test，expect 看病 require 止血，arguments 一顶三」。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（依据：官方主推——Xcode 16 起默认、WWDC24 两场 session、WWDC26 设「迁移到 Swift Testing」专题，社区面试对比文常见——官方新特性、预计成为新考点，推断；牛客直接真题本轮未检索到，面经说法：弱）</p>
+      <div class="followup"><strong>可能的追问：</strong>哪些场景必须留在 XCTest？</div>
+      <div class="followup"><strong>可能的追问：</strong>Swift Testing 与 XCTest 的互操作进展？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>UI 自动化（XCUIApplication）、性能测试（XCTMetric）、Objective-C 测试必须留在 XCTest；两者可共存但断言 API 不混用（WWDC24 session 原文要点）。互操作方面：swift.org 2026-03 月报披露 ST-0021「Targeted Interoperability between Swift Testing and XCTest」已被接受，解决「Swift Testing 测试里的 XCTAssert 失败被静默忽略」问题，当时措辞为 once implemented；WWDC26 已有迁移专题 session，落地状态待确认。</p></details>
+    </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/videos/play/wwdc2024/10179/" target="_blank" rel="noopener">Meet Swift Testing | WWDC24</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://swift.org/blog/whats-new-in-swift-march-2026/" target="_blank" rel="noopener">What's new in Swift: March 2026 Edition | swift.org</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：Xcode 16（Swift 6 工具链，2024）起 Swift Testing 为新建单元测试 Bundle 默认；WWDC24 时参数化用例「可单独重跑」为当时新特性；2026 年新增 XCTest 互操作方向（ST-0021，截至 2026-03 刚被接受，落地状态待确认）。</p>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：XCTest 老柜台 vs Swift Testing 流水线（p_swift_testing_ 前缀） */
+(function () {
+  'use strict';
+  var p_swift_testing_timer = null;
+  function p_swift_testing_$(id) { return document.getElementById('p-swift-testing-' + id); }
+  var p_swift_testing_el = {
+    card: p_swift_testing_$('card'),
+    verdict: p_swift_testing_$('verdict'),
+    expectnote: p_swift_testing_$('expectnote'),
+    detail: p_swift_testing_$('detail'),
+    gate: p_swift_testing_$('gate'),
+    oldpanel: p_swift_testing_$('oldpanel'),
+    queue: p_swift_testing_$('queue'),
+    docs: Array.prototype.slice.call(document.querySelectorAll('.p-swift-testing-doc')),
+    chans: [p_swift_testing_$('ch1'), p_swift_testing_$('ch2'), p_swift_testing_$('ch3')],
+    cap: p_swift_testing_$('cap'),
+    playBtn: p_swift_testing_$('play'),
+    resetBtn: p_swift_testing_$('reset'),
+    runBtn: p_swift_testing_$('run'),
+    failBtn: p_swift_testing_$('fail'),
+    paramBtn: p_swift_testing_$('param'),
+    contrastBtn: p_swift_testing_$('contrast')
+  };
+  var p_swift_testing_defaultCap = '点「▶ 播放」：看 @Test 卡片上架、#expect 放大镜放行、#require 闸门拦 nil、参数化三通道并行亮灯的全流程';
+
+  function p_swift_testing_say(t) { p_swift_testing_el.cap.textContent = t; }
+
+  function p_swift_testing_stop() {
+    if (p_swift_testing_timer) { clearTimeout(p_swift_testing_timer); p_swift_testing_timer = null; }
+  }
+
+  function p_swift_testing_clear() {
+    var e = p_swift_testing_el;
+    p_swift_testing_stop();
+    e.card.classList.remove('p-swift-testing-show');
+    e.verdict.textContent = '🔍 #expect：';
+    e.verdict.style.color = '';
+    e.expectnote.textContent = '待检查';
+    e.detail.textContent = '';
+    e.gate.textContent = '🚧 #require 闸门：待命';
+    e.docs.forEach(function (d) { d.classList.remove('p-swift-testing-loaded'); });
+    e.chans.forEach(function (c) { c.classList.remove('p-swift-testing-pass', 'p-swift-testing-fail'); });
+    e.queue.innerHTML = '';
+    e.oldpanel.classList.remove('p-swift-testing-hl');
+  }
+
+  function p_swift_testing_cardUp() {
+    p_swift_testing_el.card.classList.add('p-swift-testing-show');
+  }
+
+  function p_swift_testing_expectPass() {
+    var e = p_swift_testing_el;
+    e.verdict.textContent = '🔍 #expect：✅';
+    e.verdict.style.color = '#16a34a';
+    e.expectnote.textContent = '#expect(result.value == 8) 通过';
+    e.detail.textContent = '';
+  }
+
+  function p_swift_testing_gatePass() {
+    p_swift_testing_el.gate.textContent = '🚧 #require 闸门：try #require(convert(8)) 解包成功 → 测试继续';
+  }
+
+  function p_swift_testing_paramOn() {
+    p_swift_testing_el.docs.forEach(function (d) { d.classList.add('p-swift-testing-loaded'); });
+    p_swift_testing_el.chans.forEach(function (c) { c.classList.add('p-swift-testing-pass'); });
+  }
+
+  function p_swift_testing_queueUp() {
+    var e = p_swift_testing_el;
+    ['-1', '-100', '-0.01'].forEach(function (n, i) {
+      var chip = document.createElement('span');
+      chip.className = 'p-swift-testing-cust';
+      chip.textContent = '用例' + (i + 1) + ' ' + n;
+      e.queue.appendChild(chip);
+    });
+  }
+
+  function p_swift_testing_steps() {
+    var s = [];
+    s.push({ d: 300, f: function () {
+      p_swift_testing_cardUp();
+      p_swift_testing_say('① 一张 @Test func 卡片贴上流水线——不用起名 testXxx，旧命名规矩被划掉');
+    } });
+    s.push({ d: 1300, f: function () {
+      p_swift_testing_expectPass();
+      p_swift_testing_say('② #expect 放大镜检查表达式，绿勾通过；失败时它会把两侧子表达式的值都亮出来');
+    } });
+    s.push({ d: 1400, f: function () {
+      p_swift_testing_gatePass();
+      p_swift_testing_say('③ #require 闸门：可选值解包成功就放行；换成一个 nil 箱子，它会被当场拦下（点「制造一次失败」看）');
+    } });
+    s.push({ d: 1500, f: function () {
+      p_swift_testing_paramOn();
+      p_swift_testing_say('④ 参数化传送带送入 -1、-100、-0.01 三张单据——三条通道同时亮灯：一顶三，默认并行');
+    } });
+    s.push({ d: 1600, f: function () {
+      p_swift_testing_queueUp();
+      p_swift_testing_el.oldpanel.classList.add('p-swift-testing-hl');
+      p_swift_testing_say('⑤ 左边老柜台还在单窗口排队（串行）；流水线是「并行 + 可随机顺序」——这就是效率差距');
+    } });
+    return s;
+  }
+
+  function p_swift_testing_schedule(i, steps) {
+    if (i >= steps.length) return;
+    p_swift_testing_timer = setTimeout(function () {
+      steps[i].f();
+      p_swift_testing_schedule(i + 1, steps);
+    }, steps[i].d);
+  }
+
+  function p_swift_testing_play() {
+    p_swift_testing_clear();
+    p_swift_testing_schedule(0, p_swift_testing_steps());
+  }
+
+  function p_swift_testing_reset() {
+    p_swift_testing_clear();
+    p_swift_testing_say(p_swift_testing_defaultCap);
+  }
+
+  function p_swift_testing_failScene() {
+    var e = p_swift_testing_el;
+    p_swift_testing_clear();
+    var s = [];
+    s.push({ d: 250, f: function () {
+      e.verdict.textContent = '🔍 #expect：❌';
+      e.verdict.style.color = '#dc2626';
+      e.expectnote.textContent = '#expect(result.value == 8) 失败';
+      e.detail.textContent = '左侧子表达式的值: 7 ｜ 右侧子表达式的值: 8 —— 差在哪一眼看清';
+      p_swift_testing_say('失败样例：#expect 放大镜展开左右子表达式的值并标红——报告不再是干巴巴一句「不相等」');
+    } });
+    s.push({ d: 1800, f: function () {
+      e.gate.textContent = '🚧 #require 闸门：拦下 nil 箱子！try #require(x) 为 nil → 抛出、本场测试亮红停走';
+      e.chans[0].classList.add('p-swift-testing-fail');
+      p_swift_testing_say('#require 失败即抛出：只中止当前这一场测试——考试周（测试套件）里的其他场次照常进行');
+    } });
+    p_swift_testing_schedule(0, s);
+  }
+
+  function p_swift_testing_paramScene() {
+    p_swift_testing_clear();
+    var s = [
+      { d: 250, f: function () {
+        p_swift_testing_paramOn();
+        p_swift_testing_say('参数化开启：@Test(arguments: [-1, -100, -0.01]) 一次声明 → 3 个独立用例');
+      } },
+      { d: 1500, f: function () {
+        p_swift_testing_say('每组参数在结果里单独展示、可单独重跑；默认并行执行，配合随机顺序还能暴露用例间隐藏依赖');
+      } }
+    ];
+    p_swift_testing_schedule(0, s);
+  }
+
+  function p_swift_testing_contrastScene() {
+    p_swift_testing_clear();
+    var s = [
+      { d: 250, f: function () {
+        p_swift_testing_queueUp();
+        p_swift_testing_el.oldpanel.classList.add('p-swift-testing-hl');
+        p_swift_testing_say('老柜台：一件产品一个质检员（test 前缀方法），单窗口排队逐件过检');
+      } },
+      { d: 1700, f: function () {
+        p_swift_testing_cardUp();
+        p_swift_testing_paramOn();
+        p_swift_testing_say('新流水线：扫码即检（@Test）+ 同批次并行过检（参数化 + 并发、可随机顺序）——但断言 API 别和 XCTest 混用');
+      } }
+    ];
+    p_swift_testing_schedule(0, s);
+  }
+
+  var e = p_swift_testing_el;
+  if (e.playBtn) e.playBtn.addEventListener('click', p_swift_testing_play);
+  if (e.resetBtn) e.resetBtn.addEventListener('click', p_swift_testing_reset);
+  if (e.runBtn) e.runBtn.addEventListener('click', p_swift_testing_play);
+  if (e.failBtn) e.failBtn.addEventListener('click', p_swift_testing_failScene);
+  if (e.paramBtn) e.paramBtn.addEventListener('click', p_swift_testing_paramScene);
+  if (e.contrastBtn) e.contrastBtn.addEventListener('click', p_swift_testing_contrastScene);
+})();
+</script>
+</body>
+</html>

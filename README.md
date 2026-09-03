@@ -4,10 +4,12 @@
 
 ## 功能
 
-- 🗺️ **学习地图 + 思维导图**：3 阶段（L1 入门 / L2 进阶 / L3 架构）· 10 模块 · 47 知识点，SVG 思维导图节点可点击直达
-- 🧑‍🏫 **每个知识点 8 要素**：通俗讲解（费曼式大白话）· 生活类比 · 动画演示 · 代码示例 · 随堂小测（自动判题 + 逐选项错因解析）· 知识关联 · 记忆锚点 · 面试官视角
+- 🗺️ **学习地图 + 思维导图**：4 阶段（L1 入门 / L2 进阶 / L3 架构 / **L4 前沿专题**）· 13 模块 · 59 知识点，SVG 思维导图节点可点击直达
+- 🏷️ **标签筛选**：首页按「面试高频 / 架构必会 / 进阶 / **2026 新知**」一键筛选知识点，思维导图联动高亮
+- 🧑‍🏫 **每个知识点 9 要素**：通俗讲解（费曼式大白话）· 生活类比 · 动画演示 · 代码示例 · 随堂小测（自动判题 + 逐选项错因解析）· 知识关联 · 记忆锚点 · 面试官视角（考察频率注明依据，如牛客面经归纳）· **来源与时效**（真实来源链接 + 检索日期 + 版本差异）
 - 📈 **学习进度**：自动记录学过哪些、测验最高分，全部保存在浏览器 localStorage
 - ⏰ **遗忘曲线复习**：学完的知识点按 **1 天 → 3 天 → 7 天** 三轮提醒复习，首页「今日复习清单」直接列出
+- 🆕 **L4 前沿专题（2026）**：Swift 6 严格并发与迁移、typed throws、Swift Testing、Apple Intelligence 与 Foundation Models 端侧大模型、引导式生成与工具调用、App Intents、Liquid Glass 设计适配、SwiftUI 最新能力、Xcode AI 辅助编码、2026 面试新趋势（面经归纳）。内容基于 2026-09 检索的多源交叉验证，不确定处标注「待确认」，不编造
 
 ## 本地预览
 
@@ -44,18 +46,20 @@ git push -u origin main
 
 ```
 .
-├── index.html          # 学习地图 + 思维导图 + 进度总览 + 复习清单
+├── index.html          # 学习地图 + 思维导图 + 进度总览 + 复习清单 + 标签筛选
 ├── assets/
 │   ├── css/style.css   # 全局样式
 │   └── js/             # data(地图数据) / progress(进度与遗忘曲线) / quiz(判题引擎) / page / map
 ├── l1-basics/          # L1 入门：Swift 基础、Xcode 与工程、SwiftUI
 ├── l2-advanced/        # L2 进阶：ARC、GCD、网络、持久化
 ├── l3-architecture/    # L3 架构：架构模式、组件化、性能与上架
+├── l4-frontier/        # L4 前沿专题（2026）：Swift 6 并发、端侧 AI、WWDC 新能力与面试趋势
 └── .nojekyll
 ```
 
 ## 维护指南
 
-- **增删知识点**：先改 `assets/js/data.js`（地图、进度、翻页都从这里读），再按相同页面结构增删 HTML。
-- **页面结构契约**：每个知识点页面必须包含 8 个锚点 id：`feynman / analogy / demo / code / quiz / links / anchor / interview`，随堂小测写在 `<script type="application/json" class="quiz-data">` 中。
+- **增删知识点**：先改 `assets/js/data.js`（地图、进度、翻页、标签筛选都从这里读），再按相同页面结构增删 HTML。
+- **页面结构契约**：每个知识点页面必须包含 9 个锚点 id：`feynman / analogy / demo / code / quiz / links / anchor / interview / sources`，随堂小测写在 `<script type="application/json" class="quiz-data">` 中；「来源与时效」只引用真实来源并标注检索日期。
+- **L4 时效维护**：L4 内容检索基准日为 2026-09-03；苹果每年 WWDC 后建议复核 L4 各页「版本差异」与「待确认」项。
 - **改完自检**：`node work/tools/check.cjs`（若保留了 work 目录），或逐页人工检查内链与 JSON。

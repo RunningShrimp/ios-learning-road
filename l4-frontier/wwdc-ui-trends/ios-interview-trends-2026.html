@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026 iOS 面试新趋势（牛客面经风向） · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-ios-interview-trends-2026- */
+.p-ios-interview-trends-2026-stage { position:relative; height:430px; border:1px dashed #cbd5e1; border-radius:12px; background:#f8fafc; overflow:hidden; }
+.p-ios-interview-trends-2026-disclaim { position:absolute; right:8px; top:8px; z-index:9; font-size:10px; color:#94a3b8; background:rgba(255,255,255,.85); border:1px dashed #cbd5e1; border-radius:999px; padding:1px 8px; }
+.p-ios-interview-trends-2026-chart { position:absolute; left:10px; right:10px; top:30px; bottom:118px; display:flex; align-items:flex-end; gap:6px; border-bottom:1.5px solid #cbd5e1; }
+.p-ios-interview-trends-2026-col { flex:1; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; cursor:pointer; min-width:0; }
+.p-ios-interview-trends-2026-val { font-size:10px; color:#64748b; margin-bottom:2px; }
+.p-ios-interview-trends-2026-bar { width:82%; max-width:34px; border-radius:6px 6px 0 0; background:#0a84ff; height:0; transition:height 1s cubic-bezier(.4,0,.2,1); position:relative; }
+.p-ios-interview-trends-2026-bar.p-ios-interview-trends-2026-hot { background:#ef4444; }
+.p-ios-interview-trends-2026-bar.p-ios-interview-trends-2026-rise { background:#30d158; }
+.p-ios-interview-trends-2026-bar.p-ios-interview-trends-2026-new { background:#f59e0b; }
+.p-ios-interview-trends-2026-name { font-size:9.5px; color:#475569; margin-top:4px; text-align:center; line-height:1.2; height:24px; overflow:hidden; }
+.p-ios-interview-trends-2026-newtag { display:none; font-size:8.5px; color:#fff; background:#f59e0b; border-radius:999px; padding:0 5px; margin-bottom:2px; }
+.p-ios-interview-trends-2026-newtag.p-ios-interview-trends-2026-blink { display:inline-block; animation:p-ios-interview-trends-2026-blink .9s step-end infinite; }
+@keyframes p-ios-interview-trends-2026-blink { 50% { opacity:.15; } }
+.p-ios-interview-trends-2026-src { position:absolute; left:10px; right:10px; bottom:10px; height:98px; overflow:auto; background:#fff; border:1px dashed #b9c8de; border-radius:9px; padding:7px 10px; font-size:11.5px; color:#334155; }
+.p-ios-interview-trends-2026-src b { color:#1e40af; }
+.p-ios-interview-trends-2026-badges { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.p-ios-interview-trends-2026-badge { border:1px solid #cbd5e1; background:#fff; border-radius:999px; padding:4px 12px; font-size:12.5px; cursor:pointer; color:#475569; }
+.p-ios-interview-trends-2026-badge:hover { background:#e3f0ff; }
+.p-ios-interview-trends-2026-badge.p-ios-interview-trends-2026-bon { background:#0a84ff; border-color:#0a84ff; color:#fff; }
+.p-ios-interview-trends-2026-cap { margin-top:10px; text-align:center; font-size:13px; color:#334155; background:#fff; border:1px dashed #b9c8de; border-radius:8px; padding:8px 12px; min-height:22px; }
+</style>
+</head>
+<body data-layer="l4" data-module="wwdc-ui-trends" data-point="ios-interview-trends-2026">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L4 前沿 · WWDC 与 UI 工程前沿</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>2026 iOS 面试新趋势（牛客面经风向）</h1>
+    <div class="tag-row">
+      <span class="tag tag-hf">面试高频</span>
+      <span class="tag tag-y2026">2026 新知</span>
+    </div>
+    <p class="kp-meta">WWDC 与 UI 工程前沿 · 预计 20 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>本页是<strong>面经归纳页</strong>：结论来自牛客公开面经与招聘侧文章的归纳，样本有限（牛客 iOS 标签页实际混有大量 C++/Android 客户端岗），不代表全行业。</p>
+    <p><strong>是什么：</strong>对 2025-2026 iOS/客户端面试风向的归纳。不变的底盘：ARC/内存管理仍是最稳的高频题（英文招聘侧文章称其「most reliably asked topic, full stop」）；牛客面经里响应链、RunLoop、Runtime、atomic/nonatomic、TCP 握手、进程线程与锁、手撕算法依旧场场出现。</p>
+    <p><strong>为什么需要它：</strong>风向在变——① 大厂客户端面试大量混入 C++ 通用八股（虚函数、智能指针、线程池），纯 iOS 八股占比被稀释（牛客字节/腾讯/PDD 面经实录）；② Swift Concurrency（async/await、actor、Sendable）在招聘侧内容中被反复称为 2026 基线能力，但国内面经样本中 GCD/OC 底层仍占主导——两者并存即「转型期」信号；③ 新考点出现：AI 工具使用（牛客面经直接问 MCP/Cursor）与移动端系统设计轮。</p>
+    <p><strong>怎么用：</strong>准备策略「守正出奇」——守正：把 L1-L3 的内存、并发、网络、算法底盘打牢（这是样本中确定性最高的部分）；出奇：准备一段「我用 Xcode AI/Cursor 提效的真实案例」和一个能讲清取舍的 SwiftUI 项目，主动把话题引向新趋势。频次对比看第 3 节条形图动画。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：驾照考试加了「智能驾驶科目」</strong><p>科目二倒库（ARC/算法）照样考，因为基本功不考就出事故；但新交规（Swift Concurrency、AI 工具）也开始进题库——映射「底盘不变、新考点叠加」。<em>类比不成立的地方</em>：不同考官（大厂/中小厂）抽题比例不同，不能按同一张试卷准备。</p></div>
+    <div class="analogy-card"><strong>类比 2：菜系融合餐厅</strong><p>iOS 岗（本帮菜）被端上大量 C++ 前菜（牛客实录），因为「客户端」在后端视角常被当作同一桌——面试准备要兼容通用计算机基础。<em>类比不成立的地方</em>：最终主菜仍会回到移动端项目本身，前菜再多功能再深，项目讲不清依然过不了。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-ios-interview-trends-2026-stage">
+        <div class="p-ios-interview-trends-2026-disclaim">面经归纳，样本有限，非官方统计</div>
+        <div class="p-ios-interview-trends-2026-chart" id="p-ios-interview-trends-2026-chart"></div>
+        <div class="p-ios-interview-trends-2026-src" id="p-ios-interview-trends-2026-src">点击任一词条查看来源与典型问法（均为面经归纳，样本有限）。</div>
+      </div>
+      <div class="p-ios-interview-trends-2026-badges">
+        <button type="button" class="p-ios-interview-trends-2026-badge" id="p-ios-interview-trends-2026-byear">时间轴：2023 → 2026</button>
+        <button type="button" class="p-ios-interview-trends-2026-badge" id="p-ios-interview-trends-2026-bcomp">大厂 / 中小厂</button>
+        <button type="button" class="p-ios-interview-trends-2026-badge" id="p-ios-interview-trends-2026-bsrc">显示来源</button>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-ios-interview-trends-2026-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-ios-interview-trends-2026-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：看考点频次条形图按「2023 → 2026」生长与变化——ARC/算法/计网始终最高；GCD 条变矮、Swift Concurrency 长高（转型中）；AI 工具/MCP 从 0 弹入并闪「新增」角标；点词条可看面经原文出处。</p>
+      <div class="p-ios-interview-trends-2026-cap" id="p-ios-interview-trends-2026-cap">点「▶ 播放」看时间轴演变，或手动切换年份/厂商视角。</div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>/*
+ 2026 iOS 面试考点风向表（面经归纳；样本：牛客 2025-2026 客户端面经 + 英文招聘侧文章，非官方统计）
+ ┌───────────────────┬───────────┬──────────────────────────────────────────────┐
+ │ 考点               │ 频次/趋势  │ 面经/来源中的典型问法                          │
+ ├───────────────────┼───────────┼──────────────────────────────────────────────┤
+ │ ARC/内存管理        │ 高·稳定    │ weak 置 nil 原理、闭包循环引用（多源称"最稳高频"） │
+ │ Runtime/RunLoop    │ 高·国内特色│ 消息转发、方法交换、Runloop 模式（腾讯视频面经）    │
+ │ 手撕算法            │ 每场必有   │ 链表/字符串 DP；牛客面经几乎每轮一道              │
+ │ 计网+操作系统        │ 高        │ TCP 握手/挥手、进程线程、锁、虚拟内存             │
+ │ GCD→Swift 并发      │ 转型中     │ async/await vs GCD、actor、Sendable、Task 取消  │
+ │                    │           │ （招聘侧称 2026 基线；国内面经样本中 GCD 仍为主）   │
+ │ AI 工具使用          │ 新增      │ "知道 MCP 吗？用过 Cursor 吗？"（牛客 2026 实录）  │
+ │ SwiftUI 权重        │ 上升      │ 状态管理/重渲染原理；新项目默认 SwiftUI（招聘侧）   │
+ │ 移动端系统设计        │ 上升      │ 离线优先 Feed、图片缓存、消息同步、包体积/静态动态库 │
+ └───────────────────┴───────────┴──────────────────────────────────────────────┘
+ */</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。（本页题目围绕「如何回答新趋势类问题」，结论均为面经归纳、样本有限，非官方统计。）</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "面试官问「平时用 AI 辅助编码吗」，最稳妥的回答结构是？（面经归纳）",
+      "options": [
+        "「不用，AI 生成的代码都不可靠」",
+        "「全靠 AI 写，我只负责复制粘贴」",
+        "说清使用场景（脚手架/单测/陌生 API 学习）+ 自己的审查手段（并发正确性、Sendable、边界条件）+ 一个提效数据或案例",
+        "只背一遍 ChatGPT 与 Claude 的参数量对比"
+      ],
+      "answer": 2,
+      "explain": {
+        "0": "错。显得封闭，且与行业现状脱节——牛客面经显示面试官已在主动问 MCP/Cursor（面经归纳）。",
+        "1": "错。暴露缺乏代码所有权判断：面试官要确认你能为代码质量负责。",
+        "2": "对。体现「驾驭工具而非依赖工具」：场景 + 审查手段 + 提效案例，三层都答到。",
+        "3": "错。面试官关心的是工程判断，不是模型参数——背参数量答非所问。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "按 2025-2026 牛客面经风向，国内大厂 iOS 面试已全面转向 Swift Concurrency，GCD 和 OC Runtime 相关问题基本不再出现。（面经归纳）",
+      "answer": false,
+      "explain": {
+        "true": "如果选「正确」，就把「转型」误读成了「替换」，与面经样本不符。",
+        "false": "对。面经归纳显示转型是「叠加」而非「替换」——腾讯视频等面经仍密集考察 Runtime/RunLoop/ARC，GCD 仍常见；Swift Concurrency 的「基线化」主要见于英文招聘侧文章与新型团队，国内面经样本支持度有限，答「两者都要准备」才稳妥。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "被问「你怎么看 iOS 面试这两年的变化」，请给出一个 2-4 句的参考回答。（面经归纳）",
+      "keywords": ["底盘不变", "GCD", "Swift Concurrency", "SwiftUI", "AI 工具"],
+      "reference": "底盘没变——内存管理、计网操作系统和手撕算法仍是每场必考；变化在两端：并发考察从 GCD 逐步向 Swift Concurrency（actor/Sendable/结构化并发）延伸，新项目普遍默认 SwiftUI；另外 AI 工具使用成了新考点，牛客上已有面试官直接问 MCP 和 Cursor。我的准备是底盘按高频清单刷，新趋势结合自己项目里 async/await 迁移和 Xcode AI 提效的真实案例来讲。（面经归纳）"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l2-advanced/concurrency-gcd/swift-concurrency.html">async/await 与 actor</a><span class="rel-why">「并发转型」趋势的知识本体，面试要能答 actor/Sendable。</span></div>
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/swiftui-ui/swiftui-state.html">@State 与 @Binding</a><span class="rel-why">SwiftUI 权重上升后，状态管理是它的核心考法。</span></div>
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="xcode-ai-coding.html">Xcode AI 辅助编码</a><span class="rel-why">AI 工具考点的答题素材来源（Proposal/History/上下文控制）。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l4-frontier/ai-on-device/apple-intelligence-overview.html">Apple Intelligence 全景</a><span class="rel-why">AI 能力进 App 的下一站，趋势题的延伸谈资。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">「底盘照旧：内存算法计网；风向三新：并发转型、SwiftUI 加码、AI 入题」</p>
+      <p>记忆卡：答题先守正（L1-L3 高频清单）再出奇（AI 提效案例 + SwiftUI 项目）；所有趋势结论都注明「面经归纳」，别当官方统计背。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（趋势类问题本身常作开场/反问环节。依据：牛客 2026 客户端面经中出现 AI 工具直接提问（面经归纳）；英文招聘侧多篇文章把 Swift 6 并发列为 2026 基线（内容归纳，非面经））</p>
+      <div class="followup"><strong>可能的追问：</strong>为什么说「GCD→Swift Concurrency」在国内是叠加而非替换？</div>
+      <div class="followup"><strong>可能的追问：</strong>大厂与中小厂的侧重差异？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>追问一：牛客样本中 OC 底层与 GCD 仍高频（存量代码现实），招聘侧文章显示新团队/新项目 Swift 6 严格并发成默认；答题应展示两边都会并说出迁移判断。追问二（面经归纳）：大厂（字节/腾讯/PDD/美团）轮次多（2-3 轮技术+HR）、手撕算法每轮一道、项目深挖+计算机基础；中小厂（虎牙等）轮次压缩、更看项目匹配与上手速度，甚至出现「纯聊天无八股」的加面。</p></details>
+    </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://www.nowcoder.com/discuss/experience?tagId=641" target="_blank" rel="noopener">iOS工程师精选面经合集 - 校招实习社招 - 牛客网</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://www.scaler.com/blog/ios-developer-skills" target="_blank" rel="noopener">iOS Developer Skills in 2026: The Checklist Recruiters Actually Test For – Scaler</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：无（面经归纳不受系统版本影响，但引用的 Swift 6.2 默认 @MainActor 隔离等说法来自第三方招聘内容，第三方说法，待官方文档确认）。本页所有结论为面经归纳：样本有限（牛客 iOS 标签页混有大量 C++/Android 客户端岗），非官方统计。</p>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：考点频次条形图（2023→2026 时间轴 + 大厂/中小厂视角，前缀 p_ios_interview_trends_2026_） */
+(function () {
+  'use strict';
+  var p_ios_interview_trends_2026_timers = [];
+  var p_ios_interview_trends_2026_capDefault = '点「▶ 播放」看时间轴演变，或手动切换年份/厂商视角。';
+  /* 频次值为面经归纳的相对示意（0-100），非官方统计 */
+  var p_ios_interview_trends_2026_bars = [
+    { k: 'arc',     name: 'ARC/内存',      y2023: 90, y2026: 90, big: 92, small: 88, cls: 'hot' },
+    { k: 'runtime', name: 'Runtime/RunLoop', y2023: 75, y2026: 72, big: 78, small: 60, cls: 'hot' },
+    { k: 'algo',    name: '手撕算法',      y2023: 85, y2026: 85, big: 92, small: 68, cls: 'hot' },
+    { k: 'net',     name: '计网/操作系统',  y2023: 80, y2026: 78, big: 84, small: 58, cls: 'hot' },
+    { k: 'gcd',     name: 'GCD',          y2023: 70, y2026: 55, big: 58, small: 50, cls: '' },
+    { k: 'conc',    name: 'Swift并发',     y2023: 10, y2026: 40, big: 46, small: 30, cls: 'rise' },
+    { k: 'swiftui', name: 'SwiftUI',      y2023: 20, y2026: 45, big: 50, small: 38, cls: 'rise' },
+    { k: 'ai',      name: 'AI工具/MCP',    y2023: 0,  y2026: 25, big: 28, small: 22, cls: 'new' },
+    { k: 'sys',     name: '移动端系统设计', y2023: 10, y2026: 35, big: 45, small: 26, cls: 'rise' }
+  ];
+  var p_ios_interview_trends_2026_srcs = {
+    arc: 'ARC/内存：「weak 置 nil 原理？闭包循环引用怎么破？」——英文招聘侧文章称其为 most reliably asked topic（面经/招聘内容归纳）',
+    runtime: 'Runtime/RunLoop：「消息转发流程？方法交换？RunLoop 模式？」——腾讯视频等面经实录（面经归纳，国内特色）',
+    algo: '手撕算法：「链表反转 / 字符串 DP」——牛客面经几乎每轮一道（面经归纳）',
+    net: '计网/操作系统：「TCP 握手挥手？进程线程？锁？」——高频计算机基础（面经归纳）',
+    gcd: 'GCD：「async/await 和 GCD 怎么选？」——国内面经样本中 GCD 仍占主导（面经归纳）',
+    conc: 'Swift 并发：「actor 是什么？Sendable 报错怎么改？Task 取消怎么传播？」——招聘侧称 2026 基线，国内样本支持度有限（面经+招聘内容归纳）',
+    swiftui: 'SwiftUI：「@State 原理？视图什么时候重算？」——新项目默认 SwiftUI（招聘侧内容归纳，非面经）',
+    ai: 'AI 工具：「有没有了解过 AI？知道 MCP 是什么吗？用过 Cursor 吗？」——牛客 2026-05 客户端一面实录（面经归纳）',
+    sys: '移动端系统设计：「设计一个离线优先的 Feed？图片缓存怎么设计？包体积怎么治？」——系统设计轮上升（面经归纳）'
+  };
+  var p_ios_interview_trends_2026_year = '2023';
+  var p_ios_interview_trends_2026_comp = 'all';
+
+  function p_ios_interview_trends_2026_$(id) { return document.getElementById('p-ios-interview-trends-2026-' + id); }
+  function p_ios_interview_trends_2026_after(d, fn) { p_ios_interview_trends_2026_timers.push(setTimeout(fn, d)); }
+  function p_ios_interview_trends_2026_clearTimers() {
+    p_ios_interview_trends_2026_timers.forEach(function (t) { clearTimeout(t); });
+    p_ios_interview_trends_2026_timers = [];
+  }
+  function p_ios_interview_trends_2026_cap(t) { var c = p_ios_interview_trends_2026_$('cap'); if (c) c.textContent = t; }
+
+  function p_ios_interview_trends_2026_build() {
+    var chart = p_ios_interview_trends_2026_$('chart');
+    if (!chart) return;
+    p_ios_interview_trends_2026_bars.forEach(function (b) {
+      var col = document.createElement('div');
+      col.className = 'p-ios-interview-trends-2026-col';
+      col.id = 'p-ios-interview-trends-2026-col-' + b.k;
+      var tag = document.createElement('span');
+      tag.className = 'p-ios-interview-trends-2026-newtag';
+      tag.id = 'p-ios-interview-trends-2026-newtag-' + b.k;
+      tag.textContent = '新增';
+      var val = document.createElement('div');
+      val.className = 'p-ios-interview-trends-2026-val';
+      val.id = 'p-ios-interview-trends-2026-val-' + b.k;
+      val.textContent = '0';
+      var bar = document.createElement('div');
+      bar.className = 'p-ios-interview-trends-2026-bar' + (b.cls ? ' p-ios-interview-trends-2026-' + b.cls : '');
+      bar.id = 'p-ios-interview-trends-2026-bar-' + b.k;
+      var name = document.createElement('div');
+      name.className = 'p-ios-interview-trends-2026-name';
+      name.textContent = b.name;
+      col.appendChild(tag);
+      col.appendChild(val);
+      col.appendChild(bar);
+      col.appendChild(name);
+      col.addEventListener('click', function () {
+        p_ios_interview_trends_2026_showSrc(b.k);
+      });
+      chart.appendChild(col);
+    });
+  }
+
+  function p_ios_interview_trends_2026_value(b) {
+    var v = p_ios_interview_trends_2026_year === '2023' ? b.y2023 : b.y2026;
+    if (p_ios_interview_trends_2026_year === '2026' && p_ios_interview_trends_2026_comp !== 'all') {
+      v = b[p_ios_interview_trends_2026_comp];
+    }
+    return v;
+  }
+
+  function p_ios_interview_trends_2026_render() {
+    p_ios_interview_trends_2026_bars.forEach(function (b) {
+      var v = p_ios_interview_trends_2026_value(b);
+      var bar = p_ios_interview_trends_2026_$('bar-' + b.k);
+      var val = p_ios_interview_trends_2026_$('val-' + b.k);
+      if (bar) bar.style.height = (v * 1.7) + 'px';
+      if (val) val.textContent = String(v);
+      var tag = p_ios_interview_trends_2026_$('newtag-' + b.k);
+      if (tag) {
+        tag.classList.toggle('p-ios-interview-trends-2026-blink',
+          b.k === 'ai' && p_ios_interview_trends_2026_year === '2026');
+      }
+    });
+  }
+
+  function p_ios_interview_trends_2026_showSrc(k) {
+    var el = p_ios_interview_trends_2026_$('src');
+    if (el && p_ios_interview_trends_2026_srcs[k]) {
+      el.innerHTML = '<b>[' + k + ']</b> ' + p_ios_interview_trends_2026_srcs[k];
+    }
+  }
+
+  function p_ios_interview_trends_2026_setYear(y, say) {
+    p_ios_interview_trends_2026_year = y;
+    p_ios_interview_trends_2026_render();
+    var b = p_ios_interview_trends_2026_$('byear');
+    if (b) b.textContent = y === '2023' ? '时间轴：2023 → 2026' : '时间轴：2026 → 2023';
+    if (say) {
+      p_ios_interview_trends_2026_cap(y === '2023'
+        ? '① 2023 视角：ARC/算法/计网是绝对主角，SwiftUI/系统设计刚冒头（面经归纳）'
+        : '② 2026 视角：GCD 条变矮，Swift Concurrency/SwiftUI/系统设计长高，AI 工具从 0 弹入（面经归纳）');
+    }
+  }
+
+  function p_ios_interview_trends_2026_setComp(c, say) {
+    p_ios_interview_trends_2026_comp = c;
+    p_ios_interview_trends_2026_render();
+    var b = p_ios_interview_trends_2026_$('bcomp');
+    if (b) b.textContent = c === 'all' ? '大厂 / 中小厂' : (c === 'big' ? '视角：大厂（点回平均）' : '视角：中小厂（点回大厂）');
+    if (say) {
+      p_ios_interview_trends_2026_cap(c === 'big'
+        ? '③ 大厂视角：手撕算法+项目拷打条形更长，轮次多、计算机基础更重（面经归纳）'
+        : '④ 中小厂视角：项目实操更长、技术轮次更短，更看匹配与上手速度（面经归纳）');
+    }
+  }
+
+  function p_ios_interview_trends_2026_clearState() {
+    p_ios_interview_trends_2026_setYear('2023', false);
+    p_ios_interview_trends_2026_setComp('all', false);
+    ['byear', 'bcomp', 'bsrc'].forEach(function (id) {
+      var b = p_ios_interview_trends_2026_$(id);
+      if (b) b.classList.remove('p-ios-interview-trends-2026-bon');
+    });
+    var el = p_ios_interview_trends_2026_$('src');
+    if (el) el.textContent = '点击任一词条查看来源与典型问法（均为面经归纳，样本有限）。';
+  }
+
+  function p_ios_interview_trends_2026_reset() {
+    p_ios_interview_trends_2026_clearTimers();
+    p_ios_interview_trends_2026_clearState();
+    p_ios_interview_trends_2026_cap(p_ios_interview_trends_2026_capDefault);
+    var pb = p_ios_interview_trends_2026_$('play');
+    if (pb) pb.textContent = '▶ 播放';
+  }
+
+  function p_ios_interview_trends_2026_play() {
+    p_ios_interview_trends_2026_clearTimers();
+    p_ios_interview_trends_2026_clearState();
+    var pb = p_ios_interview_trends_2026_$('play');
+    if (pb) pb.textContent = '↻ 重放';
+    p_ios_interview_trends_2026_after(300, function () {
+      p_ios_interview_trends_2026_setYear('2023', true);
+    });
+    p_ios_interview_trends_2026_after(2300, function () {
+      p_ios_interview_trends_2026_setYear('2026', true);
+    });
+    p_ios_interview_trends_2026_after(2300 + 2300, function () {
+      p_ios_interview_trends_2026_cap('③ 新增考点：AI 工具/MCP——「知道 MCP 吗？用过 Cursor 吗？」牛客 2026-05 客户端一面实录（面经归纳）');
+    });
+    p_ios_interview_trends_2026_after(2300 + 2300 + 2400, function () {
+      p_ios_interview_trends_2026_showSrc('ai');
+      p_ios_interview_trends_2026_cap('④ 每个词条都可点击看来源；右上角固定免责声明：面经归纳，样本有限，非官方统计');
+    });
+    p_ios_interview_trends_2026_after(2300 + 2300 + 2400 + 2600, function () {
+      p_ios_interview_trends_2026_cap('小结：底盘照旧（内存/算法/计网），风向三新（并发转型、SwiftUI 加码、AI 入题）——守正出奇地准备');
+    });
+  }
+
+  p_ios_interview_trends_2026_build();
+  p_ios_interview_trends_2026_clearState();
+
+  (function () {
+    var b = p_ios_interview_trends_2026_$('byear');
+    if (b) b.addEventListener('click', function () {
+      p_ios_interview_trends_2026_setYear(p_ios_interview_trends_2026_year === '2023' ? '2026' : '2023', true);
+    });
+    var bc = p_ios_interview_trends_2026_$('bcomp');
+    if (bc) bc.addEventListener('click', function () {
+      var next = p_ios_interview_trends_2026_comp === 'all' ? 'big' : (p_ios_interview_trends_2026_comp === 'big' ? 'small' : 'all');
+      p_ios_interview_trends_2026_setComp(next, next !== 'all');
+      if (next === 'all') p_ios_interview_trends_2026_cap('回到平均视角：频次为面经样本的整体示意（非官方统计）');
+    });
+    var bs = p_ios_interview_trends_2026_$('bsrc');
+    if (bs) bs.addEventListener('click', function () {
+      p_ios_interview_trends_2026_showSrc('ai');
+      p_ios_interview_trends_2026_cap('来源卡：AI 工具考点出自牛客 2026-05 客户端一面实录（面经归纳）；其他词条点击即可查看');
+    });
+    var pb = p_ios_interview_trends_2026_$('play');
+    if (pb) pb.addEventListener('click', p_ios_interview_trends_2026_play);
+    var rb = p_ios_interview_trends_2026_$('reset');
+    if (rb) rb.addEventListener('click', p_ios_interview_trends_2026_reset);
+  })();
+})();
+</script>
+</body>
+</html>

@@ -216,11 +216,20 @@ print("E")               // 一定在 D 之后打印
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（「打印顺序题」是 iOS 面试的保留节目，一题同时检验串行/并发、sync/async、主队列三层理解）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（「打印顺序题」是 iOS 面试的保留节目，一题同时检验串行/并发、sync/async、主队列三层理解）（依据：牛客 iOS 面经高频——串行与并发队列区别，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>sync 提交的任务在哪个线程执行？</div>
       <div class="followup"><strong>可能的追问：</strong>async 一定比 sync 快吗？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>sync 语义上只承诺「当前线程等它完成」；实现上常见直接在当前线程内联执行以省一次切换，但这是实现细节不是承诺，不要依赖。async 不是更快——若后续逻辑必须依赖结果，async 反而要额外配等待机制，选型看业务依赖关系。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/documentation/dispatch" target="_blank" rel="noopener">Dispatch | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://developer.apple.com/documentation/dispatch/dispatchqueue" target="_blank" rel="noopener">DispatchQueue | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：Swift 结构化并发（async/await、AsyncSequence）已是官方文档并行的主线用法，新代码优先考虑 Swift Concurrency。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

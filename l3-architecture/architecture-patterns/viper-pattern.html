@@ -248,11 +248,20 @@ final class AppRouter: OrderRouting {
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（大厂与组件化团队爱问，中小团队实际少用，频率低于 MVVM；常作为「了解过 VIPER 吗」的加分题）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（大厂与组件化团队爱问，中小团队实际少用，频率低于 MVVM；常作为「了解过 VIPER 吗」的加分题；依据：牛客 iOS 社招面经常问，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>VIPER 和 MVVM 最本质的区别是什么？</div>
       <div class="followup"><strong>可能的追问：</strong>Router 为什么必须走协议？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>MVVM 只解决展示逻辑与绑定；VIPER 进一步把业务用例（Interactor）和导航（Router）也拆出去，粒度更细、协议更多。Router 走协议是为了解耦目标页面类型、方便用 Mock 验证跳转行为、支撑模块化编译隔离。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/library/archive/documentation/General/Conceptual/DevPedia-CocoaCore/MVC.html" target="_blank" rel="noopener">Model-View-Controller — Apple 官方文档存档页（Retired）</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://www.kodeco.com/29416318-getting-started-with-the-vip-clean-architecture-pattern" target="_blank" rel="noopener">Getting Started With the VIP Clean Architecture Pattern — Kodeco</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：VIP/VIPER 以社区教程为主、无破坏性变化；官方 MVC 权威页已标记 Retired（2018 存档版）。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

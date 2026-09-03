@@ -227,11 +227,20 @@ if let text = try? String(contentsOf: fileURL, encoding: .utf8) {
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（「说说沙盒目录结构」是持久化话题的开场常客，也是所有存储方案的地基）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（「说说沙盒目录结构」是持久化话题的开场常客，也是所有存储方案的地基）（依据：牛客 iOS 面经常问，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>Caches 和 Documents 在备份策略上有什么区别？</div>
       <div class="followup"><strong>可能的追问：</strong>一个 200MB 的视频文件想本地缓存但不想占用用户备份空间，怎么办？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>Caches 不参与备份、空间不足可能被系统清空，只能放可再生数据；Documents 参与备份。大文件两个出路：放 Caches，或对文件打 isExcludedFromBackup 标记明确排除出备份。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/documentation/coredata" target="_blank" rel="noopener">Core Data | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://developer.apple.com/documentation/swiftdata" target="_blank" rel="noopener">SwiftData | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：无</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

@@ -290,12 +290,21 @@ fixed = nil  // 打印：VCFixed 释放 → Downloader 释放</code></pre>
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（「闭包里为什么要写 [weak self]」是 Swift 面试出现率前三的题，且直接对应线上代码的日常写法）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（「闭包里为什么要写 [weak self]」是 Swift 面试出现率前三的题，且直接对应线上代码的日常写法）（依据：牛客 iOS 面经高频——闭包捕获列表，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>所有闭包都需要 [weak self] 吗？</div>
       <div class="followup"><strong>可能的追问：</strong>self?.xxx 和 guard let self = self else { return } 有什么差别？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>不需要——非逃逸、一次性、寿命不超过 self 的闭包不会成环；滥用 weak 会导致回调静默失效。可选链适合一两处调用；guard 转成强引用后能覆盖整段逻辑、防止执行中途 self 被释放，但也会强持有到闭包结束。</p></details>
     </div>
   </section>
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/automaticreferencecounting/" target="_blank" rel="noopener">Automatic Reference Counting - Documentation | Swift.org</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/" target="_blank" rel="noopener">The Swift Programming Language (TSPL) — Swift 官方语言书</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：无（ARC 章节为长期稳定主题页，行为无版本级变化）</p>
+  </section>
+
   <nav class="pager" id="pager"></nav>
 </main>
 <footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>

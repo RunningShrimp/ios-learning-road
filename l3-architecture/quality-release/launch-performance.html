@@ -217,11 +217,20 @@ func initChatSDK() { Thread.sleep(forTimeInterval: 2) }  // 模拟耗时初始�
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（「启动优化怎么做」几乎是性能类面试的保留曲目，既能考归因思路又能考 GCD 基本功）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（「启动优化怎么做」几乎是性能类面试的保留曲目，既能考归因思路又能考 GCD 基本功；依据：牛客 iOS 社招深度面高频，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>为什么减少动态库能加快启动？</div>
       <div class="followup"><strong>可能的追问：</strong>线上怎么发现用户在卡顿？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>动态库的加载与链接发生在 main 之前的进程启动阶段，库越多这段越慢。线上卡顿用哨兵思路：旁路线程定期检查主线程是否长时间卡在同一任务，卡住即记录现场并上报；开发期则用 profiling 工具看主线程在忙什么。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/app-store/review/guidelines/" target="_blank" rel="noopener">App Review Guidelines — Apple 官方审核指南</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://developer.apple.com/help/app-store-connect/" target="_blank" rel="noopener">App Store Connect - Help — Apple 官方帮助中心</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：审核条款细节随政策更新，以官方指南当前版本为准。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

@@ -236,11 +236,20 @@ greet(name: "小D")</code></pre>
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（参数标签与默认参数是 Swift 区别于其他语言的招牌特性，常结合「你会怎么设计一个 API」来考察）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（参数标签与默认参数是 Swift 区别于其他语言的招牌特性，常结合「你会怎么设计一个 API」来考察）（依据：对照表 M1 面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>@discardableResult 是干什么的？</div>
       <div class="followup"><strong>可能的追问：</strong>函数参数为什么不能直接重新赋值？真要改外面的变量怎么办？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>@discardableResult 允许调用者忽略返回值而不产生警告，用于「结果可要可不要」的函数设计；参数默认是常量，防止函数内部意外篡改输入，需要时用 inout 显式声明。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/" target="_blank" rel="noopener">The Swift Programming Language (TSPL) — Swift 官方语言书</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/thebasics/" target="_blank" rel="noopener">The Basics - Documentation | Swift.org</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：无（本页表述以 Swift 6.x 为准）。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

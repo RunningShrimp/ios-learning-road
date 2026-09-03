@@ -239,11 +239,20 @@ class ProfileViewController: UIViewController {
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（「发个请求并刷新 UI」是 iOS 日常也是面试常客，回调线程切换几乎是必问细节）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（「发个请求并刷新 UI」是 iOS 日常也是面试常客，回调线程切换几乎是必问细节）（依据：牛客 iOS 面经常问——GET/POST 区别、HTTP 状态码含义，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>dataTask 的 completion 在哪个线程回调？为什么更新 UI 要切主队列？</div>
       <div class="followup"><strong>可能的追问：</strong>请求返回 404 时，completion 里的 data 一定是 nil 吗？error 有值吗？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>completion 在 URLSession 内部的后台队列回调；UIKit 只保证主线程操作安全，跨线程操作偶发异常且难排查，所以要先 DispatchQueue.main.async。404 属于「收到了响应」：error 为 nil、data 也可能带响应体内容，必须自己检查 HTTPURLResponse.statusCode 判断成败。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/documentation/foundation/urlsession" target="_blank" rel="noopener">URLSession | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://developer.apple.com/documentation/foundation/urlsessiontask" target="_blank" rel="noopener">URLSessionTask | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：无重大变化；async/await 风格的 URLSession 调用已成主流写法。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

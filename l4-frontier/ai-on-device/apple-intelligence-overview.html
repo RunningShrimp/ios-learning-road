@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apple Intelligence 全景与系统智能 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-apple-intelligence-overview- */
+.p-apple-intelligence-overview-stagebox { position:relative; height:380px; border:1px dashed #cbd5e1; border-radius:10px; background:linear-gradient(180deg,#f8fafc,#eef4fb); overflow:hidden; }
+.p-apple-intelligence-overview-phone { position:absolute; left:2%; top:5%; width:36%; height:76%; border:2.5px solid #0a84ff; border-radius:16px; background:#fff; padding:6px 8px; }
+.p-apple-intelligence-overview-phone b { font-size:12.5px; color:#0a84ff; }
+.p-apple-intelligence-overview-feats { display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-top:5px; }
+.p-apple-intelligence-overview-feat { border:1.5px solid #cbd5e1; border-radius:8px; background:#f8fafc; font-size:11.5px; padding:4px 3px; text-align:center; color:#475569; transition:all .35s; }
+.p-apple-intelligence-overview-feat.p-apple-intelligence-overview-on { border-color:#f97316; background:#fff7ed; color:#c2410c; box-shadow:0 0 0 3px rgba(249,115,22,.18); }
+.p-apple-intelligence-overview-tf { margin-top:6px; border:1.5px solid #94a3b8; border-radius:8px; padding:5px 7px; font-size:11.5px; color:#64748b; background:#fff; transition:all .35s; }
+.p-apple-intelligence-overview-tf.p-apple-intelligence-overview-glow { border-color:#0a84ff; box-shadow:0 0 0 4px rgba(10,132,255,.25); background:#f0f7ff; }
+.p-apple-intelligence-overview-core { margin-top:7px; text-align:center; font-size:11px; border:1.5px dashed #94a3b8; border-radius:99px; padding:3px 6px; color:#64748b; background:#f8fafc; transition:all .35s; }
+.p-apple-intelligence-overview-core.p-apple-intelligence-overview-lit { border-color:#30d158; color:#166534; background:#f0fdf4; box-shadow:0 0 12px rgba(48,209,88,.45); }
+.p-apple-intelligence-overview-menu { position:absolute; left:15%; top:33%; background:#fff; border:1.5px solid #0a84ff; border-radius:10px; box-shadow:0 6px 16px rgba(2,32,71,.18); font-size:11.5px; color:#334155; padding:5px 10px; opacity:0; transform:translateY(6px); transition:all .4s; z-index:5; }
+.p-apple-intelligence-overview-menu.p-apple-intelligence-overview-show { opacity:1; transform:translateY(0); }
+.p-apple-intelligence-overview-menu span { display:block; padding:1.5px 0; }
+.p-apple-intelligence-overview-app { position:absolute; left:41%; top:7%; width:18%; border:2px solid #64748b; border-radius:10px; background:#fff; text-align:center; font-size:12px; padding:6px 4px; color:#334155; transition:all .35s; }
+.p-apple-intelligence-overview-app.p-apple-intelligence-overview-hl { border-color:#f97316; box-shadow:0 0 0 3px rgba(249,115,22,.2); }
+.p-apple-intelligence-overview-path { position:absolute; left:62%; width:36%; border:2px solid #94a3b8; border-radius:10px; background:#fff; font-size:12px; padding:5px 8px; color:#475569; transition:all .35s; }
+.p-apple-intelligence-overview-path small { display:block; font-size:10.5px; color:#94a3b8; }
+.p-apple-intelligence-overview-path.p-apple-intelligence-overview-on { border-color:#0a84ff; background:#f0f7ff; color:#1e40af; box-shadow:0 0 0 3px rgba(10,132,255,.18); }
+.p-apple-intelligence-overview-wall { position:absolute; left:41%; top:30%; width:18%; height:34%; border:2px dashed #a78bfa; border-radius:10px; background:#faf5ff; font-size:10.5px; color:#7c3aed; padding:4px 5px; opacity:.45; transition:opacity .35s; }
+.p-apple-intelligence-overview-wall.p-apple-intelligence-overview-on { opacity:1; }
+.p-apple-intelligence-overview-mcard { display:block; margin:4px 0 0; border:1.5px solid #a78bfa; background:#fff; border-radius:7px; padding:2px 5px; font-size:10.5px; color:#6d28d9; opacity:0; transform:translateY(-6px); transition:all .45s; }
+.p-apple-intelligence-overview-mcard.p-apple-intelligence-overview-in { opacity:1; transform:translateY(0); }
+.p-apple-intelligence-overview-mcard.p-apple-intelligence-overview-hit { border-color:#f97316; color:#c2410c; background:#fff7ed; box-shadow:0 0 0 3px rgba(249,115,22,.25); }
+.p-apple-intelligence-overview-waves { margin-top:4px; text-align:center; font-size:10.5px; color:#0a84ff; }
+.p-apple-intelligence-overview-wave { display:inline-block; width:5px; margin-right:3px; border-radius:3px; background:#0a84ff; height:6px; }
+@keyframes p-apple-intelligence-overview-wv { 0%,100% { height:5px; opacity:.3; } 50% { height:16px; opacity:1; } }
+.p-apple-intelligence-overview-wall.p-apple-intelligence-overview-sing .p-apple-intelligence-overview-wave { animation:p-apple-intelligence-overview-wv .5s ease-in-out infinite; }
+.p-apple-intelligence-overview-wall.p-apple-intelligence-overview-sing .p-apple-intelligence-overview-wave:nth-child(2) { animation-delay:.12s; }
+.p-apple-intelligence-overview-wall.p-apple-intelligence-overview-sing .p-apple-intelligence-overview-wave:nth-child(3) { animation-delay:.24s; }
+.p-apple-intelligence-overview-conn { position:absolute; left:38.5%; top:47%; width:23%; border-top:2.5px dashed #30d158; opacity:0; transition:opacity .4s; }
+.p-apple-intelligence-overview-conn.p-apple-intelligence-overview-show { opacity:1; }
+.p-apple-intelligence-overview-lock { position:absolute; left:5%; top:66%; width:30%; text-align:center; font-size:11px; border:1.5px solid #30d158; border-radius:99px; padding:3px 4px; color:#166534; background:#f0fdf4; opacity:0; transition:opacity .4s; z-index:4; }
+.p-apple-intelligence-overview-lock.p-apple-intelligence-overview-show { opacity:1; }
+.p-apple-intelligence-overview-timeline { position:absolute; left:2%; bottom:2.5%; width:96%; }
+.p-apple-intelligence-overview-langs { display:flex; gap:3px; margin-bottom:4px; }
+.p-apple-intelligence-overview-lang { flex:1; text-align:center; font-size:9.5px; border:1px solid #e2e8f0; border-radius:5px; padding:2px 1px; color:#94a3b8; background:#fff; opacity:.5; transition:all .4s; }
+.p-apple-intelligence-overview-lang.p-apple-intelligence-overview-on { opacity:1; border-color:#30d158; color:#166534; background:#f0fdf4; }
+.p-apple-intelligence-overview-lang.p-apple-intelligence-overview-zh { font-weight:700; }
+@keyframes p-apple-intelligence-overview-blk { 0%,100% { box-shadow:0 0 0 0 rgba(48,209,88,0); } 50% { box-shadow:0 0 0 4px rgba(48,209,88,.45); } }
+.p-apple-intelligence-overview-lang.p-apple-intelligence-overview-blink { animation:p-apple-intelligence-overview-blk .8s ease-in-out infinite; }
+.p-apple-intelligence-overview-years { display:flex; gap:6px; }
+.p-apple-intelligence-overview-year { flex:1; text-align:center; font-size:12px; font-weight:700; border:1.5px solid #cbd5e1; border-radius:8px; padding:3px 0; color:#64748b; background:#fff; cursor:pointer; transition:all .35s; }
+.p-apple-intelligence-overview-year.p-apple-intelligence-overview-on { border-color:#30d158; color:#166534; background:#f0fdf4; box-shadow:0 0 0 3px rgba(48,209,88,.2); }
+.p-apple-intelligence-overview-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+.p-apple-intelligence-overview-tab { border:1px solid #cbd5e1; background:#fff; border-radius:999px; padding:4px 12px; font-size:12.5px; cursor:pointer; color:#475569; }
+.p-apple-intelligence-overview-tab.p-apple-intelligence-overview-t_on { background:#0a84ff; border-color:#0a84ff; color:#fff; }
+.p-apple-intelligence-overview-cap { margin-top:10px; text-align:center; font-size:13px; color:#334155; background:#fff; border:1px dashed #b9c8de; border-radius:8px; padding:8px 12px; min-height:22px; }
+</style>
+</head>
+<body data-layer="l4" data-module="ai-on-device" data-point="apple-intelligence-overview">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L4 前沿 · Apple Intelligence 与端侧 AI</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>Apple Intelligence 全景与系统智能</h1>
+    <div class="tag-row">
+      <span class="tag tag-y2026">2026 新知</span>
+      <span class="tag tag-adv">进阶</span>
+    </div>
+    <p class="kp-meta">Apple Intelligence 与端侧 AI · 预计 20 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>Apple Intelligence 是苹果官方定义的「<strong>个人智能系统</strong>（personal intelligence system）」：由苹果自研基础模型（Apple Foundation Models）驱动，把个人情境理解、App 操作、屏幕感知深度集成进 iPhone、iPad、Mac、Apple Watch 和 Apple Vision Pro。它不是某个 App，而是<strong>系统层能力</strong>——写作工具、通知摘要、Genmoji、图像生成、全新 Siri，都由它统一供给。</p>
+    <p>为什么值得理解？对用户：系统级 AI 意味着不用每个 App 自己造轮子，隐私还有「端侧优先 + Private Cloud Compute」的官方保障。对开发者：它划清了边界——哪些能力系统白送、哪些要主动被系统调用（App Intents）、哪些可以在自己 App 里主动调模型（Foundation Models 框架）。这是 2026 年 iOS 开发者必须看清的新地图。</p>
+    <p>怎么用（开发者三条路）：</p>
+    <ul>
+      <li><strong>路径① 被动受益</strong>：用标准文本控件（SwiftUI/UIKit 文本框），用户就能系统级使用写作工具，官方页面明确「standard UI frameworks 渲染的文本框自动具备」；Genmoji 在系统文本控件里也自动支持。</li>
+      <li><strong>路径② 主动被调用</strong>：用 App Intents（实体 + intent schema）把内容送进 Spotlight 语义索引、把操作交给 Siri AI。</li>
+      <li><strong>路径③ 主动调用</strong>：用 Foundation Models 框架，直接使用驱动 Apple Intelligence 的端侧模型做自己的 AI 功能。</li>
+    </ul>
+    <p>三条路分别长什么样？看第 3 节的「系统智能地图」动画。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：小区物业的统一管家服务</strong><p>物业（系统）统一提供保洁、安保、代收快递（写作工具、通知摘要、Genmoji），每户住户（App）不用自己雇保洁——系统智能能力所有 App 共享。<em>类比不成立的地方</em>：管家想进你家干活，得先装「门锁协议」（App Intents schema），否则只能在你家门口（系统层）服务，进不了门替你做事。</p></div>
+    <div class="analogy-card"><strong>类比 2：市政供水 vs 自家打井</strong><p>Apple Intelligence 像市政统一供水（系统级、即开即用），Foundation Models 框架则允许你在自家院子里也接一根管子自己用水（App 内直接调端侧模型）。<em>类比不成立的地方</em>：市政水的水质和水压由政府定（系统能力和 guardrails 苹果说了算），你只是用水方，不是水厂——你改不了模型本身的行为边界。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-apple-intelligence-overview-stage">
+        <div class="p-apple-intelligence-overview-tabs">
+          <button type="button" class="p-apple-intelligence-overview-tab" id="p-apple-intelligence-overview-tab1">播放路径①</button>
+          <button type="button" class="p-apple-intelligence-overview-tab" id="p-apple-intelligence-overview-tab2">播放路径②</button>
+          <button type="button" class="p-apple-intelligence-overview-tab" id="p-apple-intelligence-overview-tab3">播放路径③</button>
+        </div>
+        <div class="p-apple-intelligence-overview-stagebox">
+          <div class="p-apple-intelligence-overview-phone">
+            <b>📱 iPhone</b>
+            <div class="p-apple-intelligence-overview-feats">
+              <span class="p-apple-intelligence-overview-feat">✍️ 写作工具</span>
+              <span class="p-apple-intelligence-overview-feat">🔔 通知摘要</span>
+              <span class="p-apple-intelligence-overview-feat">😄 Genmoji</span>
+              <span class="p-apple-intelligence-overview-feat">🎙 Siri</span>
+            </div>
+            <div class="p-apple-intelligence-overview-tf" id="p-apple-intelligence-overview-tf">TextField（任意 App 的文本框）</div>
+            <div class="p-apple-intelligence-overview-core" id="p-apple-intelligence-overview-core">🧠 端侧芯片 · Apple Foundation Models</div>
+          </div>
+          <div class="p-apple-intelligence-overview-menu" id="p-apple-intelligence-overview-menu">写作工具<span>↺ 改写</span><span>✓ 校对</span><span>≡ 摘要</span></div>
+          <div class="p-apple-intelligence-overview-app" id="p-apple-intelligence-overview-app">📦 你的 App<small>任何第三方 App</small></div>
+          <div class="p-apple-intelligence-overview-wall" id="p-apple-intelligence-overview-wall">Spotlight 语义索引墙
+            <span class="p-apple-intelligence-overview-mcard" id="p-apple-intelligence-overview-noun">名词卡（实体）</span>
+            <span class="p-apple-intelligence-overview-mcard" id="p-apple-intelligence-overview-verb">动词卡（意图）</span>
+            <span class="p-apple-intelligence-overview-waves">🎙<i class="p-apple-intelligence-overview-wave"></i><i class="p-apple-intelligence-overview-wave"></i><i class="p-apple-intelligence-overview-wave"></i></span>
+          </div>
+          <div class="p-apple-intelligence-overview-path" id="p-apple-intelligence-overview-path1" style="top:6%;">路径① 系统白送<small>标准文本控件自动具备写作工具</small></div>
+          <div class="p-apple-intelligence-overview-path" id="p-apple-intelligence-overview-path2" style="top:25%;">路径② App Intents 被调用<small>实体进语义索引，Siri 找到你</small></div>
+          <div class="p-apple-intelligence-overview-path" id="p-apple-intelligence-overview-path3" style="top:44%;">路径③ FM 框架主动调用<small>App 直连端侧模型做 AI 功能</small></div>
+          <i class="p-apple-intelligence-overview-conn" id="p-apple-intelligence-overview-conn"></i>
+          <div class="p-apple-intelligence-overview-lock" id="p-apple-intelligence-overview-lock">🔒 数据不出手机边框</div>
+          <div class="p-apple-intelligence-overview-timeline">
+            <div class="p-apple-intelligence-overview-langs" id="p-apple-intelligence-overview-langs">
+              <span class="p-apple-intelligence-overview-lang">丹麦语</span>
+              <span class="p-apple-intelligence-overview-lang">荷兰语</span>
+              <span class="p-apple-intelligence-overview-lang">挪威语</span>
+              <span class="p-apple-intelligence-overview-lang">葡（葡）</span>
+              <span class="p-apple-intelligence-overview-lang">瑞典语</span>
+              <span class="p-apple-intelligence-overview-lang">土耳其语</span>
+              <span class="p-apple-intelligence-overview-lang">越南语</span>
+              <span class="p-apple-intelligence-overview-lang">繁体中文</span>
+              <span class="p-apple-intelligence-overview-lang p-apple-intelligence-overview-zh">简体中文</span>
+            </div>
+            <div class="p-apple-intelligence-overview-years">
+              <span class="p-apple-intelligence-overview-year" id="p-apple-intelligence-overview-y2024">2024</span>
+              <span class="p-apple-intelligence-overview-year" id="p-apple-intelligence-overview-y2025">2025</span>
+              <span class="p-apple-intelligence-overview-year" id="p-apple-intelligence-overview-y2026">2026</span>
+            </div>
+          </div>
+        </div>
+        <div class="demo-controls">
+          <button type="button" class="demo-btn" id="p-apple-intelligence-overview-play">▶ 播放</button>
+          <button type="button" class="demo-btn" id="p-apple-intelligence-overview-reset">↺ 重置</button>
+        </div>
+        <p class="demo-note">动画说明：一张「系统智能地图」——路径①所有 App 的文本框同时点亮（系统白送）；路径②App 弹出名词卡+动词卡飞入语义索引墙，Siri 声波命中动词卡（被调用）；路径③App 直连端侧芯片、数据不出手机（主动调用）；最后时间轴点亮 2024→2026，语言区域逐块点亮。下方年份可单独点击。</p>
+        <div class="p-apple-intelligence-overview-cap" id="p-apple-intelligence-overview-cap">点「▶ 播放」看完整地图，或单独播放某条路径</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>import FoundationModels
+
+// 路径①：被动受益 —— 用标准文本控件（TextField / TextEditor），
+// 用户即可在系统级使用写作工具（改写/校对/摘要），无需写任何代码。
+
+// 路径②前置判断：设备是否具备 Apple Intelligence（决定 AI 功能入口是否展示）
+let model = SystemLanguageModel.default
+switch model.availability {
+case .available:
+    aiEnabled = true                 // 可展示/开启 AI 功能入口
+case .unavailable(let reason):
+    // 设备不支持 / 未开启 Apple Intelligence / 语言或地区不支持
+    showFallback(reason)             // 提供普通降级体验
+}
+
+// 路径③：主动调用端侧模型（详见 foundation-models-api 一课）
+// 让系统调用你的 App（详见 app-intents-ai 一课）：定义 AppIntent / AppEntity
+// 并将实体提交到 Spotlight 语义索引。</code></pre>
+    <p class="demo-note">注：availability 判定为检索确认 API；路径①③为官方页面口径的注释性示意。</p>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "下列哪项最符合 Apple Intelligence 的官方定位？",
+      "options": [
+        "一个按 token 计费的公有云大模型 API 服务",
+        "由苹果基础模型驱动、深度集成系统并强调个人情境与隐私的「个人智能系统」",
+        "仅在 Xcode 里辅助写代码的补全工具",
+        "一个开源的大模型权重库，可下载自行部署"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错。Apple Intelligence 是系统集成能力，开发者通过 FM 框架免费调用端侧模型，无按 token 计费口径。",
+        "1": "对。官方页面原话即 personal intelligence system：苹果基础模型驱动、深度集成系统、强调个人情境与隐私。",
+        "2": "错。那是编码辅助能力；Apple Intelligence 是覆盖全系统的个人智能，不限于 Xcode。",
+        "3": "错。苹果模型不开源，只能经官方框架在 Apple 平台上使用，不能下载权重自行部署。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「只要把 App 升级到支持最新系统的构建，用户就一定能在 App 里使用 Apple Intelligence 的写作工具。」",
+      "answer": false,
+      "explain": {
+        "true": "如果选「正确」，就忽略了 Apple Intelligence 本身的设备与设置门槛——不是 App 构建说了算。",
+        "false": "对。写作工具确实随标准文本控件自动获得，但 Apple Intelligence 有设备门槛（如 iPhone 15 Pro 及更新机型、M 系列芯片 iPad/Mac）与语言/开关要求（设备语言与 Siri 语言需为同一受支持语言、需在设置中开启），条件不满足时功能不可用。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "开发者想让自家 App 的内容出现在 Siri 与 Spotlight 里，官方路径是什么？",
+      "keywords": ["App Intents", "AppEntity", "Spotlight 语义索引", "intent schema", "屏幕感知"],
+      "reference": "采用 App Intents 框架：把核心数据建模为 AppEntity 并（采用 IndexedEntity / 索引 API）提交到 Spotlight 语义索引，让系统按语义找到内容；把操作定义为 AppIntent 并按需采用 assistant schema（intent schema），让 Siri AI 能以自然语言触发动作；还可通过 View Annotations 等提供屏幕感知上下文。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/xcode-essentials/app-lifecycle.html">App 生命周期</a><span class="rel-why">系统级功能与 App 前后台状态、扩展的协作关系，是理解「系统调用你」的前提。</span></div>
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l2-advanced/persistence/sandbox.html">沙盒与目录结构</a><span class="rel-why">沙盒帮你理解「数据不出设备」这一端侧智能的隐私前提。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="foundation-models-api.html">Foundation Models 端侧大模型 API</a><span class="rel-why">路径③展开：在自己 App 里直接调端侧模型。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="app-intents-ai.html">App Intents：让 App 被系统智能调用</a><span class="rel-why">路径②展开：用动词/名词声明让 Siri 与 Spotlight 找到你。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l4-frontier/wwdc-ui-trends/ios-interview-trends-2026.html">2026 iOS 面试新趋势</a><span class="rel-why">Apple Intelligence 是 2026 面试趋势的重要素材。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">「系统智能免费送，被调用靠 Intent，自研功能用 FM」</p>
+      <p>记忆卡：①白送——标准文本控件自动有写作工具/Genmoji；②被调用——App Intents + schema + Spotlight 语义索引；③主动调——Foundation Models 端侧模型。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（新特性、预计新考点（推断）。依据：财经媒体报道称 WWDC26 上 Apple Intelligence / Foundation Models / App Intents 相关 Session 是大会最热门方向（ZAKER，2026-06）；牛客社区有分析 Apple Intelligence 设计思路的讨论帖（面经归纳性质，未检索到直接真题））</p>
+      <div class="followup"><strong>可能的追问：</strong>Apple Intelligence 时代与 SiriKit 时代接入方式的最大区别是什么？</div>
+      <div class="followup"><strong>可能的追问：</strong>Apple Intelligence 的隐私架构特点？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>追问一：SiriKit 是固定意图模板、用户需接近固定说法；App Intents + schema 让系统用预训练模型匹配日常自然语言，且实体进 Spotlight 语义索引支持模糊描述（官方文档口径 + 牛客讨论帖提到 SiriKit(iOS 10)→App Intents(iOS 16) 演进）。追问二：端侧优先（多数请求在设备上完成）；更复杂请求走 Private Cloud Compute——苹果口径为用户数据不被存储或分享；Image Playground 等生成类能力也跑在 PCC 上。</p></details>
+    </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/apple-intelligence/" target="_blank" rel="noopener">Apple Intelligence — Apple Developer</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://support.apple.com/en-us/121115" target="_blank" rel="noopener">How to get Apple Intelligence — Apple Support</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：WWDC24（2024-06）首发，随 iOS 18.1 起逐步开放、初期仅美式英语；2025-09 的 iOS 26 扩充语言（检索结果显示简体中文受支持但中国大陆不可用，繁体中文受支持，另新增丹麦/荷兰/挪威/葡（葡）/瑞典/土耳其/越南语等，以苹果 Feature Availability 页为准）；WWDC26（2026-06）公布第三代 AFM 家族（含约 3B 稠密端侧模型、20B 稀疏端侧多模态模型、三款 PCC 服务端模型），支持平台扩展至 Apple Watch（FM 文档列出 watchOS 27.0+）；全新 Siri 预计随 iOS 27 落地（媒体报道口径）。</p>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：系统智能地图（p_apple_intelligence_overview_ 前缀，缩写 p_aio_） */
+(function () {
+  'use strict';
+  var p_apple_intelligence_overview_timers = [];
+  var p_aio_running = false;
+  var p_aio_paused = false;
+  var p_aio_steps = [];
+  var p_aio_idx = 0;
+  var $ = function (id) { return document.getElementById('p-apple-intelligence-overview-' + id); };
+  var p_aio_playBtn = $('play');
+  var p_aio_resetBtn = $('reset');
+  var p_aio_cap = $('cap');
+  var p_aio_defaultCap = '点「▶ 播放」看完整地图，或单独播放某条路径';
+
+  function p_aio_after(d, fn) { p_apple_intelligence_overview_timers.push(setTimeout(fn, d)); }
+  function p_aio_clearTimers() {
+    p_apple_intelligence_overview_timers.forEach(function (t) { clearTimeout(t); });
+    p_apple_intelligence_overview_timers = [];
+  }
+  function p_aio_capSet(t) { if (p_aio_cap) p_aio_cap.textContent = t; }
+  function p_aio_cls(el, c, on) { if (el) el.classList.toggle('p-apple-intelligence-overview-' + c, on); }
+
+  function p_aio_resetTransient() {
+    ['menu', 'conn', 'lock'].forEach(function (k) { p_aio_cls($(k), 'show', false); });
+    p_aio_cls($('tf'), 'glow', false);
+    p_aio_cls($('core'), 'lit', false);
+    p_aio_cls($('app'), 'hl', false);
+    [1, 2, 3].forEach(function (i) { p_aio_cls($('path' + i), 'on', false); });
+    p_aio_cls($('wall'), 'on', false);
+    p_aio_cls($('wall'), 'sing', false);
+    p_aio_cls($('noun'), 'in', false);
+    p_aio_cls($('verb'), 'in', false);
+    p_aio_cls($('verb'), 'hit', false);
+    ['y2024', 'y2025', 'y2026'].forEach(function (k) { p_aio_cls($(k), 'on', false); });
+    var langs = document.querySelectorAll('.p-apple-intelligence-overview-lang');
+    for (var i = 0; i < langs.length; i++) {
+      langs[i].classList.remove('p-apple-intelligence-overview-on');
+      langs[i].classList.remove('p-apple-intelligence-overview-blink');
+    }
+  }
+
+  function p_aio_lightLangs(withBlink) {
+    var langs = document.querySelectorAll('.p-apple-intelligence-overview-lang');
+    for (var i = 0; i < langs.length; i++) {
+      langs[i].classList.add('p-apple-intelligence-overview-on');
+      if (withBlink && langs[i].classList.contains('p-apple-intelligence-overview-zh')) {
+        langs[i].classList.add('p-apple-intelligence-overview-blink');
+      }
+    }
+  }
+
+  function p_aio_path1Steps() {
+    return [
+      { d: 300, f: function () {
+          p_aio_resetTransient();
+          p_aio_cls($('path1'), 'on', true);
+          p_aio_cls($('tf'), 'glow', true);
+          p_aio_cls($('menu'), 'show', true);
+          p_aio_capSet('路径①：你什么都不用做——标准文本控件自带写作工具（改写/校对/摘要），所有 App 的文本框同时点亮');
+      } },
+      { d: 1600, f: function () {
+          p_aio_capSet('Genmoji 在系统文本控件里也自动支持（官方页面口径：standard UI frameworks 渲染的文本框自动具备）');
+      } },
+      { d: 1500, f: function () {
+          p_aio_capSet('对开发者：这条路径零代码——用 SwiftUI/UIKit 标准文本控件即被动受益');
+      } }
+    ];
+  }
+
+  function p_aio_path2Steps() {
+    return [
+      { d: 300, f: function () {
+          p_aio_resetTransient();
+          p_aio_cls($('path2'), 'on', true);
+          p_aio_cls($('app'), 'hl', true);
+          p_aio_capSet('路径②：App 弹出「名词卡（实体）+ 动词卡（意图）」——用 App Intents 向系统声明自己');
+      } },
+      { d: 1400, f: function () {
+          p_aio_cls($('wall'), 'on', true);
+          p_aio_cls($('noun'), 'in', true);
+          p_aio_cls($('verb'), 'in', true);
+          p_aio_capSet('两张卡飞入 Spotlight 语义索引墙——按含义找内容，不只按关键词');
+      } },
+      { d: 1600, f: function () {
+          p_aio_cls($('wall'), 'sing', true);
+          p_aio_cls($('verb'), 'hit', true);
+          p_aio_capSet('Siri 语音波纹命中动词卡：自然语言 → 触发你的动作（intent schema）');
+      } },
+      { d: 1600, f: function () {
+          p_aio_capSet('前提：把实体送进语义索引、把操作声明成 intent，系统才知道你能做什么');
+      } }
+    ];
+  }
+
+  function p_aio_path3Steps() {
+    return [
+      { d: 300, f: function () {
+          p_aio_resetTransient();
+          p_aio_cls($('path3'), 'on', true);
+          p_aio_cls($('app'), 'hl', true);
+          p_aio_cls($('conn'), 'show', true);
+          p_aio_cls($('core'), 'lit', true);
+          p_aio_capSet('路径③：开发者用 Foundation Models 框架，App 直连手机内部的端侧芯片');
+      } },
+      { d: 1600, f: function () {
+          p_aio_cls($('lock'), 'show', true);
+          p_aio_capSet('数据不出手机边框：端侧优先，更复杂请求走 Private Cloud Compute（官方隐私架构）');
+      } },
+      { d: 1600, f: function () {
+          p_aio_capSet('适合做自己的 AI 功能：摘要、实体抽取、文本理解、创意内容（详见 foundation-models-api 一课）');
+      } }
+    ];
+  }
+
+  function p_aio_timelineSteps() {
+    return [
+      { d: 300, f: function () {
+          p_aio_resetTransient();
+          p_aio_cls($('y2024'), 'on', true);
+          p_aio_capSet('2024：WWDC24 首发，随 iOS 18.1 起逐步开放，初期仅美式英语');
+      } },
+      { d: 1600, f: function () {
+          p_aio_cls($('y2025'), 'on', true);
+          p_aio_lightLangs(false);
+          p_aio_capSet('2025：iOS 26 扩充语言——简体中文受支持（中国大陆不可用）、繁体中文受支持，另新增丹麦/荷兰/挪威等语言');
+      } },
+      { d: 1800, f: function () {
+          p_aio_cls($('y2026'), 'on', true);
+          p_aio_lightLangs(true);
+          p_aio_capSet('2026：WWDC26 公布第三代 AFM 家族、平台扩展至 Apple Watch；全新 Siri 预计随 iOS 27 落地（媒体口径）');
+      } }
+    ];
+  }
+
+  function p_aio_schedule(i) {
+    if (i >= p_aio_steps.length) {
+      p_aio_running = false;
+      p_aio_paused = false;
+      if (p_aio_playBtn) p_aio_playBtn.textContent = '▶ 再来一遍';
+      return;
+    }
+    p_aio_idx = i;
+    p_aio_after(p_aio_steps[i].d, function () {
+      if (!p_aio_running) return;
+      p_aio_steps[i].f();
+      p_aio_schedule(i + 1);
+    });
+  }
+
+  function p_aio_start(steps) {
+    p_aio_clearTimers();
+    p_aio_steps = steps;
+    p_aio_idx = 0;
+    p_aio_paused = false;
+    p_aio_running = true;
+    if (p_aio_playBtn) p_aio_playBtn.textContent = '⏸ 暂停';
+    p_aio_schedule(0);
+  }
+
+  function p_aio_reset() {
+    p_aio_clearTimers();
+    p_aio_running = false;
+    p_aio_paused = false;
+    p_aio_idx = 0;
+    p_aio_resetTransient();
+    p_aio_capSet(p_aio_defaultCap);
+    if (p_aio_playBtn) p_aio_playBtn.textContent = '▶ 播放';
+  }
+
+  if (p_aio_playBtn) p_aio_playBtn.addEventListener('click', function () {
+    if (p_aio_running) {
+      p_aio_clearTimers();
+      p_aio_running = false;
+      p_aio_paused = true;
+      if (p_aio_playBtn) p_aio_playBtn.textContent = '▶ 继续';
+      return;
+    }
+    if (!p_aio_paused) {
+      p_aio_resetTransient();
+      p_aio_steps = p_aio_path1Steps().concat(p_aio_path2Steps(), p_aio_path3Steps(), p_aio_timelineSteps());
+      p_aio_steps.push({ d: 1500, f: function () {
+        p_aio_capSet('一张地图记三件事：白送的用系统控件、被调用靠 App Intents、主动调用靠 FM 框架');
+      } });
+      p_aio_idx = 0;
+    }
+    p_aio_paused = false;
+    p_aio_running = true;
+    if (p_aio_playBtn) p_aio_playBtn.textContent = '⏸ 暂停';
+    p_aio_schedule(p_aio_idx);
+  });
+  if (p_aio_resetBtn) p_aio_resetBtn.addEventListener('click', p_aio_reset);
+  if ($('tab1')) $('tab1').addEventListener('click', function () { p_aio_start(p_aio_path1Steps()); });
+  if ($('tab2')) $('tab2').addEventListener('click', function () { p_aio_start(p_aio_path2Steps()); });
+  if ($('tab3')) $('tab3').addEventListener('click', function () { p_aio_start(p_aio_path3Steps()); });
+  if ($('y2024')) $('y2024').addEventListener('click', function () { p_aio_start(p_aio_timelineSteps().slice(0, 1)); });
+  if ($('y2025')) $('y2025').addEventListener('click', function () { p_aio_start(p_aio_timelineSteps().slice(0, 2)); });
+  if ($('y2026')) $('y2026').addEventListener('click', function () { p_aio_start(p_aio_timelineSteps()); });
+  p_aio_resetTransient();
+})();
+</script>
+</body>
+</html>

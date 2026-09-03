@@ -36,6 +36,7 @@ img, svg { max-width: 100%; }
 .tag-hf { background: #fdecec; color: #dc2626; border: 1px solid #f5c2c2; }
 .tag-arch { background: #f3e8ff; color: #9333ea; border: 1px solid #ddb6fe; }
 .tag-adv { background: #e3f0ff; color: #0a84ff; border: 1px solid #bcd8fb; }
+.tag-y2026 { background: #e6f9ee; color: #0e9f5b; border: 1px solid #a7e6c4; }
 .kp-meta { font-size: 13px; color: #6b7280; }
 .learned-chip { background: #e8f7ee; color: #16a34a; border-radius: 999px; padding: 1px 10px; font-size: 12px; }
 .btn-mini {
@@ -172,6 +173,28 @@ details.anchor-card summary, details.answer-hint summary { cursor: pointer; font
 .freq-low { background: #f3f4f6; color: #6b7280; }
 .followup { background: #f8faff; border-left: 3px solid #0a84ff; padding: 8px 14px; border-radius: 0 9px 9px 0; margin-bottom: 10px; font-size: 14.5px; }
 
+/* ============ 来源与时效（第 9 要素） ============ */
+.src-list { list-style: none; padding: 0; margin-bottom: 10px; }
+.src-list li {
+  font-size: 14px; padding: 7px 12px; border: 1px solid #e5e9f0; border-radius: 9px;
+  margin-bottom: 6px; background: #fcfdff; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap;
+}
+.src-list li::before { content: '🔗'; flex: none; }
+.src-date { flex: none; font-size: 12px; color: #6b7280; background: #f3f4f6; border-radius: 999px; padding: 1px 10px; }
+.src-note { font-size: 13.5px; color: #92400e; background: #fffbeb; border: 1px dashed #fde68a; border-radius: 9px; padding: 8px 14px; }
+
+/* ============ 标签筛选（首页） ============ */
+.filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.filter-chip {
+  font-size: 13.5px; padding: 5px 16px; border-radius: 999px; cursor: pointer;
+  border: 1.5px solid #e5e9f0; background: #fff; color: #475569;
+}
+.filter-chip:hover { border-color: #bcd8fb; }
+.filter-chip.active { background: #0a84ff; border-color: #0a84ff; color: #fff; font-weight: 600; }
+.filter-chip .fc-count { opacity: .75; font-size: 12px; margin-left: 4px; }
+.point-chip.tag-hidden { display: none; }
+.module-card.filter-empty { display: none; }
+
 /* ============ 上下页 ============ */
 .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 26px; }
 .pager a {
@@ -247,6 +270,9 @@ details.anchor-card summary, details.answer-hint summary { cursor: pointer; font
 .mindmap-svg .mm-layer-l1 rect { fill: #e3f0ff; stroke: #0a84ff; stroke-width: 1.2; }
 .mindmap-svg .mm-layer-l2 rect { fill: #f3e8ff; stroke: #af52de; stroke-width: 1.2; }
 .mindmap-svg .mm-layer-l3 rect { fill: #fff3e0; stroke: #ff9500; stroke-width: 1.2; }
+.mindmap-svg .mm-layer-l4 rect { fill: #e6f9ee; stroke: #30d158; stroke-width: 1.2; }
+.mindmap-svg .mm-point.mm-l4:hover rect { stroke: #30d158; }
+.mindmap-svg .mm-dim { opacity: .18; }
 .mindmap-svg .mm-module rect { fill: #fff; stroke: #cbd5e1; stroke-width: 1; }
 .mindmap-svg .mm-module text { font-weight: 600; }
 .mindmap-svg .mm-point rect { fill: #fff; stroke: #dbe2ec; stroke-width: 1; }

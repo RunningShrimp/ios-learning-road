@@ -262,11 +262,20 @@ print(counter(), counter())   // 1 2 —— makeCounter 早已返回, count 却�
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（Swift 面试必问，且是引出内存管理话题的标准跳板——答完语法能否主动提到「捕获」，直接决定面试深度）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（Swift 面试必问，且是引出内存管理话题的标准跳板——答完语法能否主动提到「捕获」，直接决定面试深度）（依据：对照表 M1 面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>闭包捕获变量时，捕获的是「值」还是「变量本身」？</div>
       <div class="followup"><strong>可能的追问：</strong>函数有多个闭包参数时，尾随闭包怎么写？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>捕获的是变量本身，闭包内外看到并修改的是同一份，计数器能累加就是证明；只有最后一个闭包参数可省标签尾随，其余必须带标签写在括号内，Swift 5.3 起支持多个尾随闭包按标签逐一排列。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/" target="_blank" rel="noopener">The Swift Programming Language (TSPL) — Swift 官方语言书</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/thebasics/" target="_blank" rel="noopener">The Basics - Documentation | Swift.org</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：Swift 6 严格并发（Sendable/并发安全检查）是语言层主线变化，本页表述以 Swift 6.x 为准。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

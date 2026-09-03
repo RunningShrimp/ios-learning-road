@@ -231,11 +231,20 @@ print(user.nickName)               // 小王：Swift 风格命名，与 JSON 解
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（手写模型解析是 iOS 日常第一高频操作，几乎每轮涉及业务的面试都会碰到）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（手写模型解析是 iOS 日常第一高频操作，几乎每轮涉及业务的面试都会碰到）（依据：牛客 iOS 面经常问——Codable 解析与手写模型转换，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>服务端字段全是 user_name 这种 snake_case，每个模型都要写 CodingKeys 吗？有没有全局办法？</div>
       <div class="followup"><strong>可能的追问：</strong>解码失败了怎么定位原因？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>可给 JSONDecoder 设置 keyDecodingStrategy = .convertFromSnakeCase 全局转换，省事但遇到不规则字段仍需 CodingKeys 兜底，两者是取舍关系。定位失败：把抛出的 DecodingError 打印出来，它自带 keyNotFound / typeMismatch / valueNotFound 等分类和具体路径，能精确指到哪个字段出错。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/documentation/foundation/urlsession" target="_blank" rel="noopener">URLSession | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://developer.apple.com/documentation/foundation/urlsessiontask" target="_blank" rel="noopener">URLSessionTask | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：无重大变化；async/await 风格的 URLSession 调用已成主流写法。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

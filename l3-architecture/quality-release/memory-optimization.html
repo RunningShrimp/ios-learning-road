@@ -399,11 +399,20 @@ final class ImageCache {
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（循环引用是 Swift/OC 面试的经典题，「线上内存问题怎么查」则是区分初级和中高级的分水岭）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（循环引用是 Swift/OC 面试的经典题，「线上内存问题怎么查」则是区分初级和中高级的分水岭；依据：牛客 iOS 社招深度面高频，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>weak 的引用不增加引用计数，那系统是怎么做到「对象释放后 weak 自动变 nil」的？</div>
       <div class="followup"><strong>可能的追问：</strong>内存泄漏和 OOM 是什么关系？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>系统为对象维护一张弱引用表，对象释放时遍历清空并把 weak 指针置 nil——概念级答出「有张表在记账」即可。泄漏与 OOM 的关系：泄漏推高整体水位，水位失控时系统杀进程，表现为 OOM 类崩溃——泄漏是因，被杀是果之一。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/app-store/review/guidelines/" target="_blank" rel="noopener">App Review Guidelines — Apple 官方审核指南</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://developer.apple.com/help/app-store-connect/" target="_blank" rel="noopener">App Store Connect - Help — Apple 官方帮助中心</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：审核条款细节随政策更新，以官方指南当前版本为准。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

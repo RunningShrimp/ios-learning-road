@@ -234,11 +234,20 @@ print("总价: \(total)")
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（初/中级常问「你平时怎么调试一个 bug」；lldb 命令细节问得少，断点思路问得多）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（初/中级常问「你平时怎么调试一个 bug」；lldb 命令细节问得少，断点思路问得多）（依据：牛客 iOS 面经多结合调试断点被问及，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>断点停下的那一行执行了吗？</div>
       <div class="followup"><strong>可能的追问：</strong>什么是条件断点、什么时候用？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>还没执行——断点在行执行前拦截，想看某次赋值的结果要把断点移到下一行。条件断点是给断点附加条件（如循环第 100 次才停），避免手动 continue 一百次。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/xcode/" target="_blank" rel="noopener">Xcode – Apple Developer</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://developer.apple.com/documentation/xcode" target="_blank" rel="noopener">Xcode | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：无（以最新 Xcode 版本为准）。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

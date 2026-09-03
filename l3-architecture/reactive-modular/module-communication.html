@@ -204,11 +204,20 @@ if let user = Mediator.shared.resolve(UserModuleProtocol.self) {
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（组件化面试的“下半场”必问，常紧跟“怎么拆分”之后；三种方案的取舍能直接区分背概念的人和真做过的人）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（组件化面试的“下半场”必问，常紧跟“怎么拆分”之后；三种方案的取舍能直接区分背概念的人和真做过的人；依据：牛客 iOS 社招面经常问，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>URL 路由的字符串没有编译期检查，线上写错地址怎么办？</div>
       <div class="followup"><strong>可能的追问：</strong>NotificationCenter 大量使用会有什么问题？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>路由写错：任说一条——路由地址集中常量管理、构建期校验路由表、跳转失败兜底页。通知滥用：链路难追踪、监听与发送时序难保证、通知名散落各处难维护；补一句“重要业务链路别用广播”即可。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://docs.swift.org/package-manager/" target="_blank" rel="noopener">Contents — Swift Package Manager（swift.org 官方清单 API 参考）</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://developer.apple.com/documentation/xcode/swift-packages" target="_blank" rel="noopener">Swift packages | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：无</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

@@ -265,11 +265,20 @@ Bird().fly()</code></pre>
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（值类型 vs 引用类型是 Swift 与 OC 的核心分野，几乎每场面试都会问，且能一路追问到 ARC 和线程安全）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（值类型 vs 引用类型是 Swift 与 OC 的核心分野，几乎每场面试都会问，且能一路追问到 ARC 和线程安全）（依据：牛客 iOS 面经值类型 vs 引用类型常问，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>struct 的方法要修改自身属性，为什么必须加 mutating？</div>
       <div class="followup"><strong>可能的追问：</strong>为什么说 Swift 标准库大部分是 struct 而不是 class？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>值类型的方法默认拿到的是一份只读的 self，修改属性等于整体替换，所以要 mutating 显式声明；标准库偏好 struct 是因为值语义没有共享可变状态、没有继承负担、拷贝开销可控——数组等大集合靠写时复制（COW）优化，可留作 L2 引子。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/" target="_blank" rel="noopener">The Swift Programming Language (TSPL) — Swift 官方语言书</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/thebasics/" target="_blank" rel="noopener">The Basics - Documentation | Swift.org</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：Swift 6 严格并发（Sendable/并发安全检查）是语言层主线变化，本页表述以 Swift 6.x 为准。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

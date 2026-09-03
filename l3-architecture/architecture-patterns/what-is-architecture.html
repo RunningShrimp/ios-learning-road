@@ -240,11 +240,20 @@ final class ItemViewController: UIViewController {   // UI 层：只管展示
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（常以「聊聊你对架构的理解」这类开放题出现在面试开头，没有标准答案但能定调整场表现）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（常以「聊聊你对架构的理解」这类开放题出现在面试开头，没有标准答案但能定调整场表现；依据：牛客 iOS 社招面经常问，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>你怎么判断一个类该不该拆？</div>
       <div class="followup"><strong>可能的追问：</strong>过度设计有什么代价？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>判断拆分看「改动理由是否唯一」与职责是否单一，行数只是表象不是标准。过度设计的代价：样板代码多、跳转理解成本高、新人上手慢——架构要匹配业务与团队规模。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/library/archive/documentation/General/Conceptual/DevPedia-CocoaCore/MVC.html" target="_blank" rel="noopener">Model-View-Controller — Apple 官方文档存档页（Retired）</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://www.kodeco.com/1000705-model-view-controller-mvc-in-ios-a-modern-approach" target="_blank" rel="noopener">Model-View-Controller (MVC) in iOS – A Modern Approach — Kodeco</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：官方 MVC 权威页已标记 Retired（2018 存档版）；MVVM/VIP 等模式以社区教程为主，无破坏性变化。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

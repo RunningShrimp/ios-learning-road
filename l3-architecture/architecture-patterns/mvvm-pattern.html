@@ -260,11 +260,20 @@ final class UserViewController: UIViewController {
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（当前 iOS 团队最主流的模式，几乎必问「你项目用 MVVM 吗？绑定怎么做的？」）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（当前 iOS 团队最主流的模式，几乎必问「你项目用 MVVM 吗？绑定怎么做的？」；依据：牛客 iOS 社招面经常问，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>不用 Combine，你能手写一个最简单的绑定吗？</div>
       <div class="followup"><strong>可能的追问：</strong>MVVM 里页面跳转（push 另一个页面）该写在谁那里？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>属性 didSet + 闭包回调即可，绑定的本质是「值变化时通知观察者」。跳转的常见做法是 ViewModel 发出「跳转意图」，由 View/Coordinator 执行——为 VIPER 的 Router 铺垫。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/library/archive/documentation/General/Conceptual/DevPedia-CocoaCore/MVC.html" target="_blank" rel="noopener">Model-View-Controller — Apple 官方文档存档页（Retired）</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://www.kodeco.com/6733535-ios-mvvm-tutorial-refactoring-from-mvc" target="_blank" rel="noopener">iOS MVVM Tutorial: Refactoring from MVC — Kodeco</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：SwiftUI 时代 MVVM 常与 @Observable/ObservableObject 配合表述；模式本身无破坏性变化。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

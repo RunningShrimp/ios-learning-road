@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "mimosa-hook-status/v1",
+  "recordedAt": "2026-09-03T14:21:55.256Z",
+  "sessionId": "sess_d291e4f9-e02b-4203-96f3-edda3c2ed82c",
+  "event": "PostToolUse",
+  "toolName": "Edit",
+  "file": "assets/js/map.js",
+  "outcome": "clear",
+  "coverage": "complete",
+  "findingCount": 0,
+  "durationMs": 17,
+  "hostState": "hook_complete",
+  "reportHint": ".mimosa/reports/"
+}

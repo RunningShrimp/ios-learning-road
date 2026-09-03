@@ -251,11 +251,20 @@ print(forced)                   // 小D (此刻确实有值)</code></pre>
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（Optional 是 Swift 的「身份证问题」必考；从候选人习惯用哪种解包方式能直接看出工程素养）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（Optional 是 Swift 的「身份证问题」必考；从候选人习惯用哪种解包方式能直接看出工程素养）（依据：牛客 iOS 面经可选类型解包 if let/guard let 常问，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>Optional 的本质是什么？</div>
       <div class="followup"><strong>可能的追问：</strong>什么场景下用 ! 是可以接受的？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>Optional 本质是一个枚举——case none 与 case some(Wrapped)，这也顺带解释了字典取值为什么返回 Optional；! 可接受的场景是存在程序不变量保证必有值、且崩溃好过静默出错的场合（如界面控件连接、测试代码），日常业务代码应避免。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/" target="_blank" rel="noopener">The Swift Programming Language (TSPL) — Swift 官方语言书</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/thebasics/" target="_blank" rel="noopener">The Basics - Documentation | Swift.org</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：无（本页表述以 Swift 6.x 为准）。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

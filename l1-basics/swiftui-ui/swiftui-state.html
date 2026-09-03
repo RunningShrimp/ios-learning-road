@@ -253,11 +253,20 @@ struct LightSwitch: View {
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>@State/@Binding 是 SwiftUI 状态管理的地基，也是区分「真懂声明式」和「背语法」的分水岭，几乎必问。</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>@State/@Binding 是 SwiftUI 状态管理的地基，也是区分「真懂声明式」和「背语法」的分水岭，几乎必问。（依据：牛客 iOS 面经 @State/@Binding 数据流常问，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>为什么 @State 建议加 private？View 是 struct 被反复重建，状态为什么不丢？</div>
       <div class="followup"><strong>可能的追问：</strong>给子 View 传值时加 $ 与不加 $ 有什么区别？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>真实存储由框架托管在结构体外部，struct 只是入口；private 强制「状态归本 View 所有」，守住单向数据流，防止外部乱改。加 $ 传的是 Binding，子能读写同一份状态；不加 $ 传的是当前值的快照，子改不动源头。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/documentation/swiftui" target="_blank" rel="noopener">SwiftUI | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://developer.apple.com/tutorials/swiftui" target="_blank" rel="noopener">SwiftUI Tutorials — Apple 官方教程</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：无。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

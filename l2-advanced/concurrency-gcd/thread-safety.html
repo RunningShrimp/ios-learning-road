@@ -200,11 +200,20 @@ print(counter.value)    // 1000；如果去掉锁，大概率小于 1000</code><
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（数据竞争与锁的辨析区分度极高，且紧贴线上偶现 bug 与 crash 排查，是「会背」与「会写」的分水岭）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（数据竞争与锁的辨析区分度极高，且紧贴线上偶现 bug 与 crash 排查，是「会背」与「会写」的分水岭）（依据：牛客 iOS 面经高频——线程安全与锁，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>NSLock 和 NSRecursiveLock 的区别？</div>
       <div class="followup"><strong>可能的追问：</strong>iOS 里还有哪些锁？OSSpinLock 为什么被弃用？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>NSLock 不可重入，同一线程重复 lock 会死锁；锁内再调加锁方法的递归场景要用 NSRecursiveLock。其他互斥手段：pthread_mutex、os_unfair_lock、信号量、串行队列；OSSpinLock 有优先级反转问题已不安全，被 os_unfair_lock 取代。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/documentation/dispatch" target="_blank" rel="noopener">Dispatch | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://developer.apple.com/documentation/dispatch/dispatchqueue" target="_blank" rel="noopener">DispatchQueue | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：Swift 结构化并发（async/await、AsyncSequence）已是官方文档并行的主线用法，新代码优先考虑 Swift Concurrency。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

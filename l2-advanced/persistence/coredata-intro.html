@@ -225,11 +225,20 @@ if context.hasChanges { try? context.save() }</code></pre>
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（初阶面试常只问「什么时候需要 Core Data」，深挖 API 细节属于更高级别）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（初阶面试常只问「什么时候需要 Core Data」，深挖 API 细节属于更高级别）（依据：牛客 iOS 面经常问——Core Data 栈（NSPersistentContainer），面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>Core Data 就是数据库吗？</div>
       <div class="followup"><strong>可能的追问：</strong>不调用 context.save() 会怎样？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>不是——Core Data 是对象图管理与持久化框架，底层默认用 SQLite 存储，但两者不是一回事。不调用 save：改动只在内存草稿中，不会落盘，退出后丢失。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/documentation/coredata" target="_blank" rel="noopener">Core Data | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://developer.apple.com/documentation/swiftdata" target="_blank" rel="noopener">SwiftData | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：SwiftData（iOS 17+）与 Core Data 并列——SwiftData 是 Apple 主推方向且官方提供 Core Data 迁移指南，Core Data 仍完全受支持。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

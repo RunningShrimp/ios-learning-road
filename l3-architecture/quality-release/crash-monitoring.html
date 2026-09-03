@@ -222,11 +222,20 @@ func fetchNickname() -&gt; String? { nil }  // 模拟服务端可能缺失的字
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（初级面试少问，中高级「稳定性/线上质量」话题里几乎必问，且常和内存、性能连着追问）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（初级面试少问，中高级「稳定性/线上质量」话题里几乎必问，且常和内存、性能连着追问；依据：牛客 iOS 社招深度面高频，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>为什么线上崩溃日志里是地址而不是代码行？怎么变成代码行？</div>
       <div class="followup"><strong>可能的追问：</strong>信号捕获这类监控能抓到所有「闪退」吗？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>编译产物里是地址，用对应版本的 dSYM 符号化还原——答出「版本要对应」加分。信号捕获抓不到所有闪退：内存超限被杀、主线程卡死超时这类系统主动杀进程的场景，常规捕获往往来不及记录，需要另外的监控思路。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/app-store/review/guidelines/" target="_blank" rel="noopener">App Review Guidelines — Apple 官方审核指南</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://developer.apple.com/testflight/" target="_blank" rel="noopener">TestFlight — Apple 官方页（Beta 测试）</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：TestFlight 分发的构建同样需符合 App Review Guidelines；审核条款细节随政策更新，以官方指南当前版本为准。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

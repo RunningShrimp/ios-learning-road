@@ -16,9 +16,9 @@
 <main class="container">
   <section class="hero">
     <h1>iOS 开发成长之路</h1>
-    <p>从零基础到架构师的交互式学习地图 · 3 个阶段 · 10 个模块 · 47 个知识点</p>
-    <p>每个知识点都有：大白话讲解 · 生活类比 · 动画演示 · 代码示例 · 随堂判题 · 面试官视角</p>
-    <p class="hero-steps">怎么用：① 在下方「学习地图」按顺序挑一个知识点 → ② 学完做随堂小测 → ③ 之后每天回来看「今日复习清单」，按遗忘曲线巩固。</p>
+    <p>从零基础到架构师的交互式学习地图 · <span id="hero-stats">加载中…</span></p>
+    <p>每个知识点都有：大白话讲解 · 生活类比 · 动画演示 · 代码示例 · 随堂判题 · 面试官视角 · 来源与时效</p>
+    <p class="hero-steps">怎么用：① 在下方「学习地图」按顺序挑一个知识点 → ② 学完做随堂小测 → ③ 之后每天回来看「今日复习清单」，按遗忘曲线巩固。2026 新知内容集中在 L4 前沿专题层。</p>
   </section>
 
   <div class="stats-row" id="stats"></div>
@@ -36,7 +36,8 @@
 
   <section class="panel" id="learning-map">
     <h2>🗺️ 学习地图</h2>
-    <p class="hint">从 L1 到 L3 严格递进：页面只会引用你已学过的前置知识。点击任意知识点开始学习。</p>
+    <p class="hint">从 L1 到 L4 严格递进：页面只会引用你已学过的前置知识。点击任意知识点开始学习；用标签筛选聚焦想学的方向。</p>
+    <div class="filter-bar" id="filter-bar" role="group" aria-label="按标签筛选知识点"></div>
     <div id="learning-map-cards"></div>
   </section>
 

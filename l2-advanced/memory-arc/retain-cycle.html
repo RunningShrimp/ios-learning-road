@@ -261,11 +261,20 @@ class CreditCard {
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（循环引用是「送分又送命」题：人人都会背 weak，但说不清环的形成路径和 unowned 的取舍就露馅）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（循环引用是「送分又送命」题：人人都会背 weak，但说不清环的形成路径和 unowned 的取舍就露馅）（依据：牛客 iOS 面经高频——循环引用成因与 break 方式、weak vs unowned 区别，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>weak 和 unowned 底层都怎么实现？为什么 weak 不会崩而 unowned 会？</div>
       <div class="followup"><strong>可能的追问：</strong>除了闭包，还有哪些常见的循环引用/泄漏场景？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>weak 走 side table，对象销毁时清空记录并置 nil，所以安全；unowned 直接存指针并带死亡标记，对象没了还访问就 trap。常见泄漏还有：delegate 忘写 weak、Timer 强持有 target 直到 invalidate、NotificationCenter 的 block 观察者 token 未移除。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/automaticreferencecounting/" target="_blank" rel="noopener">Automatic Reference Counting - Documentation | Swift.org</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/" target="_blank" rel="noopener">The Swift Programming Language (TSPL) — Swift 官方语言书</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：无（ARC 章节为长期稳定主题页，行为无版本级变化）</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Foundation Models 端侧大模型 API · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-foundation-models-api- */
+.p-foundation-models-api-stagebox { position:relative; height:390px; border:1px dashed #cbd5e1; border-radius:10px; background:linear-gradient(180deg,#f8fafc,#eef4fb); overflow:hidden; }
+.p-foundation-models-api-cloud { position:absolute; right:3%; top:5%; width:38%; text-align:center; border:2px dashed #94a3b8; border-radius:12px; background:#fff; font-size:12px; color:#64748b; padding:6px 6px; opacity:.45; transition:all .4s; }
+.p-foundation-models-api-cloud small { display:block; font-size:10.5px; color:#94a3b8; }
+.p-foundation-models-api-cloud.p-foundation-models-api-on { opacity:1; border-color:#0a84ff; color:#1e40af; background:#f0f7ff; box-shadow:0 0 0 3px rgba(10,132,255,.15); }
+.p-foundation-models-api-cloud.p-foundation-models-api-on small { color:#1e40af; }
+.p-foundation-models-api-phone { position:absolute; left:6%; top:22%; width:52%; height:73%; border:2.5px solid #0a84ff; border-radius:16px; background:#fff; padding:6px 8px; }
+.p-foundation-models-api-phone b { font-size:12.5px; color:#0a84ff; }
+.p-foundation-models-api-in { margin-top:6px; border:1.5px solid #cbd5e1; border-radius:10px; background:#f8fafc; font-size:11.5px; color:#334155; padding:4px 8px; opacity:0; transform:translateY(-14px); transition:all .5s; }
+.p-foundation-models-api-in.p-foundation-models-api-show { opacity:1; transform:translateY(0); }
+.p-foundation-models-api-chip { margin:10px auto 0; width:80%; text-align:center; border:1.5px dashed #94a3b8; border-radius:10px; padding:5px 4px; font-size:11.5px; color:#64748b; background:#f8fafc; transition:all .35s; }
+.p-foundation-models-api-chip.p-foundation-models-api-lit { border-color:#30d158; color:#166534; background:#f0fdf4; box-shadow:0 0 14px rgba(48,209,88,.5); }
+.p-foundation-models-api-toks { text-align:center; font-size:10px; color:#94a3b8; letter-spacing:4px; height:14px; margin-top:3px; opacity:0; transition:opacity .35s; }
+.p-foundation-models-api-toks.p-foundation-models-api-show { opacity:1; }
+.p-foundation-models-api-out { margin-top:9px; min-height:78px; border:1.5px solid #cbd5e1; border-radius:10px; background:#fff; font-size:12px; color:#0a84ff; padding:6px 8px; }
+.p-foundation-models-api-out small { display:block; color:#94a3b8; font-size:10.5px; margin-bottom:3px; }
+.p-foundation-models-api-notes { position:absolute; right:3%; top:26%; width:36%; display:flex; flex-direction:column; gap:6px; }
+.p-foundation-models-api-note { border:1.5px solid #cbd5e1; border-radius:9px; background:#fff; font-size:11.5px; color:#64748b; padding:4px 8px; transition:all .35s; }
+.p-foundation-models-api-note.p-foundation-models-api-on { border-color:#f97316; color:#c2410c; background:#fff7ed; box-shadow:0 0 0 3px rgba(249,115,22,.16); }
+.p-foundation-models-api-air { border:1.5px solid #94a3b8; border-radius:9px; background:#fff; font-size:11.5px; color:#64748b; padding:4px 8px; transition:all .35s; }
+.p-foundation-models-api-air.p-foundation-models-api-on { border-color:#f59e0b; color:#b45309; background:#fffbeb; }
+.p-foundation-models-api-packet { position:absolute; left:30%; top:24%; width:26px; height:18px; line-height:18px; text-align:center; font-size:12px; border-radius:6px; background:#0a84ff; color:#fff; opacity:0; transition:left 1s ease-in-out, top 1s ease-in-out, opacity .3s; z-index:6; }
+.p-foundation-models-api-packet.p-foundation-models-api-show { opacity:1; }
+.p-foundation-models-api-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+.p-foundation-models-api-tab { border:1px solid #cbd5e1; background:#fff; border-radius:999px; padding:4px 12px; font-size:12.5px; cursor:pointer; color:#475569; }
+.p-foundation-models-api-tab.p-foundation-models-api-t_on { background:#0a84ff; border-color:#0a84ff; color:#fff; }
+.p-foundation-models-api-cap { margin-top:10px; text-align:center; font-size:13px; color:#334155; background:#fff; border:1px dashed #b9c8de; border-radius:8px; padding:8px 12px; min-height:22px; }
+</style>
+</head>
+<body data-layer="l4" data-module="ai-on-device" data-point="foundation-models-api">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L4 前沿 · Apple Intelligence 与端侧 AI</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>Foundation Models 端侧大模型 API</h1>
+    <div class="tag-row">
+      <span class="tag tag-y2026">2026 新知</span>
+      <span class="tag tag-hf">面试高频</span>
+    </div>
+    <p class="kp-meta">Apple Intelligence 与端侧 AI · 预计 25 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>Foundation Models 框架是苹果在 WWDC25（2025-06）推出的 <strong>Swift 原生 API</strong>，让 App 直接调用驱动 Apple Intelligence 的端侧大语言模型（约 30 亿参数、针对 Apple silicon 优化）。系统要求 iOS 26.0+ / iPadOS 26.0+ / macOS 26.0+ / visionOS 26.0+（官方文档头部还列出 watchOS 27.0+，当前文档标 Beta）；使用前提是设备支持 Apple Intelligence。</p>
+    <p>为什么需要它？以前 App 接大模型只能用第三方云 API——要密钥、按 token 付费、有网络延迟、数据要出设备。FM 框架<strong>免密钥、无按量费用、可离线、数据留在设备上</strong>；适合摘要、实体抽取、文本理解、改写、游戏对话、创意内容等任务。WWDC26（2026-06）起框架进一步开放：可路由到 Private Cloud Compute 服务端模型（需对应 entitlement），并可通过 LanguageModel 协议接入第三方模型提供商，还能用多模态提示分析图片。</p>
+    <p>怎么用？三步走：</p>
+    <ul>
+      <li>① <code>SystemLanguageModel.default</code> 检查 <code>availability</code>（设备不支持/未开启/模型未就绪时降级）；</li>
+      <li>② 创建 <code>LanguageModelSession</code>（可配 instructions 指令、tools 工具）；</li>
+      <li>③ <code>respond(to:)</code> 一次性拿结果，或 <code>streamResponse(to:)</code> 流式增量拿结果（做打字机效果）。会话内自动维护对话历史（transcript）。</li>
+    </ul>
+    <p>「提示词进手机 → 端侧芯片推理 → 流式吐字」的全链路，看第 3 节动画。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：随身翻译机</strong><p>自带在身上、不出境（不联网）也能用、不按次收费——端侧模型离线可用、零按量成本、数据不出设备。<em>类比不成立的地方</em>：随身翻译机词汇量有限（约 3B 小模型，擅长摘要/抽取/短生成，不擅长长链推理），疑难内容可「寄给境外专家」（WWDC26 起可路由到 PCC 服务端模型）。</p></div>
+    <div class="analogy-card"><strong>类比 2：自家厨房 vs 下馆子</strong><p>端侧模型是自家厨房——免费、快、食材（数据）不出门，但菜式有限；云 API 是下馆子——菜系全但要出门（联网）、按菜计费（token 计费），还可能被后厨「看见」食材。<em>类比不成立的地方</em>：厨房再小也能练出新菜（提示词与工具组合可调优），而下馆子的账单是弹性的，并非「菜系全就一定更好」。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-foundation-models-api-stage">
+        <div class="p-foundation-models-api-tabs">
+          <button type="button" class="p-foundation-models-api-tab" id="p-foundation-models-api-tab-normal">普通提问</button>
+          <button type="button" class="p-foundation-models-api-tab" id="p-foundation-models-api-tab-complex">复杂任务</button>
+          <button type="button" class="p-foundation-models-api-tab" id="p-foundation-models-api-tab-air">飞行模式开关</button>
+        </div>
+        <div class="p-foundation-models-api-stagebox">
+          <div class="p-foundation-models-api-cloud" id="p-foundation-models-api-cloud">☁️🔒 PCC 服务端模型<small>不留存、不分享（WWDC26 起可路由，需 entitlement）</small></div>
+          <div class="p-foundation-models-api-phone">
+            <b>📱 iPhone 剖面</b>
+            <div class="p-foundation-models-api-in" id="p-foundation-models-api-in">…</div>
+            <div class="p-foundation-models-api-chip" id="p-foundation-models-api-chip">🧠 端侧大模型 · 约 3B 参数 · Apple silicon 优化</div>
+            <div class="p-foundation-models-api-toks" id="p-foundation-models-api-toks">· token · token · token ·</div>
+            <div class="p-foundation-models-api-out" id="p-foundation-models-api-out"><small>输出区（打字机效果）</small><span id="p-foundation-models-api-outtext"></span></div>
+          </div>
+          <div class="p-foundation-models-api-notes">
+            <div class="p-foundation-models-api-air" id="p-foundation-models-api-air">✈️ 飞行模式：关</div>
+            <div class="p-foundation-models-api-note" id="p-foundation-models-api-note1">🔓 无 API Key</div>
+            <div class="p-foundation-models-api-note" id="p-foundation-models-api-note2">💰 费用表：始终 ¥0（无按 token 计费）</div>
+            <div class="p-foundation-models-api-note" id="p-foundation-models-api-note3">🔒 数据不出设备</div>
+          </div>
+          <div class="p-foundation-models-api-packet" id="p-foundation-models-api-packet">🔒</div>
+        </div>
+        <div class="demo-controls">
+          <button type="button" class="demo-btn" id="p-foundation-models-api-play">▶ 播放</button>
+          <button type="button" class="demo-btn" id="p-foundation-models-api-reset">↺ 重置</button>
+        </div>
+        <p class="demo-note">动画说明：看「提示词进手机 → 端侧芯片点亮 → 文字逐字流出（流式）」全链路；随后打开飞行模式，流程照常跑通（离线可用）；最后切到复杂任务分镜——加密小包飞向带锁云朵（PCC）再飞回，云朵上写着「不留存、不分享」。</p>
+        <div class="p-foundation-models-api-cap" id="p-foundation-models-api-cap">点「▶ 播放」看完整链路，或单独看「普通提问 / 复杂任务 / 飞行模式」</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>import FoundationModels
+
+// 1. 先检查端侧模型可用性（设备不支持 / 未开启 Apple Intelligence / 模型未就绪）
+let model = SystemLanguageModel.default
+guard case .available = model.availability else {
+    showFallbackUI()      // 降级：提供非 AI 的普通路径
+    return
+}
+
+// 2. 创建会话：instructions 相当于系统提示词；还可传 tools、自定义模型
+let session = LanguageModelSession(
+    instructions: "你是 iOS 复习助手，用中文简洁回答"
+)
+
+// 3. 一次性生成：await 完整结果
+let answer = try await session.respond(to: "用一句话解释 ARC").content
+print(answer)             // String 文本
+
+// 4. 流式生成：边生成边刷新 UI（打字机效果）
+let stream = session.streamResponse(to: "列出 3 个 Swift 面试高频知识点")
+for try await partial in stream {
+    print(partial.content)   // 每轮拿到增量文本
+}</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <p class="quiz-intro">注：第 1、3 题改编自面经常见问法——「接入 LLM 的成本与隐私考量」是云 API 时代既有高频母题在端侧框架上的新变体（本轮未检索到 FM 框架直接真题，故标注改编）。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "通过 Foundation Models 框架调用端侧模型，官方口径下的成本特点是？",
+      "options": [
+        "按 token 计费，需绑定支付方式",
+        "免费：无需 API Key、无按量费用、可离线运行；前提是设备支持 Apple Intelligence",
+        "需要购买苹果的开发者 AI 订阅",
+        "免费但有每日调用次数上限"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错。端侧调用没有按 token 计费口径，也不需要绑定支付方式——这正是它相对云 API 的卖点。",
+        "1": "对。多篇来源与官方文档口径一致：免密钥、无按量费用、可离线；前提是设备支持 Apple Intelligence。",
+        "2": "错。不存在「苹果开发者 AI 订阅」这种口径。",
+        "3": "错。未检索到每日调用次数上限口径，属编造——别在面试里编造不存在的限制。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「用户的 iPhone 只要升级到 iOS 26，App 里的 Foundation Models 功能就一定能用。」",
+      "answer": false,
+      "explain": {
+        "true": "如果选「正确」，就忽略了硬件与设置门槛——系统版本只是条件之一。",
+        "false": "对。设备必须支持 Apple Intelligence（检索结果显示为 iPhone 15 Pro 及更新机型、M 系列芯片 iPad/Mac 等），且需开启 Apple Intelligence、满足语言/地区条件；运行时必须检查 SystemLanguageModel.default.availability 并做降级处理，模型未就绪时也不可用。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "端侧 Foundation Models 与第三方云端 LLM API 相比有何差异？如何选型？",
+      "keywords": ["隐私", "无按 token 计费", "availability", "任务规模选型", "PCC"],
+      "reference": "端侧优势是隐私（数据不出设备）、零按量成本、离线可用、低延迟；劣势是模型小、知识冻结、上下文有限。选型上，摘要/抽取/分类/短结构化生成用端侧；复杂推理与长上下文走云端——WWDC26 起也可在 FM 框架内路由到 Private Cloud Compute 或第三方 provider。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l2-advanced/concurrency-gcd/swift-concurrency.html">async/await 与 actor</a><span class="rel-why">respond/streamResponse 都是 async/await 与 AsyncSequence，推理不能阻塞主线程。</span></div>
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l2-advanced/networking-json/api-client-design.html">网络层封装</a><span class="rel-why">对照「云 API 封装」理解端侧调用：鉴权/重试/计费层整个被免掉了。</span></div>
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l2-advanced/networking-json/error-handling.html">错误处理与 Result</a><span class="rel-why">生成会 throw，需要处理模型不可用、语言不支持等错误。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="guided-generation-tools.html">引导式生成与工具调用</a><span class="rel-why">把自由文本升级为结构化输出与工具调用。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l4-frontier/wwdc-ui-trends/ios-interview-trends-2026.html">2026 iOS 面试新趋势</a><span class="rel-why">端侧 AI 已进入面试话题池。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">「三亿参数住机内，无钥零费离线跑」</p>
+      <p>记忆卡：先查 availability → 建 Session（带 instructions/tools）→ respond 或 streamResponse；不可用就降级。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中偏高</span>（新特性、预计新考点（推断）。依据：WWDC26 媒体报道将其列为最热门方向（ZAKER 2026-06）；本轮未在牛客检索到直接真题，但「端云成本/隐私对比」是既有面经高频母题的延伸（面经归纳 + 推断））</p>
+      <div class="followup"><strong>可能的追问：</strong>端侧模型能力不够怎么办？</div>
+      <div class="followup"><strong>可能的追问：</strong>为什么 FM 框架的会话要考虑上下文窗口？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>追问一：任务选型（端侧只做擅长任务）；WWDC26 起路由到 PCC 服务端模型（需 entitlement）或经 LanguageModel 协议接第三方 provider；产品上永远给非 AI 降级路径。追问二：会话维护 transcript 历史，token 累积会推高延迟与内存；官方文档有「Managing the context window」专题（WWDC26 Session 241 提到服务端模型约 32,000 token 上下文窗口，属 Session 内容口径）。</p></details>
+    </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/documentation/foundationmodels" target="_blank" rel="noopener">Foundation Models | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://developer.apple.com/videos/play/wwdc2025/286/" target="_blank" rel="noopener">Meet the Foundation Models framework — WWDC25 Session 286</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：WWDC25（2025-06）发布、随 iOS 26（2025-09）落地，beta 期间 API 有过调整（Create with Swift 2025-08 教程提示 beta 期代码可能与正式版不同；Hacking with Swift 2026-02 通讯提及 iOS 26.4 有 FM 变更）；WWDC26（2026-06）新增：PCC 服务端模型接入（entitlement：com.apple.developer.private-cloud-compute）、多模态图像提示（Attachment/ImageAttachmentContent）、动态 profiles、第三方模型 provider（LanguageModel 协议，Session 339）；当前官方文档仍标 Beta。系统要求：iOS 26.0+ / iPadOS 26.0+ / macOS 26.0+ / visionOS 26.0+ / watchOS 27.0+。</p>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：提示词进手机 → 端侧芯片 → 流式吐字（p_foundation_models_api_ 前缀，缩写 p_fma_） */
+(function () {
+  'use strict';
+  var p_foundation_models_api_timers = [];
+  var p_fma_typeTimer = null;
+  var p_fma_running = false;
+  var p_fma_paused = false;
+  var p_fma_steps = [];
+  var p_fma_idx = 0;
+  var p_fma_air = false;
+  var $ = function (id) { return document.getElementById('p-foundation-models-api-' + id); };
+  var p_fma_playBtn = $('play');
+  var p_fma_resetBtn = $('reset');
+  var p_fma_cap = $('cap');
+  var p_fma_defaultCap = '点「▶ 播放」看完整链路，或单独看「普通提问 / 复杂任务 / 飞行模式」';
+
+  function p_fma_after(d, fn) { p_foundation_models_api_timers.push(setTimeout(fn, d)); }
+  function p_fma_clearTimers() {
+    p_foundation_models_api_timers.forEach(function (t) { clearTimeout(t); });
+    p_foundation_models_api_timers = [];
+    if (p_fma_typeTimer) { clearInterval(p_fma_typeTimer); p_fma_typeTimer = null; }
+  }
+  function p_fma_capSet(t) { if (p_fma_cap) p_fma_cap.textContent = t; }
+  function p_fma_cls(el, c, on) { if (el) el.classList.toggle('p-foundation-models-api-' + c, on); }
+
+  function p_fma_type(text, speed, done) {
+    if (p_fma_typeTimer) { clearInterval(p_fma_typeTimer); p_fma_typeTimer = null; }
+    var out = $('outtext');
+    if (!out) return;
+    out.textContent = '';
+    var i = 0;
+    p_fma_typeTimer = setInterval(function () {
+      i++;
+      out.textContent = text.slice(0, i);
+      if (i >= text.length) {
+        clearInterval(p_fma_typeTimer);
+        p_fma_typeTimer = null;
+        if (done) done();
+      }
+    }, speed);
+    p_foundation_models_api_timers.push(p_fma_typeTimer);
+  }
+
+  function p_fma_resetTransient() {
+    p_fma_cls($('in'), 'show', false);
+    p_fma_cls($('chip'), 'lit', false);
+    p_fma_cls($('toks'), 'show', false);
+    p_fma_cls($('cloud'), 'on', false);
+    p_fma_cls($('note1'), 'on', false);
+    p_fma_cls($('note2'), 'on', false);
+    p_fma_cls($('note3'), 'on', false);
+    var pkt = $('packet');
+    if (pkt) { pkt.classList.remove('p-foundation-models-api-show'); pkt.style.left = '30%'; pkt.style.top = '24%'; }
+    var out = $('outtext');
+    if (out) out.textContent = '';
+  }
+
+  function p_fma_setAir(on) {
+    p_fma_air = on;
+    var el = $('air');
+    if (el) {
+      el.textContent = on ? '✈️ 飞行模式：开' : '✈️ 飞行模式：关';
+      el.classList.toggle('p-foundation-models-api-on', on);
+    }
+  }
+
+  /* 普通提问：①气泡落入 ②芯片点亮+token ③流式吐字 ④注解 */
+  function p_fma_normalSteps() {
+    return [
+      { d: 300, f: function () {
+          p_fma_resetTransient();
+          var b = $('in');
+          if (b) b.textContent = '👤 提示词：用一句话解释 ARC';
+          p_fma_cls($('in'), 'show', true);
+          p_fma_capSet('① 用户输入提示词，气泡落入手机');
+      } },
+      { d: 1100, f: function () {
+          p_fma_cls($('chip'), 'lit', true);
+          p_fma_cls($('toks'), 'show', true);
+          p_fma_cls($('note1'), 'on', true);
+          p_fma_capSet('② 端侧芯片点亮，周围冒出小 token 颗粒——推理开始（无 API Key）');
+      } },
+      { d: 1100, f: function () {
+          p_fma_cls($('note2'), 'on', true);
+          p_fma_cls($('note3'), 'on', true);
+          p_fma_type('ARC = 自动引用计数，系统自动管理对象内存。', 55, null);
+          p_fma_capSet('③ 文字逐字流出：streamResponse 流式增量，适合打字机效果；数据不出设备');
+      } },
+      { d: 1900, f: function () {
+          p_fma_capSet('④ 不想流式就用 respond(to:) 一次性拿 .content；会话自动维护 transcript 历史');
+      } }
+    ];
+  }
+
+  /* 飞行模式：打开开关 → 快速重跑一遍证明离线可用 */
+  function p_fma_offlineSteps() {
+    return [
+      { d: 300, f: function () {
+          p_fma_setAir(true);
+          p_fma_capSet('④ 打开飞行模式（断网）……');
+      } },
+      { d: 900, f: function () {
+          p_fma_resetTransient();
+          var b = $('in');
+          if (b) b.textContent = '👤 提示词：再问一句';
+          p_fma_cls($('in'), 'show', true);
+          p_fma_cls($('chip'), 'lit', true);
+          p_fma_cls($('toks'), 'show', true);
+          p_fma_type('飞行模式下照常回答 ✔', 45, null);
+          p_fma_capSet('流程照常跑通——端侧推理不联网也能用（离线可用）');
+      } },
+      { d: 1400, f: function () {
+          p_fma_capSet('对照云 API：断网即失败；端侧模型此时仍在本地芯片上运行');
+      } }
+    ];
+  }
+
+  /* 复杂任务：任务包飞向 PCC 云朵再飞回 */
+  function p_fma_complexSteps() {
+    return [
+      { d: 300, f: function () {
+          p_fma_resetTransient();
+          var b = $('in');
+          if (b) b.textContent = '👤 复杂任务：更长的推理需求';
+          p_fma_cls($('in'), 'show', true);
+          p_fma_cls($('chip'), 'lit', true);
+          p_fma_cls($('toks'), 'show', true);
+          p_fma_capSet('⑤ 任务变复杂：WWDC26 起可在 FM 框架内路由到 PCC 服务端模型（需对应 entitlement）');
+      } },
+      { d: 1500, f: function () {
+          var pkt = $('packet');
+          if (pkt) { pkt.classList.add('p-foundation-models-api-show'); pkt.style.left = '56%'; pkt.style.top = '10%'; }
+          p_fma_cls($('cloud'), 'on', true);
+          p_fma_capSet('加密小包飞向带锁云朵：PCC 服务端模型接手更重的推理');
+      } },
+      { d: 1400, f: function () {
+          p_fma_capSet('云朵上写「不留存、不分享」——苹果口径：用户数据不被存储或分享');
+      } },
+      { d: 1300, f: function () {
+          var pkt = $('packet');
+          if (pkt) { pkt.style.left = '30%'; pkt.style.top = '24%'; }
+          p_fma_type('复杂任务完成（服务端模型返回） ✔', 45, null);
+          p_fma_capSet('结果飞回设备，UI 照常流式刷新；产品上永远保留非 AI 降级路径');
+      } }
+    ];
+  }
+
+  function p_fma_schedule(i) {
+    if (i >= p_fma_steps.length) {
+      p_fma_running = false;
+      p_fma_paused = false;
+      if (p_fma_playBtn) p_fma_playBtn.textContent = '▶ 再来一遍';
+      return;
+    }
+    p_fma_idx = i;
+    p_fma_after(p_fma_steps[i].d, function () {
+      if (!p_fma_running) return;
+      p_fma_steps[i].f();
+      p_fma_schedule(i + 1);
+    });
+  }
+
+  function p_fma_start(steps) {
+    p_fma_clearTimers();
+    p_fma_steps = steps;
+    p_fma_idx = 0;
+    p_fma_paused = false;
+    p_fma_running = true;
+    if (p_fma_playBtn) p_fma_playBtn.textContent = '⏸ 暂停';
+    p_fma_schedule(0);
+  }
+
+  function p_fma_reset() {
+    p_fma_clearTimers();
+    p_fma_running = false;
+    p_fma_paused = false;
+    p_fma_idx = 0;
+    p_fma_setAir(false);
+    p_fma_resetTransient();
+    p_fma_capSet(p_fma_defaultCap);
+    if (p_fma_playBtn) p_fma_playBtn.textContent = '▶ 播放';
+  }
+
+  if (p_fma_playBtn) p_fma_playBtn.addEventListener('click', function () {
+    if (p_fma_running) {
+      p_fma_clearTimers();
+      p_fma_running = false;
+      p_fma_paused = true;
+      if (p_fma_playBtn) p_fma_playBtn.textContent = '▶ 继续';
+      return;
+    }
+    if (!p_fma_paused) {
+      p_fma_resetTransient();
+      p_fma_setAir(false);
+      p_fma_steps = p_fma_normalSteps().concat(p_fma_offlineSteps(), p_fma_complexSteps());
+      p_fma_steps.push({ d: 1600, f: function () {
+        p_fma_capSet('三大卖点记牢：免密钥、无按量费用、可离线——前提是设备支持 Apple Intelligence');
+      } });
+      p_fma_idx = 0;
+    }
+    p_fma_paused = false;
+    p_fma_running = true;
+    if (p_fma_playBtn) p_fma_playBtn.textContent = '⏸ 暂停';
+    p_fma_schedule(p_fma_idx);
+  });
+  if (p_fma_resetBtn) p_fma_resetBtn.addEventListener('click', p_fma_reset);
+  if ($('tab-normal')) $('tab-normal').addEventListener('click', function () { p_fma_start(p_fma_normalSteps()); });
+  if ($('tab-complex')) $('tab-complex').addEventListener('click', function () { p_fma_start(p_fma_complexSteps()); });
+  if ($('tab-air')) $('tab-air').addEventListener('click', function () { p_fma_start(p_fma_offlineSteps()); });
+  p_fma_resetTransient();
+})();
+</script>
+</body>
+</html>

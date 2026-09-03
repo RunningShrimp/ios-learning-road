@@ -222,11 +222,20 @@ if let data = try? Data(contentsOf: fileURL),
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（常作为 Codable 的实战延伸出现，也常被拿来与 Core Data 做场景对比）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（常作为 Codable 的实战延伸出现，也常被拿来与 Core Data 做场景对比）（依据：牛客 iOS 面经常问，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>JSON 文件方案和 Core Data 各适合什么场景？</div>
       <div class="followup"><strong>可能的追问：</strong>写文件时如何避免把已有数据写坏？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>数据小、结构简单、整存整取用文件；数据大、要条件查询和增量修改用数据库。写文件防写坏：先写临时文件再替换、认真做错误处理、必要时保留旧副本——体现稳妥意识即可。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/documentation/coredata" target="_blank" rel="noopener">Core Data | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://developer.apple.com/documentation/swiftdata" target="_blank" rel="noopener">SwiftData | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：无</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

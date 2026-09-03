@@ -213,11 +213,20 @@ public final class OrderService {
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（中高级 iOS 面试的架构必问题；有组件化经历的几乎必被追问“怎么拆的、依赖怎么管”，没经历也常给场景题）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（中高级 iOS 面试的架构必问题；有组件化经历的几乎必被追问“怎么拆的、依赖怎么管”，没经历也常给场景题；依据：牛客 iOS 社招面经常问，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>模块拆分后，两个业务模块互相需要对方的功能怎么办？</div>
       <div class="followup"><strong>可能的追问：</strong>怎么防止模块化“腐化”，有人偷偷加反向依赖？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>绝不直接依赖：要么契约下沉到公共层由壳工程注入，要么走路由/协议注册——顺势引出下一节。防腐化任举其一即可：物理拆成独立库让违规直接编译失败、CI 检查依赖方向、代码评审卡口。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://docs.swift.org/package-manager/" target="_blank" rel="noopener">Contents — Swift Package Manager（swift.org 官方清单 API 参考）</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://developer.apple.com/documentation/xcode/swift-packages" target="_blank" rel="noopener">Swift packages | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：SwiftPM 官方文档快照显示 6.4 起 Swift Build 成为默认构建系统。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

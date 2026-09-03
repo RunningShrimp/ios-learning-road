@@ -229,11 +229,20 @@ let name = try? fetchUserName(from: "https://example.com/api/name")</code></pre>
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（语法本身简单，单独出题较浅，实际常与 Codable、网络层设计结合成综合题）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（语法本身简单，单独出题较浅，实际常与 Codable、网络层设计结合成综合题）（依据：牛客 iOS 面经常问，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>try? 会把错误信息弄丢，什么场景下可以接受？</div>
       <div class="followup"><strong>可能的追问：</strong>Result 和 throws 各适合什么场景？它们能互转吗？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>try? 适合「失败时 nil 就够定位、且有兜底默认值」的场景，重要业务路径不要用，否则排查问题抓瞎。同步调用链 throws 更顺，异步回调里 Result 更合适；两者可互转：Result 的 get() 转回 throws 风格，Result(catching:) 可把 throwing 闭包转成 Result。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/documentation/foundation/urlsession" target="_blank" rel="noopener">URLSession | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://developer.apple.com/documentation/foundation/urlsessiontask" target="_blank" rel="noopener">URLSessionTask | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：无重大变化；async/await 风格的 URLSession 调用已成主流写法。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

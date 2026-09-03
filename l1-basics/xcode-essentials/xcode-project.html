@@ -275,11 +275,20 @@ print("Bundle ID: \(Bundle.main.bundleIdentifier ?? "-")")
   <section class="kp-section" id="interview">
     <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
     <div class="interview">
-      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（初级面试常问「权限闪退怎么办」「Bundle ID 有什么用」；Project/Target 分层是判断「是否真做过完整项目」的试金石）</p>
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（初级面试常问「权限闪退怎么办」「Bundle ID 有什么用」；Project/Target 分层是判断「是否真做过完整项目」的试金石）（依据：牛客 iOS 面经多结合打包发布流程被问及，面经归纳）</p>
       <div class="followup"><strong>可能的追问：</strong>系统怎么区分同一台手机上装的两个 App？</div>
       <div class="followup"><strong>可能的追问：</strong>为什么改了 App 显示名要重新编译安装才生效？</div>
       <details class="answer-hint"><summary>答题要点提示</summary><p>靠 Bundle Identifier 全局唯一，再配合签名证书识别身份。Info.plist 在编译时打进 Bundle、运行期不可修改，所以改显示名要重新编译安装才生效。</p></details>
     </div>
+  </section>
+
+  <section class="kp-section" id="sources">
+    <h2><span class="sec-no">9</span>📚 来源与时效</h2>
+    <ul class="src-list">
+      <li><a href="https://developer.apple.com/xcode/" target="_blank" rel="noopener">Xcode – Apple Developer</a><span class="src-date">检索日期 2026-09-03</span></li>
+      <li><a href="https://developer.apple.com/documentation/xcode" target="_blank" rel="noopener">Xcode | Apple Developer Documentation</a><span class="src-date">检索日期 2026-09-03</span></li>
+    </ul>
+    <p class="src-note">版本差异：工程结构本身无破坏性变化，以最新 Xcode 版本为准。</p>
   </section>
 
   <nav class="pager" id="pager"></nav>

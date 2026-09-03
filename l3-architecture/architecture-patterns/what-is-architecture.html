@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>为什么需要架构 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：slug 为 what-is-architecture，类名前缀 p-what-is-architecture- */
+.p-what-is-architecture-scene { border: 1px solid #dbe4f0; border-radius: 12px; background: #f8fbff; padding: 10px; }
+.p-what-is-architecture-caption { text-align: center; font-weight: 700; color: #0a84ff; min-height: 22px; font-size: 13.5px; }
+.p-what-is-architecture-world { position: relative; display: flex; gap: 12px; margin-top: 4px; min-height: 300px; }
+.p-what-is-architecture-col { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.p-what-is-architecture-coltitle { font-size: 12.5px; font-weight: 800; text-align: center; padding: 5px; border-radius: 8px; }
+.p-what-is-architecture-coltitle.p-what-is-architecture-bad { background: #fef2f2; color: #b91c1c; border: 1.5px solid #fca5a5; }
+.p-what-is-architecture-coltitle.p-what-is-architecture-good { background: #f0fdf4; color: #15803d; border: 1.5px solid #86efac; }
+.p-what-is-architecture-god { position: relative; border: 2.5px solid #94a3b8; border-radius: 12px; background: #fff; padding: 10px 8px; text-align: center; transition: transform .5s, background .5s, border-color .5s; }
+.p-what-is-architecture-godtitle { font-size: 12.5px; font-weight: 800; color: #475569; margin-bottom: 8px; }
+.p-what-is-architecture-god.p-what-is-architecture-swollen { transform: scale(1.05); background: #fee2e2; border-color: #dc2626; }
+.p-what-is-architecture-god.p-what-is-architecture-shake { animation: p-what-is-architecture-shake .45s ease 4; }
+@keyframes p-what-is-architecture-shake { 0%,100% { transform: scale(1.05) translateX(0); } 25% { transform: scale(1.05) translateX(-4px); } 75% { transform: scale(1.05) translateX(4px); } }
+.p-what-is-architecture-tags { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.p-what-is-architecture-tag { font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 3px 9px; opacity: 0; transform: translateY(16px) scale(.6); transition: opacity .5s, transform .5s; }
+.p-what-is-architecture-tag.p-what-is-architecture-in { opacity: 1; transform: none; }
+.p-what-is-architecture-tag.p-what-is-architecture-wobble { animation: p-what-is-architecture-wobble .4s ease 3; }
+@keyframes p-what-is-architecture-wobble { 0%,100% { transform: rotate(0); } 30% { transform: rotate(-9deg); } 70% { transform: rotate(9deg); } }
+.p-what-is-architecture-c1 { background: #e3f0ff; color: #0a84ff; }
+.p-what-is-architecture-c2 { background: #f3e8ff; color: #9333ea; }
+.p-what-is-architecture-c3 { background: #fef9c3; color: #a16207; }
+.p-what-is-architecture-c4 { background: #dcfce7; color: #15803d; }
+.p-what-is-architecture-c5 { background: #ffe4e6; color: #be123c; }
+.p-what-is-architecture-c6 { background: #cffafe; color: #0e7490; }
+.p-what-is-architecture-lightning { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); z-index: 7; font-size: 13px; font-weight: 900; color: #dc2626; background: #fff; border: 2px solid #dc2626; border-radius: 8px; padding: 3px 9px; opacity: 0; transition: opacity .3s; white-space: nowrap; }
+.p-what-is-architecture-lightning.p-what-is-architecture-show { opacity: 1; animation: p-what-is-architecture-flash .5s ease 3; }
+@keyframes p-what-is-architecture-flash { 50% { opacity: .25; } }
+.p-what-is-architecture-leftnote { font-size: 11.5px; font-weight: 700; color: #b91c1c; background: #fef2f2; border: 1.5px solid #fca5a5; border-radius: 8px; padding: 6px; min-height: 44px; opacity: 0; transition: opacity .5s; }
+.p-what-is-architecture-leftnote.p-what-is-architecture-show { opacity: 1; }
+.p-what-is-architecture-layer { position: relative; border: 2px solid #94a3b8; border-radius: 10px; background: #fff; font-size: 12.5px; font-weight: 700; color: #475569; text-align: center; padding: 9px 6px; transition: border-color .5s, background .5s, box-shadow .5s; }
+.p-what-is-architecture-layer.p-what-is-architecture-hit { border-color: #dc2626; background: #fee2e2; box-shadow: 0 0 0 6px rgba(220,38,38,.16); }
+.p-what-is-architecture-layer.p-what-is-architecture-calm { border-color: #16a34a; background: #f0fdf4; }
+.p-what-is-architecture-spread { position: absolute; inset: 0; border-radius: 8px; box-shadow: inset 0 0 18px 5px rgba(220,38,38,.5); opacity: 0; transition: opacity .8s; pointer-events: none; }
+.p-what-is-architecture-spread.p-what-is-architecture-on { opacity: 1; }
+.p-what-is-architecture-down { text-align: center; font-size: 11px; font-weight: 700; color: #64748b; }
+.p-what-is-architecture-stamp { border: 2px dashed #94a3b8; color: #94a3b8; border-radius: 8px; font-size: 11.5px; font-weight: 800; text-align: center; padding: 6px; transition: all .4s; }
+.p-what-is-architecture-stamp.p-what-is-architecture-on { border: 2px solid #16a34a; color: #16a34a; background: #f0fdf4; }
+.p-what-is-architecture-reddot { position: absolute; z-index: 8; width: 16px; height: 16px; border-radius: 50%; background: #dc2626; box-shadow: 0 0 10px rgba(220,38,38,.8); opacity: 0; transition: left .9s ease, top .9s ease, opacity .4s; }
+.p-what-is-architecture-badge { position: absolute; z-index: 9; left: 70%; top: 62%; font-size: 11.5px; font-weight: 800; background: #1e2430; color: #fff; border-radius: 8px; padding: 5px 9px; opacity: 0; transition: left .9s ease, top .9s ease, opacity .4s, background .3s; white-space: nowrap; }
+.p-what-is-architecture-badge.p-what-is-architecture-show { opacity: 1; }
+.p-what-is-architecture-badge.p-what-is-architecture-green { background: #16a34a; }
+.p-what-is-architecture-badge.p-what-is-architecture-reject { background: #dc2626; }
+.p-what-is-architecture-slogans { display: flex; gap: 10px; margin-top: 8px; }
+.p-what-is-architecture-slogans div { flex: 1; font-size: 11.5px; font-weight: 700; text-align: center; color: #475569; background: #fffbeb; border: 1.5px solid #f59e0b; border-radius: 8px; padding: 5px; }
+.p-what-is-architecture-modes { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+.p-what-is-architecture-modebtn { border: 1.5px solid #cbd5e1; background: #fff; color: #64748b; border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.p-what-is-architecture-modebtn.p-what-is-architecture-on { border-color: #0a84ff; color: #0a84ff; background: #e3f0ff; }
+</style>
+</head>
+<body data-layer="l3" data-module="architecture-patterns" data-point="what-is-architecture">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L3 架构 · 架构模式</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>为什么需要架构</h1>
+    <div class="tag-row">
+      <span class="tag tag-arch">架构必会</span>
+    </div>
+    <p class="kp-meta">架构模式 · 预计 20 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>架构（Architecture）听起来高大上，其实就一句话：<strong>代码的分工方案</strong>——决定哪些代码放在一起、各自负责什么、谁可以找谁帮忙（依赖方向）。它不是某个框架，也不等于「选了 MVVM 还是 VIPER」，而是你和团队共同遵守的一套约定。</p>
+    <p>为什么需要它？回忆一下把所有代码塞进一个文件、一个类的日子，四个痛感迟早全来：改一行牵动全身；想找代码全靠翻和记忆；想测试只能真机点屏幕——逻辑和 UI 焊死了；多人协作天天在同一个大文件里冲突。痛点到了，才需要「分」。</p>
+    <p>怎么用？记住四条：</p>
+    <ol>
+      <li><strong>分层</strong>：按职责把代码切成几层（如 UI 层 → 业务层 → 数据层），每层只回答一类问题；</li>
+      <li><strong>职责单一</strong>：每个类型只回答一个问题，判断标准是「改它的理由是否只有一个」；</li>
+      <li><strong>依赖定向</strong>：依赖要有方向（通常上层依赖下层、依赖抽象），禁止互相纠缠成蜘蛛网；</li>
+      <li><strong>先痛后拆</strong>：Demo 阶段怎么快怎么写；等代码开始重复、文件膨胀、没法测试、协作冲突时再拆，避免过度设计。</li>
+    </ol>
+    <p>第 3 节动画把「全塞一个盒子」和「分层」摆在左右两栏：同样一处改动，一边红色闪电窜满全身，一边只在本层泛起红光——看完你就明白架构到底在保护什么。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：一人小餐馆 vs 连锁餐厅后厨</strong><p>小餐馆老板一人身兼迎宾、点菜、炒菜、洗碗，生意小照样转；生意一火就全乱——菜烧糊没人催、顾客投诉没空理、想换个菜谱整间店都得停。连锁餐厅改成后厨分工：服务员只管传话、厨师只管做菜、仓管只管备料，谁请假都不至于关店。→ 映射：代码量小怎么写都快；规模大了必须分角色（分层），每个角色只干一类活。类比的边界：餐厅按「工种」分工，代码分层除了按职责还要看「数据流向」（比如 UI 层不直接碰存储），而且分层的目的是「改动隔离 + 可测试」，餐厅分工没有这层含义。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-what-is-architecture-stage">
+        <div class="p-what-is-architecture-scene">
+          <div class="p-what-is-architecture-caption" id="p-what-is-architecture-caption">选择模式后点「▶ 播放」，看改动在两种代码组织里的传播差异</div>
+          <div class="p-what-is-architecture-world">
+            <div class="p-what-is-architecture-col">
+              <div class="p-what-is-architecture-coltitle p-what-is-architecture-bad">混乱模式 · 所有代码在一个类</div>
+              <div class="p-what-is-architecture-god" id="p-what-is-architecture-god">
+                <div class="p-what-is-architecture-godtitle">GodViewController（上帝类）</div>
+                <div class="p-what-is-architecture-tags">
+                  <span class="p-what-is-architecture-tag p-what-is-architecture-c1" id="p-what-is-architecture-t1">🌐 网络</span>
+                  <span class="p-what-is-architecture-tag p-what-is-architecture-c2" id="p-what-is-architecture-t2">🧩 解析</span>
+                  <span class="p-what-is-architecture-tag p-what-is-architecture-c3" id="p-what-is-architecture-t3">💾 存储</span>
+                  <span class="p-what-is-architecture-tag p-what-is-architecture-c4" id="p-what-is-architecture-t4">🖼 UI</span>
+                  <span class="p-what-is-architecture-tag p-what-is-architecture-c5" id="p-what-is-architecture-t5">💬 弹窗</span>
+                  <span class="p-what-is-architecture-tag p-what-is-architecture-c6" id="p-what-is-architecture-t6">📊 埋点</span>
+                </div>
+                <div class="p-what-is-architecture-lightning" id="p-what-is-architecture-lightning">⚡ 改一行</div>
+              </div>
+              <div class="p-what-is-architecture-leftnote" id="p-what-is-architecture-leftnote">逻辑焊在 UI 上，没法测</div>
+            </div>
+            <div class="p-what-is-architecture-col">
+              <div class="p-what-is-architecture-coltitle p-what-is-architecture-good">分层模式 · 每层只回答一类问题</div>
+              <div class="p-what-is-architecture-layer" id="p-what-is-architecture-l1">🖼 UI 层（只管显示）</div>
+              <div class="p-what-is-architecture-down">▼ 依赖只能向下，不能回头</div>
+              <div class="p-what-is-architecture-layer" id="p-what-is-architecture-l2">⚙️ 业务层（只管规则）<span class="p-what-is-architecture-spread" id="p-what-is-architecture-spread"></span></div>
+              <div class="p-what-is-architecture-down">▼</div>
+              <div class="p-what-is-architecture-layer" id="p-what-is-architecture-l3">💾 数据层（只管存取）</div>
+              <div class="p-what-is-architecture-stamp" id="p-what-is-architecture-stamp">尚未盖章</div>
+            </div>
+            <div class="p-what-is-architecture-reddot" id="p-what-is-architecture-reddot"></div>
+            <div class="p-what-is-architecture-badge" id="p-what-is-architecture-badge">🧪 新测试</div>
+          </div>
+          <div class="p-what-is-architecture-slogans">
+            <div>所有代码在一个类：改 A 功能，B 也炸了</div>
+            <div>依赖只能向下，不能回头</div>
+          </div>
+          <div class="p-what-is-architecture-modes">
+            <button type="button" class="p-what-is-architecture-modebtn p-what-is-architecture-on" id="p-what-is-architecture-mode-chaos">混乱模式</button>
+            <button type="button" class="p-what-is-architecture-modebtn" id="p-what-is-architecture-mode-layer">分层模式</button>
+          </div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-what-is-architecture-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-what-is-architecture-pause">⏸ 暂停</button>
+        <button type="button" class="demo-btn" id="p-what-is-architecture-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：混乱模式看六个职能标签挤进上帝类后，一道「改一行」闪电窜遍全身、新测试被弹回；分层模式看红点落在业务层只在本层扩散、新测试顺利盖章「可单独测试」。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>// 反例：上帝类 —— 网络、业务、存储、UI 全挤在一个类里
+final class GodViewController: UIViewController {
+    func loadProducts() {
+        URLSession.shared.dataTask(with: makeURL()) { data, _, _ in   // 网络
+            let items = Self.parse(data)                               // 解析 + 业务规则
+            Self.saveToDisk(items)                                     // 存储
+            self.render(items)                                         // 刷 UI
+        }.resume()
+    }
+}
+
+// 正例：按职责分层，依赖方向单一（UI 层 → 业务层 → 数据层）
+struct ProductService {                          // 业务层：只回答「商品怎么拿」
+    let api: APIClient                           // 只依赖下层（假设 APIClient 来自 L2 网络封装）
+    func fetchItems() async throws -&gt; [Item] {
+        try await api.get("/items")
+    }
+}
+
+final class ItemViewController: UIViewController {   // UI 层：只管展示
+    private let service = ProductService(api: RealAPIClient())
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        Task { if let items = try? await service.fetchItems() { render(items) } }
+    }
+}</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "下面哪句话最接近「架构」的本质？",
+      "options": [
+        "架构就是选定 MVVM 或 VIPER 中的一个模式",
+        "架构是关于「代码怎么分组、每组负责什么、谁依赖谁」的一套约定",
+        "架构是一种性能优化技术，用来让 App 跑得更快",
+        "架构由 Xcode 模板自动生成，开发者无需关心"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错。模式只是「分工方案」的现成答案之一；哪怕全塞一个类也是一种（糟糕的）架构选择，没选模式不等于没有架构。",
+        "1": "对。组织方式、职责划分、依赖方向，正是架构要回答的三件事。",
+        "2": "错。跑得快属于性能优化范畴；好架构间接有利于优化，但本质不是性能。",
+        "3": "错。模板只给了初始目录结构，职责与依赖方向是人为决策，且要随规模持续演进。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「分层之后，任何两层之间都可以随意互相调用，这样最灵活。」",
+      "answer": false,
+      "explain": {
+        "true": "选「正确」不对：分层的价值恰恰来自依赖有方向，随意互调等于放弃这层保护。",
+        "false": "正确。错在「随意互调」——分层的价值正来自依赖有方向（如 UI → 业务 → 数据）；允许任意互调会织成蜘蛛网：改一处牵全身、任何一层都无法单独测试，等于白分。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "一个人写 Demo 时把网络、UI、存储全写在一个 ViewController 里，什么时候应该拆？拆的原则是什么？",
+      "keywords": ["痛点", "规模", "职责单一", "依赖方向", "可测试"],
+      "reference": "Demo/原型阶段可以接受，但当出现代码重复、文件膨胀、无法写单元测试、多人协作频繁冲突这些「痛感」时就该拆。拆的原则有两条：职责单一（每个类型只回答一个问题、改动理由唯一）和依赖方向单一（上层依赖下层或抽象，禁止双向纠缠）。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/xcode-essentials/app-lifecycle.html">App 生命周期</a><span class="rel-why">知道代码散落在生命周期各阶段执行，才明白「都堆在根 Controller/AppDelegate」为什么迟早爆炸。</span></div>
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/swiftui-ui/swiftui-state.html">@State 与 @Binding</a><span class="rel-why">已体会「状态驱动 UI」的舒服，本课把视角升级到「代码组织」层面。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l3-architecture/architecture-patterns/mvc-pattern.html">MVC 模式</a><span class="rel-why">分层思想落地成 iOS 世界的第一个具体模式。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">先痛后拆，职责单一，依赖单向</p>
+      <p style="margin-top:10px; font-size:14px; color:#475569;">配套记忆卡：架构 = 分工方案（分组、职责、依赖方向）；痛感是拆分的时机，不是过度设计的借口。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（常以「聊聊你对架构的理解」这类开放题出现在面试开头，没有标准答案但能定调整场表现）</p>
+      <div class="followup"><strong>可能的追问：</strong>你怎么判断一个类该不该拆？</div>
+      <div class="followup"><strong>可能的追问：</strong>过度设计有什么代价？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>判断拆分看「改动理由是否唯一」与职责是否单一，行数只是表象不是标准。过度设计的代价：样板代码多、跳转理解成本高、新人上手慢——架构要匹配业务与团队规模。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：slug 为 what-is-architecture，JS 名前缀 p_what_is_architecture_。
+   无 console 报错；重置恢复初始状态；重放前清理定时器。 */
+(function () {
+  'use strict';
+  var p_what_is_architecture_timers = [];
+  var p_what_is_architecture_cursor = 0;
+  var p_what_is_architecture_playing = false;
+  var p_what_is_architecture_mode = 'chaos';
+  function p_what_is_architecture_get(id) { return document.getElementById(id); }
+  function p_what_is_architecture_clear() {
+    for (var i = 0; i < p_what_is_architecture_timers.length; i++) clearTimeout(p_what_is_architecture_timers[i]);
+    p_what_is_architecture_timers = [];
+  }
+  function p_what_is_architecture_caption(t) { p_what_is_architecture_get('p-what-is-architecture-caption').textContent = t; }
+  function p_what_is_architecture_move(el, x, y) { el.style.left = x; el.style.top = y; }
+  function p_what_is_architecture_jump(el, x, y) {
+    el.style.transition = 'none';
+    el.style.left = x; el.style.top = y;
+    void el.offsetWidth;
+    el.style.transition = '';
+  }
+  var p_what_is_architecture_tagIds = ['t1', 't2', 't3', 't4', 't5', 't6'];
+  function p_what_is_architecture_resetLeft() {
+    var god = p_what_is_architecture_get('p-what-is-architecture-god');
+    god.classList.remove('p-what-is-architecture-swollen');
+    god.classList.remove('p-what-is-architecture-shake');
+    p_what_is_architecture_tagIds.forEach(function (s) {
+      p_what_is_architecture_get('p-what-is-architecture-' + s).classList.remove('p-what-is-architecture-in');
+      p_what_is_architecture_get('p-what-is-architecture-' + s).classList.remove('p-what-is-architecture-wobble');
+    });
+    p_what_is_architecture_get('p-what-is-architecture-lightning').classList.remove('p-what-is-architecture-show');
+    p_what_is_architecture_get('p-what-is-architecture-leftnote').classList.remove('p-what-is-architecture-show');
+  }
+  function p_what_is_architecture_resetRight() {
+    ['p-what-is-architecture-l1', 'p-what-is-architecture-l2', 'p-what-is-architecture-l3'].forEach(function (id) {
+      var el = p_what_is_architecture_get(id);
+      el.classList.remove('p-what-is-architecture-hit');
+      el.classList.remove('p-what-is-architecture-calm');
+    });
+    p_what_is_architecture_get('p-what-is-architecture-spread').classList.remove('p-what-is-architecture-on');
+    p_what_is_architecture_get('p-what-is-architecture-stamp').classList.remove('p-what-is-architecture-on');
+    p_what_is_architecture_get('p-what-is-architecture-stamp').textContent = '尚未盖章';
+  }
+  function p_what_is_architecture_hideOverlay() {
+    var dot = p_what_is_architecture_get('p-what-is-architecture-reddot');
+    var badge = p_what_is_architecture_get('p-what-is-architecture-badge');
+    dot.classList.remove('p-what-is-architecture-show');
+    dot.style.opacity = '0';
+    badge.classList.remove('p-what-is-architecture-show');
+    badge.classList.remove('p-what-is-architecture-green');
+    badge.classList.remove('p-what-is-architecture-reject');
+    badge.style.opacity = '0';
+    badge.textContent = '🧪 新测试';
+  }
+  function p_what_is_architecture_idle() {
+    p_what_is_architecture_resetLeft();
+    p_what_is_architecture_resetRight();
+    p_what_is_architecture_hideOverlay();
+  }
+  var p_what_is_architecture_chaosSteps = [
+    { d: 1000, f: function () {
+        p_what_is_architecture_resetLeft();
+        p_what_is_architecture_get('p-what-is-architecture-t1').classList.add('p-what-is-architecture-in');
+        p_what_is_architecture_get('p-what-is-architecture-t2').classList.add('p-what-is-architecture-in');
+        p_what_is_architecture_caption('混乱模式：功能标签一个个飞进 GodViewController（1/3）');
+      } },
+    { d: 900, f: function () {
+        p_what_is_architecture_get('p-what-is-architecture-t3').classList.add('p-what-is-architecture-in');
+        p_what_is_architecture_get('p-what-is-architecture-t4').classList.add('p-what-is-architecture-in');
+        p_what_is_architecture_caption('继续塞：网络、解析、存储、UI 全在一个类里（2/3）');
+      } },
+    { d: 900, f: function () {
+        p_what_is_architecture_get('p-what-is-architecture-t5').classList.add('p-what-is-architecture-in');
+        p_what_is_architecture_get('p-what-is-architecture-t6').classList.add('p-what-is-architecture-in');
+        p_what_is_architecture_caption('弹窗、埋点也来了——它既摸得到 View 又摸得到数据，什么活都能干（3/3）');
+      } },
+    { d: 1100, f: function () {
+        p_what_is_architecture_get('p-what-is-architecture-god').classList.add('p-what-is-architecture-swollen');
+        p_what_is_architecture_caption('盒子膨胀：什么都管 = 改哪儿都心慌');
+      } },
+    { d: 1200, f: function () {
+        p_what_is_architecture_get('p-what-is-architecture-lightning').classList.add('p-what-is-architecture-show');
+        p_what_is_architecture_get('p-what-is-architecture-god').classList.add('p-what-is-architecture-shake');
+        p_what_is_architecture_caption('⚡ 一道红色闪电击中盒子：只是想「改一行」');
+      } },
+    { d: 1300, f: function () {
+        p_what_is_architecture_tagIds.forEach(function (s) {
+          p_what_is_architecture_get('p-what-is-architecture-' + s).classList.add('p-what-is-architecture-wobble');
+        });
+        p_what_is_architecture_caption('牵一发动全身：改 A 功能，B 也炸了');
+      } },
+    { d: 1200, f: function () {
+        var badge = p_what_is_architecture_get('p-what-is-architecture-badge');
+        badge.classList.remove('p-what-is-architecture-reject');
+        badge.classList.add('p-what-is-architecture-show');
+        badge.style.opacity = '1';
+        p_what_is_architecture_jump(badge, '30%', '78%');
+        p_what_is_architecture_caption('🧪 想给里面的业务逻辑写个单元测试……');
+      } },
+    { d: 1400, f: function () {
+        var badge = p_what_is_architecture_get('p-what-is-architecture-badge');
+        badge.classList.add('p-what-is-architecture-reject');
+        p_what_is_architecture_move(badge, '2%', '110%');
+        p_what_is_architecture_get('p-what-is-architecture-leftnote').classList.add('p-what-is-architecture-show');
+        p_what_is_architecture_caption('被弹回：逻辑和 UI 焊死，测试只能点屏幕');
+      } }
+  ];
+  var p_what_is_architecture_layerSteps = [
+    { d: 1000, f: function () {
+        p_what_is_architecture_resetRight();
+        p_what_is_architecture_hideOverlay();
+        p_what_is_architecture_caption('分层模式：同样的「需求变更」来了');
+      } },
+    { d: 1100, f: function () {
+        var dot = p_what_is_architecture_get('p-what-is-architecture-reddot');
+        dot.classList.add('p-what-is-architecture-show');
+        dot.style.opacity = '1';
+        p_what_is_architecture_jump(dot, '84%', '2%');
+        setTimeout(function () { p_what_is_architecture_move(dot, '84%', '42%'); }, 60);
+        p_what_is_architecture_caption('🔴 需求变更落在业务层');
+      } },
+    { d: 1300, f: function () {
+        p_what_is_architecture_get('p-what-is-architecture-l2').classList.add('p-what-is-architecture-hit');
+        p_what_is_architecture_get('p-what-is-architecture-spread').classList.add('p-what-is-architecture-on');
+        p_what_is_architecture_get('p-what-is-architecture-l1').classList.add('p-what-is-architecture-calm');
+        p_what_is_architecture_get('p-what-is-architecture-l3').classList.add('p-what-is-architecture-calm');
+        p_what_is_architecture_caption('红光只在本层扩散、停在边界：改动被隔离在本层');
+      } },
+    { d: 1400, f: function () {
+        var badge = p_what_is_architecture_get('p-what-is-architecture-badge');
+        badge.classList.add('p-what-is-architecture-green');
+        badge.classList.add('p-what-is-architecture-show');
+        badge.style.opacity = '1';
+        p_what_is_architecture_jump(badge, '70%', '40%');
+        var stamp = p_what_is_architecture_get('p-what-is-architecture-stamp');
+        stamp.classList.add('p-what-is-architecture-on');
+        stamp.textContent = '✓ 可单独测试';
+        p_what_is_architecture_caption('🧪 业务层不碰 UI：新测试直接盖章「可单独测试」');
+      } },
+    { d: 1500, f: function () {
+        p_what_is_architecture_caption('依赖只能向下，不能回头——分层 = 改动隔离 + 可测试');
+      } }
+  ];
+  function p_what_is_architecture_steps() {
+    return p_what_is_architecture_mode === 'chaos' ? p_what_is_architecture_chaosSteps : p_what_is_architecture_layerSteps;
+  }
+  function p_what_is_architecture_tick() {
+    if (!p_what_is_architecture_playing) return;
+    var steps = p_what_is_architecture_steps();
+    var step = steps[p_what_is_architecture_cursor];
+    step.f();
+    p_what_is_architecture_cursor = (p_what_is_architecture_cursor + 1) % steps.length;
+    p_what_is_architecture_timers.push(setTimeout(p_what_is_architecture_tick, step.d));
+  }
+  function p_what_is_architecture_play() {
+    if (p_what_is_architecture_playing) return;
+    p_what_is_architecture_playing = true;
+    p_what_is_architecture_tick();
+  }
+  function p_what_is_architecture_pause() {
+    p_what_is_architecture_playing = false;
+    p_what_is_architecture_clear();
+  }
+  function p_what_is_architecture_reset() {
+    p_what_is_architecture_pause();
+    p_what_is_architecture_cursor = 0;
+    p_what_is_architecture_idle();
+    p_what_is_architecture_caption('选择模式后点「▶ 播放」，看改动在两种代码组织里的传播差异');
+  }
+  function p_what_is_architecture_setMode(m) {
+    p_what_is_architecture_mode = m;
+    p_what_is_architecture_get('p-what-is-architecture-mode-chaos').classList.toggle('p-what-is-architecture-on', m === 'chaos');
+    p_what_is_architecture_get('p-what-is-architecture-mode-layer').classList.toggle('p-what-is-architecture-on', m === 'layer');
+    p_what_is_architecture_reset();
+    p_what_is_architecture_play();
+  }
+  p_what_is_architecture_get('p-what-is-architecture-play').addEventListener('click', p_what_is_architecture_play);
+  p_what_is_architecture_get('p-what-is-architecture-pause').addEventListener('click', p_what_is_architecture_pause);
+  p_what_is_architecture_get('p-what-is-architecture-reset').addEventListener('click', p_what_is_architecture_reset);
+  p_what_is_architecture_get('p-what-is-architecture-mode-chaos').addEventListener('click', function () { p_what_is_architecture_setMode('chaos'); });
+  p_what_is_architecture_get('p-what-is-architecture-mode-layer').addEventListener('click', function () { p_what_is_architecture_setMode('layer'); });
+  p_what_is_architecture_reset();
+})();
+</script>
+</body>
+</html>

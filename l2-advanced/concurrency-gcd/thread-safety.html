@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>线程安全与锁 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-thread-safety- */
+.p-thread-safety-topbar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:10px; font-size:13px; color:#475569; }
+.p-thread-safety-mode { border:1px solid #cbd5e1; background:#fff; border-radius:999px; padding:4px 12px; font-size:12.5px; cursor:pointer; }
+.p-thread-safety-mode.p-thread-safety-on { background:#0a84ff; color:#fff; border-color:#0a84ff; }
+.p-thread-safety-action { text-align:center; font-size:13px; font-weight:600; color:#0a84ff; min-height:20px; margin-bottom:10px; }
+.p-thread-safety-board-area { display:flex; align-items:center; justify-content:center; gap:16px; flex-wrap:wrap; }
+.p-thread-safety-worker { width:130px; text-align:center; border:1.5px solid #cbd5e1; border-radius:10px; background:#fff; padding:8px 6px; font-size:12.5px; color:#475569; transition:box-shadow .3s, border-color .3s; }
+.p-thread-safety-worker.p-thread-safety-active { border-color:#0a84ff; box-shadow:0 0 0 2px rgba(10,132,255,.25); }
+.p-thread-safety-worker .p-thread-safety-note { display:block; margin-top:6px; font-size:13px; font-weight:800; color:#b45309; background:#fef3c7; border-radius:7px; padding:4px 0; }
+.p-thread-safety-board { width:150px; text-align:center; border:4px solid #7c4a21; border-radius:10px; background:#1c1917; color:#fde68a; padding:14px 6px; font-size:13px; position:relative; }
+.p-thread-safety-board b { display:block; font-size:30px; font-family:ui-monospace,Menlo,monospace; margin-top:4px; }
+.p-thread-safety-lost { position:absolute; right:-48px; top:6px; font-size:12px; font-weight:800; color:#fff; background:#dc2626; border-radius:8px; padding:3px 8px; opacity:0; transform:translateY(6px); transition:all .4s; white-space:nowrap; }
+.p-thread-safety-lost.p-thread-safety-show { opacity:1; transform:translateY(-6px); }
+.p-thread-safety-door { display:flex; align-items:center; justify-content:center; gap:10px; margin-top:10px; font-size:12px; color:#64748b; }
+.p-thread-safety-door.p-thread-safety-hide { visibility:hidden; }
+.p-thread-safety-key { display:inline-block; font-size:18px; transition:transform .5s; }
+.p-thread-safety-key.p-thread-safety-keya { transform:translateX(-110px); }
+.p-thread-safety-key.p-thread-safety-keyb { transform:translateX(110px); }
+.p-thread-safety-score { display:flex; justify-content:center; gap:24px; margin-top:12px; font-size:13.5px; color:#475569; flex-wrap:wrap; }
+.p-thread-safety-score b { font-size:20px; font-family:ui-monospace,Menlo,monospace; }
+.p-thread-safety-exp b { color:#0a84ff; }
+.p-thread-safety-act b { color:#dc2626; }
+.p-thread-safety-act.p-thread-safety-good b { color:#16a34a; }
+.p-thread-safety-cap { margin-top:10px; text-align:center; font-size:14px; color:#334155; background:#fff; border:1px dashed #b9c8de; border-radius:8px; padding:8px 12px; min-height:22px; }
+</style>
+</head>
+<body data-layer="l2" data-module="concurrency-gcd" data-point="thread-safety">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L2 进阶 · 多线程与 GCD</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>线程安全与锁</h1>
+    <div class="tag-row">
+      <span class="tag tag-hf">面试高频</span>
+      <span class="tag tag-arch">架构必会</span>
+    </div>
+    <p class="kp-meta">多线程与 GCD · 预计 25 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>多个线程<strong>同时</strong>访问<strong>同一份</strong>数据、至少一个在<strong>写</strong>、且没有任何同步措施——这就是<strong>数据竞争</strong>，结果不可预测：丢更新、脏读、偶现崩溃。<strong>线程安全</strong>指：无论多少线程、什么时序访问，行为都正确。识别危险三角很简单：<strong>共享 + 可写 + 同时访问</strong>，三者齐备才有竞争（只读、不共享都安全）。</p>
+    <p>为什么重要？因为并发把「性能问题」升级成了「正确性问题」——不加锁的计数器少加、多线程写同一个字典直接 crash、测试环境跑不出来的线上偶现 bug，绝大多数根子都在数据竞争。关键认知：<code>count += 1</code> 是「<strong>读 → 改 → 写</strong>」三步复合操作，不是原子的，中间随时可能被别的线程插队。</p>
+    <p>怎么用：</p>
+    <ul>
+      <li>方案一：<strong>NSLock</strong> 保护临界区，<code>defer { lock.unlock() }</code> 保证任何路径都解锁。</li>
+      <li>方案二：<strong>串行队列隔离</strong>——把对共享数据的所有读写都收口到同一条串行队列。</li>
+      <li>方案三（进阶习惯）：优先用<strong>不可变数据 / 值类型 copy</strong> 消灭共享，或缩小锁粒度、缩短临界区。</li>
+    </ul>
+    <p>「丢失更新」到底怎么发生的？看第 3 节动画，两个工人抢一块黑板，一目了然。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：公用白板</strong><p>白板上写着 5，两个人同时看清数字、各自心算 +1 都得到 6，然后先后擦掉写上 6——两次 +1 只生效了一次。这就是「读 → 改 → 写」三步被打断造成的<strong>丢失更新</strong>。<em>类比不成立的地方</em>：如果两人只是「看」（只读），或各写各的白板（不共享数据），永远不会冲突——竞争三要素：共享、可写、同时。</p></div>
+    <div class="analogy-card"><strong>类比 2：卫生间门闩、取号机与限流闸机</strong><p>加锁 = 进门上闩，一次一人，出来才轮下一个（NSLock）；串行队列隔离 = 门口装一台取号机，想动白板必须取号排队，由队列一次叫一个人；信号量 = 限流闸机，控制最多几人同时进入。本质都是把「同时改」变成「依次改」。<em>类比不成立的地方</em>：同步手段都有代价——排队等待、忘记开闩（死锁/泄漏）、临界区太长人人慢，所以锁要尽量细、临界区要尽量短。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-thread-safety-stage">
+        <div class="p-thread-safety-topbar">
+          <span>模式：</span>
+          <button type="button" class="p-thread-safety-mode p-thread-safety-on" id="p-thread-safety-m-nolock">无锁</button>
+          <button type="button" class="p-thread-safety-mode" id="p-thread-safety-m-lock">NSLock 加锁</button>
+        </div>
+        <div class="p-thread-safety-action" id="p-thread-safety-action"></div>
+        <div class="p-thread-safety-board-area">
+          <div class="p-thread-safety-worker" id="p-thread-safety-wa">👷 工人A（线程A）<span class="p-thread-safety-note" id="p-thread-safety-notea">便签 —</span></div>
+          <div class="p-thread-safety-board">黑板 count<b id="p-thread-safety-board">0</b><span class="p-thread-safety-lost" id="p-thread-safety-lost">-1 丢失！</span></div>
+          <div class="p-thread-safety-worker" id="p-thread-safety-wb">👷 工人B（线程B）<span class="p-thread-safety-note" id="p-thread-safety-noteb">便签 —</span></div>
+        </div>
+        <div class="p-thread-safety-door" id="p-thread-safety-door">🔒 临界区大门（加锁模式）：<span class="p-thread-safety-key" id="p-thread-safety-key">🔑</span><span id="p-thread-safety-keyholder">钥匙在门上</span></div>
+        <div class="p-thread-safety-score">
+          <span class="p-thread-safety-exp">尝试 +1 次数（期望）<b id="p-thread-safety-exp">0</b></span>
+          <span class="p-thread-safety-act" id="p-thread-safety-actbox">实际生效次数 <b id="p-thread-safety-act">0</b></span>
+        </div>
+        <div class="p-thread-safety-cap" id="p-thread-safety-cap">先看「无锁」：两个工人同时读写 count，看 +1 怎么丢；再切「加锁」对比</div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-thread-safety-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-thread-safety-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：每个工人的便签就是线程里的临时值。无锁模式前两轮两人同时抄同一旧值，写回时丢一次 +1（红标闪烁），4 轮共尝试 8 次 +1 却只生效 6 次；加锁后拿钥匙才能进，8 次全部生效。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>// 方案 1：锁保护临界区（读→改→写三步不可被打断）
+class Counter {
+    private var count = 0
+    private let lock = NSLock()
+
+    func increment() {
+        lock.lock()                     // 拿不到锁就等，拿到才进
+        defer { lock.unlock() }         // defer 保证任何路径都会解锁
+        count += 1                      // 读 → 加 → 写
+    }
+    var value: Int {
+        lock.lock(); defer { lock.unlock() }
+        return count                    // 读也要锁，否则可能读到中间状态
+    }
+}
+// 方案 2：串行队列隔离 —— 所有读写都收口到同一条队列
+class SafeCounter {
+    private var count = 0
+    private let queue = DispatchQueue(label: "com.demo.counter") // 串行
+
+    func increment() {
+        queue.async { self.count += 1 } // 写：排队执行
+    }
+    func currentValue() -> Int {
+        queue.sync { count }            // 读：也排队，拿到的是确定值
+    }
+}
+// 验证：1000 个并发任务各加 1 次，结果必然是 1000
+let counter = Counter()
+DispatchQueue.concurrentPerform(iterations: 1000) { _ in
+    counter.increment()
+}
+print(counter.value)    // 1000；如果去掉锁，大概率小于 1000</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "count 初始为 0，两个线程同时（无任何同步）各执行一次 count += 1，最终 count 的值？",
+      "options": [
+        "一定是 2",
+        "一定是 1",
+        "可能是 1，也可能是 2",
+        "可能是 0"
+      ],
+      "answer": 2,
+      "explain": {
+        "0": "错。如果两个线程都在对方写回前读完旧值 0，就会各自算出 1 并先后写 1，丢一次更新。",
+        "1": "错。若两个线程刚好错开执行，第二次会读到 1 再加成 2，结果同样是可能出现的。",
+        "2": "对。+= 是读→改→写三步，被打断就丢更新得 1，没被打断就得 2；这正是数据竞争「结果不可预测」的含义。",
+        "3": "错。两次写操作最终都会发生，count 至少会被写到 1，不可能保持 0。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「OC 属性声明为 atomic 之后，多线程交替执行 count += 1 也能得到正确的总数」。",
+      "answer": false,
+      "explain": {
+        "true": "不对。atomic 只保证单次 getter/setter 本身原子，不保证复合操作。",
+        "false": "正确。count += 1 是「读→改→写」三步，中间随时可被插入，依然丢更新——atomic 把「单个读/写原子」偷换成了「一段操作原子」，后者必须靠锁、串行队列或队列收口。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "列举至少三种让共享可变状态线程安全的方案，并各说一个适用场景。",
+      "keywords": ["临界区", "串行队列隔离", "不可变/值类型", "锁粒度要小", "actor"],
+      "reference": "加锁（NSLock 等）适合临界区短、竞争频繁的场景；串行队列隔离适合把读写统一收口、需要天然有序访问的数据；改不可变（先算好再整体替换、用值类型 copy）适合读多写少；信号量适合限流类同步；（现代方案）actor 把隔离交给编译器。同时注意缩小锁粒度、缩短临界区。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="gcd-group-semaphore.html">DispatchGroup 与信号量</a><span class="rel-why">会同时开多个任务之后才会真正制造数据竞争，痛点才成立；信号量也是同步原语的入门。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="swift-concurrency.html">async/await 与 actor</a><span class="rel-why">数据竞争正是 actor 要根治的问题，理解了锁的繁琐才懂 actor 的价值。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l2-advanced/networking-json/api-client-design.html">网络层封装</a><span class="rel-why">网络层封装的缓存读写、回调派发必须线程安全，本页提供判断标准与手段。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">「一写多读必竞争；锁住临界区，或排队进出。」</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（数据竞争与锁的辨析区分度极高，且紧贴线上偶现 bug 与 crash 排查，是「会背」与「会写」的分水岭）</p>
+      <div class="followup"><strong>可能的追问：</strong>NSLock 和 NSRecursiveLock 的区别？</div>
+      <div class="followup"><strong>可能的追问：</strong>iOS 里还有哪些锁？OSSpinLock 为什么被弃用？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>NSLock 不可重入，同一线程重复 lock 会死锁；锁内再调加锁方法的递归场景要用 NSRecursiveLock。其他互斥手段：pthread_mutex、os_unfair_lock、信号量、串行队列；OSSpinLock 有优先级反转问题已不安全，被 os_unfair_lock 取代。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：丢失更新 vs 加锁保护（p_thread_safety_ 前缀） */
+(function () {
+  'use strict';
+  var p_ts_timer = null;
+  var p_ts_running = false;
+  var p_ts_paused = false;
+  var p_ts_idx = 0;
+  var p_ts_mode = 'nolock';
+  var p_ts_steps = [];
+  var p_ts_extra = [];
+  var p_ts_expNum = 0;
+  var p_ts_actNum = 0;
+  var $ = function (id) { return document.getElementById('p-thread-safety-' + id); };
+  var p_ts_playBtn = $('play');
+  var p_ts_resetBtn = $('reset');
+  var p_ts_cap = $('cap');
+  var p_ts_action = $('action');
+  var p_ts_board = $('board');
+  var p_ts_noteA = $('notea');
+  var p_ts_noteB = $('noteb');
+  var p_ts_wA = $('wa');
+  var p_ts_wB = $('wb');
+  var p_ts_lost = $('lost');
+  var p_ts_key = $('key');
+  var p_ts_keyHolder = $('keyholder');
+  var p_ts_exp = $('exp');
+  var p_ts_act = $('act');
+  var p_ts_actBox = $('actbox');
+  var p_ts_door = $('door');
+  var p_ts_defaultCap = '先看「无锁」：两个工人同时读写 count，看 +1 怎么丢；再切「加锁」对比';
+
+  function p_ts_capSet(t) { if (p_ts_cap) p_ts_cap.textContent = t; }
+  function p_ts_later(fn, ms) { p_ts_extra.push(setTimeout(fn, ms)); }
+
+  function p_ts_buildOps() {
+    var ops = [];
+    var locked = p_ts_mode === 'lock';
+    var board = 0;
+    function push(cap, extra) {
+      var o = { cap: cap };
+      if (extra) for (var k in extra) o[k] = extra[k];
+      ops.push(o);
+    }
+    for (var r = 1; r <= 4; r++) {
+      var overlap = !locked && r <= 2;
+      if (locked) push('第 ' + r + ' 轮：工人A 拿到钥匙，才能靠近黑板（同一时刻只允许一个线程进入临界区）', { key: 'A', hl: 'A' });
+      push('第 ' + r + ' 轮：工人A 抄下当前值 ' + board + ' 到便签（读）', { noteA: board, hl: 'A' });
+      if (overlap) push('工人B 同时也抄下 ' + board + '——两份一样的旧值！', { noteB: board, hl: 'B' });
+      if (locked) push('工人A 擦掉写上 ' + (board + 1) + '，然后还回钥匙（写完就走，临界区要短）', { board: board + 1, write: true, key: 'free' });
+      else push('工人A 擦掉写上 ' + (board + 1) + '（写）', { board: board + 1, write: true });
+      board += 1;
+      if (overlap) {
+        push('工人B 擦掉写上 ' + board + '（它心算的还是旧值 +1）——B 的 +1 丢了！（丢失更新）', { board: board, write: true, lost: true });
+      } else {
+        if (locked) push('工人B 拿到钥匙', { key: 'B', hl: 'B' });
+        push('工人B 抄下 ' + board + ' 到便签，擦掉写上 ' + (board + 1), { noteB: board, board: board + 1, write: true, hl: 'B' });
+        board += 1;
+        if (locked) push('工人B 还回钥匙', { key: 'free' });
+      }
+    }
+    push(locked
+      ? '4 轮结束：尝试 8 次 +1，实际生效 8 次，全绿 ✓——把「同时改」变成「依次改」就正确了'
+      : '4 轮结束：尝试 8 次 +1，实际只生效 6 次——这就是数据竞争：结果不可预测', { final: true });
+    return ops;
+  }
+
+  function p_ts_applyOp(o) {
+    p_ts_capSet(o.cap);
+    p_ts_action.textContent = o.cap;
+    if (o.noteA != null) p_ts_noteA.textContent = '便签 ' + o.noteA;
+    if (o.noteB != null) p_ts_noteB.textContent = '便签 ' + o.noteB;
+    if (o.board != null) p_ts_board.textContent = o.board;
+    if (o.lost) {
+      p_ts_lost.classList.add('p-thread-safety-show');
+      p_ts_later(function () { p_ts_lost.classList.remove('p-thread-safety-show'); }, 1100);
+    }
+    if (o.key) {
+      p_ts_key.classList.remove('p-thread-safety-keya', 'p-thread-safety-keyb');
+      if (o.key === 'A') { p_ts_key.classList.add('p-thread-safety-keya'); p_ts_keyHolder.textContent = '🔑 工人A 持有'; }
+      else if (o.key === 'B') { p_ts_key.classList.add('p-thread-safety-keyb'); p_ts_keyHolder.textContent = '🔑 工人B 持有'; }
+      else p_ts_keyHolder.textContent = '钥匙在门上';
+    }
+    if (o.write) {
+      p_ts_expNum += 1;
+      if (!o.lost) p_ts_actNum += 1;
+      p_ts_exp.textContent = p_ts_expNum;
+      p_ts_act.textContent = p_ts_actNum;
+    }
+    if (o.final) p_ts_actBox.classList.toggle('p-thread-safety-good', p_ts_actNum === p_ts_expNum);
+    p_ts_wA.classList.toggle('p-thread-safety-active', o.hl === 'A');
+    p_ts_wB.classList.toggle('p-thread-safety-active', o.hl === 'B');
+  }
+
+  function p_ts_schedule(i) {
+    if (i >= p_ts_steps.length) {
+      p_ts_running = false;
+      p_ts_paused = false;
+      if (p_ts_playBtn) p_ts_playBtn.textContent = '▶ 再来一遍';
+      return;
+    }
+    p_ts_idx = i;
+    p_ts_timer = setTimeout(function () {
+      if (!p_ts_running) return;
+      p_ts_applyOp(p_ts_steps[i]);
+      p_ts_schedule(i + 1);
+    }, 1000);
+  }
+
+  function p_ts_clearVisual() {
+    p_ts_board.textContent = '0';
+    p_ts_noteA.textContent = '便签 —';
+    p_ts_noteB.textContent = '便签 —';
+    p_ts_wA.classList.remove('p-thread-safety-active');
+    p_ts_wB.classList.remove('p-thread-safety-active');
+    p_ts_lost.classList.remove('p-thread-safety-show');
+    p_ts_key.classList.remove('p-thread-safety-keya', 'p-thread-safety-keyb');
+    p_ts_keyHolder.textContent = '钥匙在门上';
+    p_ts_action.textContent = '';
+    p_ts_expNum = 0;
+    p_ts_actNum = 0;
+    p_ts_exp.textContent = '0';
+    p_ts_act.textContent = '0';
+    p_ts_actBox.classList.remove('p-thread-safety-good');
+  }
+
+  function p_ts_applyMode() {
+    $('m-nolock').classList.toggle('p-thread-safety-on', p_ts_mode === 'nolock');
+    $('m-lock').classList.toggle('p-thread-safety-on', p_ts_mode === 'lock');
+    p_ts_door.classList.toggle('p-thread-safety-hide', p_ts_mode === 'nolock');
+  }
+
+  function p_ts_reset() {
+    if (p_ts_timer) clearTimeout(p_ts_timer);
+    p_ts_timer = null;
+    p_ts_extra.forEach(clearTimeout);
+    p_ts_extra = [];
+    p_ts_running = false;
+    p_ts_paused = false;
+    p_ts_idx = 0;
+    p_ts_clearVisual();
+    p_ts_applyMode();
+    p_ts_capSet(p_ts_defaultCap);
+    if (p_ts_playBtn) p_ts_playBtn.textContent = '▶ 播放';
+  }
+
+  if (p_ts_playBtn) {
+    p_ts_playBtn.addEventListener('click', function () {
+      if (p_ts_running) {
+        if (p_ts_timer) clearTimeout(p_ts_timer);
+        p_ts_timer = null;
+        p_ts_paused = true;
+        p_ts_running = false;
+        p_ts_playBtn.textContent = '▶ 继续';
+        return;
+      }
+      if (!p_ts_paused) {
+        p_ts_clearVisual();
+        p_ts_steps = p_ts_buildOps();
+        p_ts_idx = 0;
+      }
+      p_ts_paused = false;
+      p_ts_running = true;
+      p_ts_playBtn.textContent = '⏸ 暂停';
+      p_ts_schedule(p_ts_idx);
+    });
+  }
+  if (p_ts_resetBtn) p_ts_resetBtn.addEventListener('click', p_ts_reset);
+  if ($('m-nolock')) $('m-nolock').addEventListener('click', function () { p_ts_mode = 'nolock'; p_ts_reset(); });
+  if ($('m-lock')) $('m-lock').addEventListener('click', function () { p_ts_mode = 'lock'; p_ts_reset(); });
+  p_ts_applyMode();
+})();
+</script>
+</body>
+</html>

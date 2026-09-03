@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Core Data 初识 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：slug 为 coredata-intro，类名前缀 p-coredata-intro- */
+.p-coredata-intro-scene { border: 1px solid #dbe4f0; border-radius: 12px; background: #f8fbff; padding: 10px; }
+.p-coredata-intro-caption { text-align: center; font-weight: 700; color: #0a84ff; min-height: 22px; font-size: 13.5px; }
+.p-coredata-intro-task { width: fit-content; margin: 0 auto 6px; font-size: 12.5px; font-weight: 800; color: #7c2d12; background: #ffedd5; border: 1.5px solid #fdba74; border-radius: 999px; padding: 4px 14px; opacity: 0; transform: translateY(-6px); transition: all .5s; }
+.p-coredata-intro-task.p-coredata-intro-show { opacity: 1; transform: none; }
+.p-coredata-intro-world { position: relative; height: 300px; margin-top: 4px; }
+.p-coredata-intro-panel { position: absolute; top: 0; height: 100%; border: 2px solid #e2e8f0; border-radius: 12px; background: #fff; box-sizing: border-box; padding: 6px 8px; }
+.p-coredata-intro-left { left: 0; width: 47%; }
+.p-coredata-intro-right { left: 53%; width: 47%; }
+.p-coredata-intro-paneltag { display: block; font-size: 12px; font-weight: 800; color: #334155; border-bottom: 1.5px dashed #e2e8f0; padding-bottom: 4px; margin-bottom: 4px; }
+.p-coredata-intro-count { position: absolute; left: 8%; top: 14%; font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 11px; font-weight: 800; color: #b91c1c; }
+.p-coredata-intro-luggage { position: absolute; left: 6%; top: 34%; font-size: 30px; transition: transform .8s ease; }
+.p-coredata-intro-luggage.p-coredata-intro-dump { transform: rotate(-70deg) translateY(6px); }
+.p-coredata-intro-person { position: absolute; left: 30%; top: 38%; font-size: 26px; }
+.p-coredata-intro-person.p-coredata-intro-busy { animation: p-coredata-intro-flip .5s ease infinite; }
+@keyframes p-coredata-intro-flip { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-12deg); } }
+.p-coredata-intro-dot { position: absolute; width: 12px; height: 9px; background: #cbd5e1; border-radius: 3px; opacity: 0; transition: opacity .4s; }
+.p-coredata-intro-dot.p-coredata-intro-show { opacity: 1; }
+.p-coredata-intro-timerwrap { position: absolute; left: 6%; right: 6%; bottom: 8%; height: 12px; background: #f1f5f9; border-radius: 999px; overflow: hidden; }
+.p-coredata-intro-timerbar { height: 100%; width: 0; border-radius: 999px; transition: width 2.6s ease; }
+.p-coredata-intro-timerleft { background: #ef4444; }
+.p-coredata-intro-timerright { background: #22c55e; transition: width .9s ease; }
+.p-coredata-intro-timername { position: absolute; left: 6%; bottom: 24%; font-size: 9.5px; color: #64748b; }
+.p-coredata-intro-stack { position: absolute; left: 6%; top: 12%; font-size: 11px; font-weight: 800; color: #1d4ed8; background: #eff6ff; border-radius: 8px; padding: 4px 8px; }
+.p-coredata-intro-desk { position: absolute; left: 6%; top: 40%; font-size: 11px; font-weight: 800; color: #7c3aed; background: #faf5ff; border-radius: 8px; padding: 4px 8px; }
+.p-coredata-intro-slip { position: absolute; z-index: 6; left: 6%; top: 62%; font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 10.5px; font-weight: 700; color: #92400e; background: #fffbeb; border: 1.5px solid #fbbf24; border-radius: 8px; padding: 4px 8px; opacity: 0; transition: left 1s ease, top 1s ease, opacity .5s; white-space: nowrap; }
+.p-coredata-intro-librarian { position: absolute; right: 10%; top: 40%; font-size: 24px; transition: left 1.2s ease, right 1.2s ease; }
+.p-coredata-intro-sqlite { position: absolute; left: 6%; bottom: 24%; font-size: 11px; font-weight: 800; color: #334155; background: #f1f5f9; border-radius: 8px; padding: 4px 8px; }
+.p-coredata-intro-result { position: absolute; z-index: 5; left: 58%; font-size: 10.5px; font-weight: 800; color: #15803d; background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 8px; padding: 3px 7px; opacity: 0; transform: translateY(8px); transition: all .5s; white-space: nowrap; }
+.p-coredata-intro-result.p-coredata-intro-show { opacity: 1; transform: none; }
+.p-coredata-intro-result.p-coredata-intro-editing { border-color: #f59e0b; background: #fffbeb; color: #b45309; }
+.p-coredata-intro-stamp { position: absolute; z-index: 7; left: 30%; top: 52%; font-size: 11px; font-weight: 800; color: #16a34a; border: 2px solid #16a34a; border-radius: 999px; padding: 2px 10px; transform: rotate(-10deg) scale(.6); opacity: 0; transition: all .4s; }
+.p-coredata-intro-stamp.p-coredata-intro-show { opacity: 1; transform: rotate(-10deg) scale(1); }
+.p-coredata-intro-fixed { margin-top: 8px; font-size: 12px; color: #b45309; font-weight: 700; text-align: center; }
+.p-coredata-intro-modes { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+.p-coredata-intro-modebtn { border: 1.5px solid #cbd5e1; background: #fff; color: #64748b; border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+</style>
+</head>
+<body data-layer="l2" data-module="persistence" data-point="coredata-intro">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L2 进阶 · 数据持久化</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>Core Data 初识</h1>
+    <div class="tag-row">
+      <span class="tag tag-adv">进阶</span>
+    </div>
+    <p class="kp-meta">数据持久化 · 预计 25 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>Core Data 是苹果官方的<strong>对象持久化框架</strong>：你只需描述「有哪些实体、各有什么属性」，它负责把这些对象存进底层的 SQLite 数据库文件，并支持按条件查询、按条修改。</p>
+    <p>为什么需要它？数据量一大，「整读整写的 JSON 文件」就吃力了：改一条要全量重写，找几条要全量扫描。数据库解决的是<strong>「按需取、按条改、按条件查」</strong>——这正是上一节「翻箱找人」痛点的解药。</p>
+    <p>怎么用？先记通行概念流程（细节进阶再深入）：</p>
+    <ol>
+      <li>在 Xcode 的数据模型文件里定义实体（Entity）和属性，例如 Note 实体带 title、createdAt；</li>
+      <li>App 启动时创建 <code>NSPersistentContainer</code> 并加载存储——它是 Core Data 栈的「总入口」，内部自动帮你组好整套组件（包括底层 SQLite 文件）；</li>
+      <li>从容器拿到 <code>viewContext</code>（可以理解为「工作草稿本」），日常的增删改查都在它上面进行；</li>
+      <li>查询用 <code>NSFetchRequest</code> 描述「要什么」（哪个实体、过滤条件、排序），由框架去取，而不是自己遍历文件；</li>
+      <li>改动之后调用 <code>context.save()</code> 才真正落盘；不 save 就只是草稿。</li>
+    </ol>
+    <p>第 3 节动画做分屏对比：左边行李箱整箱倒出翻 100 张卡，右边图书馆按借书单直接取 3 本——看完你就知道「什么时候该升级到数据库」。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：从行李箱到图书馆</strong><p>行李箱（JSON 文件）整进整出；图书馆按编号上架、有索引，管理员按你的借书单（fetch request）直接取书 → 想要哪几本拿哪几本，不用搬走整个书架。→ 类比不成立的地方：分类法（数据模型）仍要你自己设计，图书馆不代劳——实体和属性得在数据模型文件里亲自定义。</p></div>
+    <div class="analogy-card"><strong>类比 2：NSPersistentContainer = 图书馆整栋建筑加管理团队</strong><p>对外只给你一个前台，内部怎么排书架、怎么供电供暖你不用管 → 用它提供的通行接口即可，不必拆开内部。→ 类比不成立的地方：建筑不会变，但容器加载存储可能失败（磁盘满、模型不兼容），启动时要认真处理加载错误。</p></div>
+    <div class="analogy-card"><strong>类比 3：NSManagedObjectContext = 借阅台的草稿</strong><p>借出的书可以先在借阅台上涂改，盖章（save）后才正式登记入库 → 不盖章的修改都不算数。→ 类比不成立的地方：草稿只存在于内存里，App 一退出没盖章的改动就全丢了，比现实草稿更「易逝」。</p></div>
+    <div class="analogy-card"><strong>类比 4：底层 SQLite = 地下书库</strong><p>真正存放数据的地方，你一般不直接碰它。→ 类比不成立的地方：Core Data 不是「数据库」本身——它是对象图管理与持久化框架，SQLite 只是它默认的底层存储之一。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-coredata-intro-stage">
+        <div class="p-coredata-intro-scene">
+          <div class="p-coredata-intro-caption" id="p-coredata-intro-caption">点击「▶ 播放」看分屏对决，或用下方分镜按钮逐步演示</div>
+          <div class="p-coredata-intro-task" id="p-coredata-intro-task">📋 任务：找出 score &gt; 90 的 3 条记录</div>
+          <div class="p-coredata-intro-world">
+            <div class="p-coredata-intro-panel p-coredata-intro-left">
+              <span class="p-coredata-intro-paneltag">📦 文件方式（整箱倒出）</span>
+              <span class="p-coredata-intro-count" id="p-coredata-intro-count">已翻看 0 / 100</span>
+              <div class="p-coredata-intro-luggage" id="p-coredata-intro-luggage">🧳</div>
+              <div class="p-coredata-intro-person p-coredata-intro-busy" id="p-coredata-intro-person" style="opacity:0;">🧑</div>
+              <div class="p-coredata-intro-dot" id="p-coredata-intro-dot1" style="left:26%; top:32%;"></div>
+              <div class="p-coredata-intro-dot" id="p-coredata-intro-dot2" style="left:44%; top:38%;"></div>
+              <div class="p-coredata-intro-dot" id="p-coredata-intro-dot3" style="left:62%; top:30%;"></div>
+              <div class="p-coredata-intro-dot" id="p-coredata-intro-dot4" style="left:36%; top:52%;"></div>
+              <div class="p-coredata-intro-dot" id="p-coredata-intro-dot5" style="left:56%; top:50%;"></div>
+              <div class="p-coredata-intro-dot" id="p-coredata-intro-dot6" style="left:70%; top:46%;"></div>
+              <div class="p-coredata-intro-dot" id="p-coredata-intro-dot7" style="left:44%; top:62%;"></div>
+              <div class="p-coredata-intro-dot" id="p-coredata-intro-dot8" style="left:64%; top:60%;"></div>
+              <span class="p-coredata-intro-timername">耗时</span>
+              <div class="p-coredata-intro-timerwrap"><div class="p-coredata-intro-timerbar p-coredata-intro-timerleft" id="p-coredata-intro-timerleft"></div></div>
+            </div>
+            <div class="p-coredata-intro-panel p-coredata-intro-right">
+              <span class="p-coredata-intro-paneltag">🏛 数据库方式（按单取书）</span>
+              <span class="p-coredata-intro-stack">🏛 NSPersistentContainer（总入口）</span>
+              <span class="p-coredata-intro-desk">🛎 viewContext（草稿本）</span>
+              <div class="p-coredata-intro-slip" id="p-coredata-intro-slip">📝 FetchRequest: score &gt; 90</div>
+              <div class="p-coredata-intro-librarian" id="p-coredata-intro-librarian">🧑‍💼</div>
+              <span class="p-coredata-intro-sqlite">🗄 地下书库（底层默认 SQLite）</span>
+              <div class="p-coredata-intro-result" id="p-coredata-intro-res1" style="top:28%;">score 95 ✓</div>
+              <div class="p-coredata-intro-result" id="p-coredata-intro-res2" style="top:44%;">score 92 ✓</div>
+              <div class="p-coredata-intro-result" id="p-coredata-intro-res3" style="top:60%;">score 91 ✓</div>
+              <div class="p-coredata-intro-stamp" id="p-coredata-intro-stamp">save 已盖章</div>
+              <span class="p-coredata-intro-timername">耗时</span>
+              <div class="p-coredata-intro-timerwrap"><div class="p-coredata-intro-timerbar p-coredata-intro-timerright" id="p-coredata-intro-timerright"></div></div>
+            </div>
+          </div>
+          <div class="p-coredata-intro-fixed">固定标语：文件 = 整读整写；数据库 = 按需查询、按条修改；Context = 草稿本，save 才落盘</div>
+          <div class="p-coredata-intro-modes">
+            <button type="button" class="p-coredata-intro-modebtn" id="p-coredata-intro-scene-file">1️⃣ 文件方式</button>
+            <button type="button" class="p-coredata-intro-modebtn" id="p-coredata-intro-scene-db">2️⃣ 数据库方式</button>
+            <button type="button" class="p-coredata-intro-modebtn" id="p-coredata-intro-scene-save">3️⃣ 修改一条并保存</button>
+          </div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-coredata-intro-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-coredata-intro-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：任务单要求「找出 score &gt; 90 的 3 条」；左侧文件方式整箱倒出、逐张翻 100 条、耗时条拉满；右侧把借书单递给管理员、只取回 3 条、耗时条很短；最后演示在草稿本上改一条、盖 save 章才落盘。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>import CoreData
+
+// 1. 启动时创建容器：Core Data 栈的总入口
+// （内部会自动组装模型、协调器与底层 SQLite 存储文件）
+let container = NSPersistentContainer(name: "NotesApp")
+container.loadPersistentStores { _, error in
+    if let error = error { print("存储加载失败: \(error)") }
+}
+
+// 2. 拿到 context：日常增删改查都在这个「草稿本」上进行
+let context = container.viewContext
+
+// 3. 新增：创建对象，交给 context 管理（Note 由数据模型自动生成）
+let note = Note(context: context)
+note.title = "背单词"
+note.createdAt = Date()
+
+// 4. 查询：描述「要什么」，而不是把文件整个读出来
+let request = Note.fetchRequest()
+request.predicate = NSPredicate(format: "title CONTAINS %@", "单词")
+request.sortDescriptors = [NSSortDescriptor(key: "createdAt", ascending: false)]
+
+// 5. 落盘：只有 save 了，改动才真正写进数据库
+if context.hasChanges { try? context.save() }</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "Core Data 栈中，日常增删改查主要打交道的是哪个对象？",
+      "options": ["NSPersistentStore", "NSManagedObjectContext", "NSManagedObjectModel", "NSURLSession"],
+      "answer": 1,
+      "explain": {
+        "0": "错。NSPersistentStore 是底层存储（如 SQLite 文件）的抽象，日常开发一般不直接操作它。",
+        "1": "对。对象的创建、修改、查询都在 context 这个「草稿本」上进行，save 后才落盘。",
+        "2": "错。NSManagedObjectModel 是数据结构的描述（有哪些实体和属性），不是干活的工作台。",
+        "3": "错。NSURLSession 是发网络请求用的对象，与 Core Data 栈无关。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「在 viewContext 上创建并修改了对象，即使不调用 save，数据也已经写进数据库了。」",
+      "answer": false,
+      "explain": {
+        "true": "选「正确」不对：改动只停留在 context 这个「草稿本」里，必须调用 save() 才会提交到底层存储。",
+        "false": "正确。不 save 就只是草稿，退出后改动就丢了。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "从「JSON 文件存储」升级到「Core Data」的判断标准是什么？",
+      "keywords": ["数据量", "条件查询", "增量修改", "关系", "文件"],
+      "reference": "主要看三点：数据量是否大到整读整写代价过高；是否需要按条件查询、排序和只改某一条；数据之间是否有多对一、多对多等关系。满足其一就该考虑数据库；如果只是少量数据的整存整取，JSON 文件反而更简单。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l2-advanced/persistence/file-archive.html">文件读写与归档</a><span class="rel-why">先亲手体会「整箱倒出」的局限，才明白数据库到底在解决什么问题。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">容器当门面，草稿台上改，盖章才入库。</p>
+      <p style="margin-top:10px; font-size:14px; color:#475569;">配套记忆卡：升级判断 = 数据量大 / 要条件查询 / 有数据关系；NSPersistentContainer 是总入口，viewContext 上干活。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（初阶面试常只问「什么时候需要 Core Data」，深挖 API 细节属于更高级别）</p>
+      <div class="followup"><strong>可能的追问：</strong>Core Data 就是数据库吗？</div>
+      <div class="followup"><strong>可能的追问：</strong>不调用 context.save() 会怎样？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>不是——Core Data 是对象图管理与持久化框架，底层默认用 SQLite 存储，但两者不是一回事。不调用 save：改动只在内存草稿中，不会落盘，退出后丢失。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：函数与变量名加 p_coredata_intro_ 前缀（slug: coredata-intro）。
+   无 console 报错；重置恢复初始状态；重放前清理旧定时器（含计数器 interval）。 */
+(function () {
+  'use strict';
+  var p_coredata_intro_timers = [];
+  var p_coredata_intro_counter = null;
+
+  function p_coredata_intro_get(id) { return document.getElementById(id); }
+  function p_coredata_intro_clear() {
+    for (var i = 0; i < p_coredata_intro_timers.length; i++) clearTimeout(p_coredata_intro_timers[i]);
+    p_coredata_intro_timers = [];
+    if (p_coredata_intro_counter !== null) {
+      clearInterval(p_coredata_intro_counter);
+      p_coredata_intro_counter = null;
+    }
+  }
+  function p_coredata_intro_later(fn, d) { p_coredata_intro_timers.push(setTimeout(fn, d)); }
+  function p_coredata_intro_caption(t) { p_coredata_intro_get('p-coredata-intro-caption').textContent = t; }
+
+  function p_coredata_intro_silentReset() {
+    p_coredata_intro_clear();
+    p_coredata_intro_get('p-coredata-intro-task').classList.remove('p-coredata-intro-show');
+    p_coredata_intro_get('p-coredata-intro-count').textContent = '已翻看 0 / 100';
+    p_coredata_intro_get('p-coredata-intro-luggage').classList.remove('p-coredata-intro-dump');
+    var person = p_coredata_intro_get('p-coredata-intro-person');
+    person.style.opacity = '0';
+    person.classList.remove('p-coredata-intro-busy');
+    for (var i = 1; i <= 8; i++) {
+      p_coredata_intro_get('p-coredata-intro-dot' + i).classList.remove('p-coredata-intro-show');
+    }
+    p_coredata_intro_get('p-coredata-intro-timerleft').style.width = '0';
+    var slip = p_coredata_intro_get('p-coredata-intro-slip');
+    slip.style.transition = 'none';
+    slip.style.left = '6%';
+    slip.style.top = '62%';
+    slip.style.opacity = '0';
+    void slip.offsetWidth;
+    slip.style.transition = '';
+    var librarian = p_coredata_intro_get('p-coredata-intro-librarian');
+    librarian.style.right = '10%';
+    librarian.style.left = 'auto';
+    for (var j = 1; j <= 3; j++) {
+      var res = p_coredata_intro_get('p-coredata-intro-res' + j);
+      res.classList.remove('p-coredata-intro-show', 'p-coredata-intro-editing');
+      res.style.transition = 'none';
+      res.style.transform = '';
+      res.style.opacity = '';
+      void res.offsetWidth;
+      res.style.transition = '';
+    }
+    p_coredata_intro_get('p-coredata-intro-stamp').classList.remove('p-coredata-intro-show');
+    p_coredata_intro_get('p-coredata-intro-timerright').style.width = '0';
+  }
+
+  /* 分镜 1：文件方式 */
+  function p_coredata_intro_fxFile() {
+    p_coredata_intro_get('p-coredata-intro-task').classList.add('p-coredata-intro-show');
+    p_coredata_intro_caption('任务下达：找出 score > 90 的 3 条记录');
+    p_coredata_intro_later(function () {
+      p_coredata_intro_get('p-coredata-intro-luggage').classList.add('p-coredata-intro-dump');
+      var person = p_coredata_intro_get('p-coredata-intro-person');
+      person.style.opacity = '1';
+      person.classList.add('p-coredata-intro-busy');
+      for (var i = 1; i <= 8; i++) {
+        p_coredata_intro_get('p-coredata-intro-dot' + i).classList.add('p-coredata-intro-show');
+      }
+      p_coredata_intro_get('p-coredata-intro-timerleft').style.width = '92%';
+      p_coredata_intro_caption('文件方式：整箱倒出，100 张卡片散落一地，逐张翻看…');
+    }, 600);
+    p_coredata_intro_later(function () {
+      var n = 0;
+      p_coredata_intro_counter = setInterval(function () {
+        n += 4;
+        if (n >= 100) {
+          n = 100;
+          clearInterval(p_coredata_intro_counter);
+          p_coredata_intro_counter = null;
+        }
+        p_coredata_intro_get('p-coredata-intro-count').textContent = '已翻看 ' + n + ' / 100';
+      }, 60);
+      p_coredata_intro_caption('没有查询能力，只能全量扫描——代价随数据量线性增长');
+    }, 900);
+  }
+
+  /* 分镜 2：数据库方式 */
+  function p_coredata_intro_fxDb() {
+    p_coredata_intro_get('p-coredata-intro-task').classList.add('p-coredata-intro-show');
+    p_coredata_intro_caption('同样任务，换图书馆方式');
+    p_coredata_intro_later(function () {
+      var slip = p_coredata_intro_get('p-coredata-intro-slip');
+      slip.style.opacity = '1';
+      slip.style.left = '26%';
+      slip.style.top = '48%';
+      p_coredata_intro_caption('把借书单（FetchRequest: score > 90）递到前台 viewContext');
+    }, 500);
+    p_coredata_intro_later(function () {
+      var librarian = p_coredata_intro_get('p-coredata-intro-librarian');
+      librarian.style.right = '40%';
+      p_coredata_intro_caption('管理员下到地下书库（SQLite），按索引取书，不搬书架');
+    }, 1700);
+    p_coredata_intro_later(function () {
+      for (var j = 1; j <= 3; j++) {
+        p_coredata_intro_get('p-coredata-intro-res' + j).classList.add('p-coredata-intro-show');
+      }
+      p_coredata_intro_get('p-coredata-intro-timerright').style.width = '16%';
+      p_coredata_intro_caption('只取回 3 条符合条件的记录，耗时条很短——按需取、按条件查');
+    }, 3000);
+  }
+
+  /* 分镜 3：修改一条并保存 */
+  function p_coredata_intro_fxSave() {
+    p_coredata_intro_caption('在草稿本上改一条：score 95 的记录改个标题');
+    p_coredata_intro_later(function () {
+      p_coredata_intro_get('p-coredata-intro-res1').classList.add('p-coredata-intro-editing');
+      p_coredata_intro_caption('改动先落在 viewContext 草稿本上——还没入库');
+    }, 600);
+    p_coredata_intro_later(function () {
+      p_coredata_intro_get('p-coredata-intro-stamp').classList.add('p-coredata-intro-show');
+      p_coredata_intro_caption('调用 save()：盖上「已入库」的章');
+    }, 1800);
+    p_coredata_intro_later(function () {
+      var el = p_coredata_intro_get('p-coredata-intro-res1');
+      el.classList.remove('p-coredata-intro-editing');
+      el.style.transform = 'translate(30px, 46px)';
+      el.style.opacity = '0.35';
+      p_coredata_intro_caption('记录写回地下书库对应书架；不 save 的改动退出即丢');
+    }, 3000);
+  }
+
+  function p_coredata_intro_play() {
+    p_coredata_intro_silentReset();
+    p_coredata_intro_fxFile();
+    p_coredata_intro_later(p_coredata_intro_fxDb, 6800);
+    p_coredata_intro_later(p_coredata_intro_fxSave, 12600);
+  }
+  function p_coredata_intro_reset() {
+    p_coredata_intro_silentReset();
+    p_coredata_intro_caption('点击「▶ 播放」看分屏对决，或用下方分镜按钮逐步演示');
+  }
+  p_coredata_intro_get('p-coredata-intro-play').addEventListener('click', p_coredata_intro_play);
+  p_coredata_intro_get('p-coredata-intro-reset').addEventListener('click', p_coredata_intro_reset);
+  p_coredata_intro_get('p-coredata-intro-scene-file').addEventListener('click', function () {
+    p_coredata_intro_silentReset();
+    p_coredata_intro_fxFile();
+  });
+  p_coredata_intro_get('p-coredata-intro-scene-db').addEventListener('click', function () {
+    p_coredata_intro_silentReset();
+    p_coredata_intro_fxDb();
+  });
+  p_coredata_intro_get('p-coredata-intro-scene-save').addEventListener('click', function () {
+    p_coredata_intro_silentReset();
+    p_coredata_intro_fxDb();
+    p_coredata_intro_later(function () { p_coredata_intro_fxSave(); }, 4400);
+  });
+  p_coredata_intro_reset();
+})();
+</script>
+</body>
+</html>

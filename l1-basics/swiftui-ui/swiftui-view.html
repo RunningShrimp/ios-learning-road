@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第一个 SwiftUI 页面 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-swiftui-view- */
+.p-swiftui-view-wrap { display: flex; gap: 16px; width: 100%; justify-content: center; position: relative; flex-wrap: wrap; }
+.p-swiftui-view-panel { flex: 1; min-width: 210px; max-width: 300px; text-align: center; }
+.p-swiftui-view-title { font-weight: 700; font-size: 14px; }
+.p-swiftui-view-caption { font-size: 12px; color: #64748b; margin-bottom: 8px; }
+.p-swiftui-view-cards { min-height: 96px; }
+.p-swiftui-view-card {
+  font-size: 11.5px; font-family: "SF Mono", Menlo, Consolas, monospace; text-align: left;
+  border: 1px solid #e5e9f0; border-radius: 8px; background: #f8fafc; color: #475569;
+  padding: 4px 8px; margin: 0 auto 6px; max-width: 240px; opacity: .35; transition: all .4s ease;
+}
+.p-swiftui-view-card.on { opacity: 1; background: #e3f0ff; border-color: #bcd8fb; color: #1f2937; }
+.p-swiftui-view-phone {
+  width: 156px; height: 150px; margin: 10px auto 0; border: 2px solid #cbd5e1; border-radius: 16px;
+  background: #fff; padding: 12px 8px; text-align: left;
+}
+.p-swiftui-view-ctl { font-size: 12px; background: #f1f5f9; border-radius: 6px; padding: 4px 7px; margin-bottom: 6px; opacity: 0; }
+.p-swiftui-view-ctl.pop.on { animation: p-swiftui-view-pop .5s ease forwards; }
+.p-swiftui-view-ctl.fade.on { animation: p-swiftui-view-fadein .8s ease forwards; }
+@keyframes p-swiftui-view-pop {
+  0% { opacity: 0; transform: translate(8px, -5px) scale(.85); }
+  45% { opacity: 1; transform: translate(-3px, 2px) scale(1.06); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes p-swiftui-view-fadein { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.p-swiftui-view-phone.flash { animation: p-swiftui-view-flash .9s ease; }
+@keyframes p-swiftui-view-flash { 0%, 100% { box-shadow: none; } 35% { box-shadow: 0 0 0 5px rgba(10,132,255,.4); } }
+.p-swiftui-view-stamp {
+  position: absolute; left: 50%; top: 42%; z-index: 6; pointer-events: none;
+  transform: translate(-50%, -50%) rotate(-8deg) scale(3); opacity: 0;
+  border: 3px solid #dc2626; color: #dc2626; background: rgba(255,255,255,.88);
+  font-weight: 800; font-size: 20px; padding: 6px 16px; border-radius: 12px;
+  transition: all .35s cubic-bezier(.2, 1.6, .4, 1);
+}
+.p-swiftui-view-stamp.on { opacity: 1; transform: translate(-50%, -50%) rotate(-8deg) scale(1); }
+.p-swiftui-view-bubble {
+  position: absolute; left: 50%; bottom: 4px; z-index: 6; pointer-events: none; white-space: nowrap;
+  transform: translateX(-50%) translateY(22px); opacity: 0; transition: all .45s ease;
+  background: #fff7ed; border: 1px solid #fdba74; color: #9a3412; border-radius: 999px;
+  padding: 6px 16px; font-size: 13px; font-weight: 600;
+}
+.p-swiftui-view-bubble.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+.p-swiftui-view-stage.vp-code .p-swiftui-view-phone { visibility: hidden; }
+.p-swiftui-view-stage.vp-screen .p-swiftui-view-cards { visibility: hidden; }
+</style>
+</head>
+<body data-layer="l1" data-module="swiftui-ui" data-point="swiftui-view">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L1 入门 · SwiftUI 基础 UI</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>第一个 SwiftUI 页面</h1>
+    <div class="tag-row">
+      <span class="tag tag-adv">进阶</span>
+    </div>
+    <p class="kp-meta">SwiftUI 基础 UI · 预计 15 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>先说结论：<strong>在 SwiftUI 里，一个页面就是一个遵守 View 协议的结构体</strong>。它只需要提供一个叫 <code>body</code> 的计算属性，返回「这个页面长什么样」的描述，系统拿到描述后自动帮你画到屏幕上。你不用管怎么画，只管把「效果图」写清楚。三个新词先对齐：</p>
+    <ul>
+      <li><strong>View 协议</strong>：Apple 定好的一张「页面资格证」，上面写着「想当页面，必须提供 body」；</li>
+      <li><strong>body</strong>：页面长相的唯一出口，类型写 <code>some View</code>，意思是「返回某种界面描述」；</li>
+      <li><strong>修饰符</strong>：长成 <code>.font()</code> <code>.padding()</code> 这样的小尾巴，负责给界面加外观、加间距。</li>
+    </ul>
+    <p>为什么要换这种思路？以前用 UIKit 写界面是<strong>命令式</strong>——你要一格一格创建控件、手动设位置、亲自调 addSubview，像自己搬砖砌墙。SwiftUI 是<strong>声明式</strong>——你只描述「这里一张图、下面一行字」，像给装修师傅看效果图，怎么画出来交给系统。思维一换，代码量骤减，还天然不容易出「忘了刷新」这类错。</p>
+    <p>怎么用？记住五步：</p>
+    <ol>
+      <li>定义一个 struct，声明遵守 View 协议；</li>
+      <li>实现 <code>var body: some View</code>，花括号里写 UI 描述——这是页面长相的<strong>唯一来源</strong>；</li>
+      <li>组合积木：Text、Image 等自带控件是小 View，嵌套起来就是大 View，「View 里还能放 View」是贯穿 SwiftUI 的核心；</li>
+      <li>用修饰符（modifier）给积木加属性：<code>.font()</code>、<code>.padding()</code> 等写成链式小括号调用，谁被修饰就写在谁后面；</li>
+      <li>在 <code>@main</code> 的 App 入口把这个页面挂进 WindowGroup，运行就能看到。</li>
+    </ol>
+    <p>body 里写的是什么？是「界面的描述」，不是「界面的零件」。系统会把你的描述变成真正的控件画上去。常用的自带小积木有这些：</p>
+    <ul>
+      <li><code>Text("文字")</code>——显示一行文字；</li>
+      <li><code>Image(systemName: "sun.max.fill")</code>——显示系统图标或图片；</li>
+      <li><code>Button("点我") { ... }</code>——可点击的按钮（本模块最后一课细讲）；</li>
+      <li>VStack / HStack 等容器——把小积木组织起来（下一课细讲）。</li>
+    </ul>
+    <p>还有一个规则要记住：修饰符可以一直「点」下去，比如 <code>Text("hi").font(.title).bold().padding()</code>，每点一次就给上一步的结果再包一层新描述，顺序会影响效果，一般先管内容、再管外观、最后管间距。</p>
+    <p>命令式和声明式到底差在哪？举个例子：把屏幕上的「你好」改成「你好呀」，「命令式的你」得先找到那个 label 变量、再调 setText 改字；「声明式的你」只改一行描述代码，body 重新求值一遍，屏幕自动跟着变。别急，第 3 节的动画会把两种画法放在同一块屏幕上对比给你看。</p>
+    <p>本课在五课知识链里排第一：认识积木 → 摆积木 → 让积木动 → 批量造页面 → 完成交互闭环。先把「一块积木长什么样」刻进脑子，后面四课全是它的组合与驱动。最后用一张对照表把两种思路钉死：</p>
+    <table>
+      <tr><th>对比项</th><th>命令式 UIKit</th><th>声明式 SwiftUI</th></tr>
+      <tr><td>怎么干活</td><td>一步步下指令：创建控件、设位置、addSubview</td><td>一张效果图：只描述长相，画交给系统</td></tr>
+      <tr><td>数据变了</td><td>自己找到对应控件手动刷新</td><td>body 重算，屏幕自动更新</td></tr>
+      <tr><td>代码感受</td><td>像搬砖砌墙，步骤多、易漏</td><td>像写说明书，短而稳</td></tr>
+    </table>
+    <p>看不懂表格没关系，记住一句话就够：<strong>SwiftUI 里你负责「说」，系统负责「做」</strong>；说错了改描述就行，不用满工程找控件。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <p>两个类比配合食用：类比 1 讲清「思维怎么切换」，类比 2 讲清「积木怎么嵌套」；都请留意末尾的「类比哪里不成立」，别被类比带偏。</p>
+    <div class="analogy-card"><strong>类比 1：装修效果图 vs 一步步搬砖</strong><p>装修房子，你可以画一张效果图告诉师傅「沙发在客厅中间、电视挂墙上」，最后房子自然变成图上的样子——这是声明式的 SwiftUI；也可以自己一砖一瓦搬、亲手调每件家具的位置——这是命令式的 UIKit。两者都是「描述结果」与「亲手操作」的对比，声明式明显省心。<strong>类比哪里不成立：</strong>效果图贴上墙就不会变，而 SwiftUI 的 body 在数据变化时会重新「出图」，自动更新屏幕——这正是下一课 @State 要讲的，此处点到为止。</p></div>
+    <div class="analogy-card"><strong>类比 2：乐高说明书</strong><p>View 像乐高积木，body 像说明书里的组装图——小积木拼成组件、组件再拼成完整模型，和「View 里可以嵌 View」一一对应。<strong>类比哪里不成立：</strong>真实乐高拼错要拆了重来，SwiftUI 只改「说明书」（描述代码），成品自动重建，不用手工拆装。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <p>建议先点「▶ 播放」看完一整轮，再用「视角」按钮切换观察。</p>
+    <p>动画共 4 幕：① 左侧命令式一行行点亮代码、控件一个个「啪」地蹦出来；② 右侧声明式一次描述、控件淡入归位；③ 两边殊途同归，盖「结果相同」印章；④ 底部浮出气泡——数据变了，声明式只要改描述，屏幕自动重新出图。也可以用「视角」按钮切换只看代码或只看屏幕。</p>
+    <div class="demo-box">
+      <div class="demo-stage p-swiftui-view-stage" id="p-swiftui-view-stage">
+        <div class="p-swiftui-view-wrap">
+          <div class="p-swiftui-view-panel">
+            <div class="p-swiftui-view-title">命令式 UIKit</div>
+            <div class="p-swiftui-view-caption">命令式：一步步下达指令</div>
+            <div class="p-swiftui-view-cards">
+              <div class="p-swiftui-view-card" id="p-swiftui-view-c1">1 let label = UILabel(); label.text = "你好"</div>
+              <div class="p-swiftui-view-card" id="p-swiftui-view-c2">2 label.frame = CGRect(x: 20, y: 80, width: 120, height: 30)</div>
+              <div class="p-swiftui-view-card" id="p-swiftui-view-c3">3 view.addSubview(label)</div>
+            </div>
+            <div class="p-swiftui-view-phone">
+              <div class="p-swiftui-view-ctl pop" id="p-swiftui-view-l-img">🖼️ 太阳</div>
+              <div class="p-swiftui-view-ctl pop" id="p-swiftui-view-l-t1">你好，SwiftUI</div>
+              <div class="p-swiftui-view-ctl pop" id="p-swiftui-view-l-t2">这是我写的第一个页面</div>
+            </div>
+          </div>
+          <div class="p-swiftui-view-panel">
+            <div class="p-swiftui-view-title">声明式 SwiftUI</div>
+            <div class="p-swiftui-view-caption">声明式：一张图说清长相</div>
+            <div class="p-swiftui-view-cards">
+              <div class="p-swiftui-view-card on-desc" id="p-swiftui-view-desc">VStack { 太阳图; Text("你好"); Text("第一个页面") }</div>
+            </div>
+            <div class="p-swiftui-view-phone" id="p-swiftui-view-r-phone">
+              <div class="p-swiftui-view-ctl fade" id="p-swiftui-view-r-img">🖼️ 太阳</div>
+              <div class="p-swiftui-view-ctl fade" id="p-swiftui-view-r-t1">你好，SwiftUI</div>
+              <div class="p-swiftui-view-ctl fade" id="p-swiftui-view-r-t2">这是我写的第一个页面</div>
+            </div>
+          </div>
+          <div class="p-swiftui-view-stamp" id="p-swiftui-view-stamp">结果相同</div>
+          <div class="p-swiftui-view-bubble" id="p-swiftui-view-bubble">数据变了？改描述，屏幕自动重新出图！</div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-swiftui-view-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-swiftui-view-reset">↺ 重置</button>
+        <button type="button" class="demo-btn" id="p-swiftui-view-view">👁 视角：全部</button>
+      </div>
+      <p class="demo-note">动画说明：左边一格一格「搬砖」，右边一张图说清长相——View = 描述，不是零件本身；注意结尾数据变了之后，谁会自动重新出图。</p>
+      <ul>
+        <li>左屏控件带「抖动」出现——模拟亲手摆位置的手感；右屏控件整体淡入——因为它们来自同一张描述；</li>
+        <li>「视角」按钮可切到只看代码或只看屏幕，方便对照左右两侧各自在做什么；</li>
+        <li>结尾右屏的闪光代表「数据变了 → 重新出图」，这正是下一课 @State 的入场券。</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>import SwiftUI
+
+// 一个"页面"就是一个遵守 View 协议的结构体
+struct WelcomeView: View {
+    var body: some View {          // body = 页面长相的唯一描述
+        VStack {                   // 垂直排列容器（下一课细讲）
+            Image(systemName: "sun.max.fill")
+                .font(.system(size: 56))
+                .foregroundStyle(.orange)   // 链式小括号 = 修饰外观
+            Text("你好，SwiftUI")
+                .font(.title)
+                .bold()
+            Text("这是我写的第一个页面")
+                .font(.subheadline)
+                .foregroundStyle(.gray)
+        }
+        .padding()                 // 修饰符也能修饰整个组合体
+    }
+}
+
+// App 入口把页面"挂"上去
+@main
+struct MyApp: App {
+    var body: some Scene {
+        WindowGroup {
+            WelcomeView()
+        }
+    }
+}</code></pre>
+    <p>怎么跑起来：① Xcode 菜单 File → New → Project，选 iOS App，Interface 选 SwiftUI；② 用上面的 WelcomeView 替换自动生成的 ContentView 内容，App 入口部分粘到同名 App 文件里；③ 按 ⌘R 运行，模拟器里就是这张欢迎页。三个新手常踩的点：</p>
+    <ul>
+      <li>body 里只能放「一个根 View」——想放多个东西，先用 VStack 等容器包起来；</li>
+      <li>struct 名字后面必须写 <code>: View</code>，否则编译器不知道它是页面；</li>
+      <li>修饰符写在谁后面就修饰谁——<code>Text("hi").padding()</code> 和 <code>Text("hi").padding().background(...)</code> 效果不同，顺序即层级。</li>
+    </ul>
+    <p>顺手记两个新手报错，遇到就不慌：</p>
+    <ul>
+      <li>「Function declares an opaque return type」——多半是 body 里出现了多个根 View，用 VStack 等容器包起来即可；</li>
+      <li>「Cannot convert value of type 'String' to …」——八成是把裸字符串直接塞进了 body，忘了包一层 Text。</li>
+    </ul>
+    <p>跑通之后别急着走：把 <code>.foregroundStyle(.orange)</code> 改成 <code>.blue</code>、把 <code>.padding()</code> 删掉再跑一遍，亲眼看看「改描述 = 改界面」，这节课的目标就达到了。</p>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "关于 SwiftUI 的 View 协议，下列说法正确的是？",
+      "options": [
+        "页面必须继承 UIViewController 才能显示",
+        "View 是协议（protocol），遵守它并实现 body 即可成为一个页面",
+        "body 可以返回 Void，页面显示为空白",
+        "每个控件的位置坐标都必须手写设置"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错，这是 UIKit 的思路；SwiftUI 页面是结构体遵守 View 协议，没有继承这回事。",
+        "1": "对，View 协议的核心要求就是提供 body，返回「界面长什么样」的描述。",
+        "2": "错，body 必须返回某种 View 类型，通常写作 some View，不能是 Void。",
+        "3": "错，布局由容器和排版系统完成，手算坐标是 UIKit 时代的活，正是 SwiftUI 想省掉的事。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "在 SwiftUI 中修改了界面内容后，需要手动调用 addSubview 之类的操作才能让新内容显示出来。",
+      "answer": false,
+      "explain": {
+        "true": "不对。addSubview 是 UIKit 的命令式 API；SwiftUI 里数据/描述变化会自动触发 body 重新求值，系统负责把差异更新到屏幕，完全不需要手动「刷 UI」——这个错误版本的本质是把命令式的刷新习惯带进了声明式世界。",
+        "false": "正确。SwiftUI 是声明式：描述一变，body 自动重算，屏幕自动更新，不需要任何 addSubview 式的手动操作。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "用大白话解释「声明式 UI」和「命令式 UI」的区别。",
+      "keywords": ["描述", "操作", "自动", "body", "View"],
+      "reference": "命令式是自己一步步下达操作指令——创建控件、设位置、塞进视图层级，全程亲手操作；声明式是直接描述「界面最终长什么样」，怎么画、怎么更新交给系统。数据一变，SwiftUI 会依据新描述自动重画相关部分（body 重新求值后做差异更新）。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/xcode-essentials/app-lifecycle.html">App 生命周期</a><span class="rel-why">先知道「App 启动后是谁、在什么时机把第一个页面显示出来」，才好理解页面本身怎么写。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l1-basics/swiftui-ui/swiftui-layout.html">布局：Stack 与 Frame</a><span class="rel-why">认识了单块积木，下一课学用 Stack 把一组积木排整齐。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">一个结构体，一个 body，一张效果图</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>开门砖知识点单独考得浅，但常作为 @State、body 重算、diff 机制等深水区问题的引子。</p>
+      <div class="followup"><strong>可能的追问：</strong>body 为什么能写 some View？它返回的到底是什么？</div>
+      <div class="followup"><strong>可能的追问：</strong>View 是 class 还是 struct？为什么这样设计？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>some 是不透明返回类型——编译器知道具体类型，调用方只当它是「某种 View」，要求函数内所有返回路径是同一具体类型。View 是 struct：值类型轻量、无引用计数负担，配合「随时重建 View + 状态驱动重算」的模型成本最低。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画：命令式 vs 声明式分屏对比。函数与变量名加 p_swiftui_view_ 前缀。 */
+(function () {
+  var p_swiftui_view_timer = null;
+  var p_swiftui_view_step = 0;
+  var p_swiftui_view_playing = false;
+  var p_swiftui_view_mode = 0;
+
+  var p_swiftui_view_playBtn = document.getElementById('p-swiftui-view-play');
+  var p_swiftui_view_resetBtn = document.getElementById('p-swiftui-view-reset');
+  var p_swiftui_view_viewBtn = document.getElementById('p-swiftui-view-view');
+  var p_swiftui_view_stage = document.getElementById('p-swiftui-view-stage');
+
+  var p_swiftui_view_allIds = ['p-swiftui-view-c1', 'p-swiftui-view-c2', 'p-swiftui-view-c3',
+    'p-swiftui-view-desc', 'p-swiftui-view-l-img', 'p-swiftui-view-l-t1', 'p-swiftui-view-l-t2',
+    'p-swiftui-view-r-img', 'p-swiftui-view-r-t1', 'p-swiftui-view-r-t2',
+    'p-swiftui-view-stamp', 'p-swiftui-view-bubble'];
+
+  function p_swiftui_view_clearTimer() {
+    if (p_swiftui_view_timer) { clearTimeout(p_swiftui_view_timer); p_swiftui_view_timer = null; }
+  }
+  function p_swiftui_view_on(id, on) {
+    var el = document.getElementById(id);
+    if (el) el.classList.toggle('on', on);
+  }
+  function p_swiftui_view_clear() {
+    p_swiftui_view_allIds.forEach(function (id) { p_swiftui_view_on(id, false); });
+    var rp = document.getElementById('p-swiftui-view-r-phone');
+    if (rp) rp.classList.remove('flash');
+    p_swiftui_view_step = 0;
+  }
+  var p_swiftui_view_steps = [
+    function () { p_swiftui_view_on('p-swiftui-view-c1', true); p_swiftui_view_on('p-swiftui-view-l-img', true); },
+    function () { p_swiftui_view_on('p-swiftui-view-c2', true); p_swiftui_view_on('p-swiftui-view-l-t1', true); },
+    function () { p_swiftui_view_on('p-swiftui-view-c3', true); p_swiftui_view_on('p-swiftui-view-l-t2', true); },
+    function () {
+      ['p-swiftui-view-desc', 'p-swiftui-view-r-img', 'p-swiftui-view-r-t1', 'p-swiftui-view-r-t2']
+        .forEach(function (id) { p_swiftui_view_on(id, true); });
+    },
+    function () { p_swiftui_view_on('p-swiftui-view-stamp', true); },
+    function () {
+      p_swiftui_view_on('p-swiftui-view-bubble', true);
+      var rp = document.getElementById('p-swiftui-view-r-phone');
+      if (rp) { rp.classList.remove('flash'); void rp.offsetWidth; rp.classList.add('flash'); }
+    }
+  ];
+  function p_swiftui_view_run(i) {
+    p_swiftui_view_steps[i]();
+    p_swiftui_view_step = i + 1;
+    if (i === p_swiftui_view_steps.length - 1) {
+      p_swiftui_view_timer = setTimeout(function () {
+        p_swiftui_view_clear();
+        if (p_swiftui_view_playing) p_swiftui_view_run(0);
+      }, 2400);
+    } else {
+      p_swiftui_view_timer = setTimeout(function () { p_swiftui_view_run(i + 1); }, 1100);
+    }
+  }
+  function p_swiftui_view_play() {
+    if (p_swiftui_view_playing) return;
+    p_swiftui_view_playing = true;
+    p_swiftui_view_playBtn.textContent = '⏸ 暂停';
+    if (p_swiftui_view_step >= p_swiftui_view_steps.length) p_swiftui_view_clear();
+    p_swiftui_view_run(p_swiftui_view_step);
+  }
+  function p_swiftui_view_pause() {
+    p_swiftui_view_playing = false;
+    p_swiftui_view_clearTimer();
+    p_swiftui_view_playBtn.textContent = '▶ 播放';
+  }
+  function p_swiftui_view_reset() {
+    p_swiftui_view_clearTimer();
+    p_swiftui_view_playing = false;
+    p_swiftui_view_clear();
+    p_swiftui_view_playBtn.textContent = '▶ 播放';
+  }
+  var p_swiftui_view_modes = ['👁 视角：全部', '💻 视角：代码', '📱 视角：屏幕'];
+  p_swiftui_view_playBtn.addEventListener('click', function () {
+    if (p_swiftui_view_playing) { p_swiftui_view_pause(); } else { p_swiftui_view_play(); }
+  });
+  p_swiftui_view_resetBtn.addEventListener('click', p_swiftui_view_reset);
+  p_swiftui_view_viewBtn.addEventListener('click', function () {
+    p_swiftui_view_mode = (p_swiftui_view_mode + 1) % 3;
+    p_swiftui_view_stage.classList.toggle('vp-code', p_swiftui_view_mode === 1);
+    p_swiftui_view_stage.classList.toggle('vp-screen', p_swiftui_view_mode === 2);
+    p_swiftui_view_viewBtn.textContent = p_swiftui_view_modes[p_swiftui_view_mode];
+  });
+})();
+</script>
+</body>
+</html>

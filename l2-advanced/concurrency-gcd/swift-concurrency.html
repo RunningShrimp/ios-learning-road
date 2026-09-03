@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>async/await 与 actor · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-swift-concurrency- */
+.p-swift-concurrency-topbar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:10px; font-size:13px; color:#475569; }
+.p-swift-concurrency-mode { border:1px solid #cbd5e1; background:#fff; border-radius:999px; padding:4px 12px; font-size:12.5px; cursor:pointer; }
+.p-swift-concurrency-mode.p-swift-concurrency-on { background:#0a84ff; color:#fff; border-color:#0a84ff; }
+.p-swift-concurrency-upper { border:1px dashed #cbd5e1; border-radius:10px; background:#fff; padding:12px; margin-bottom:10px; }
+.p-swift-concurrency-upper > b { font-size:12.5px; color:#334155; display:block; margin-bottom:8px; }
+.p-swift-concurrency-chain { display:flex; gap:8px; flex-wrap:wrap; }
+.p-swift-concurrency-card { flex:1 1 150px; text-align:center; font-size:12.5px; border:1.5px solid #cbd5e1; border-radius:9px; background:#f8fafc; color:#475569; padding:9px 6px; transition:all .35s; position:relative; }
+.p-swift-concurrency-card.p-swift-concurrency-hl { border-color:#0a84ff; background:#eff6ff; box-shadow:0 0 0 2px rgba(10,132,255,.2); }
+.p-swift-concurrency-card.p-swift-concurrency-done { border-color:#86efac; background:#dcfce7; color:#166534; }
+.p-swift-concurrency-card.p-swift-concurrency-done::after { content:" ✓"; }
+.p-swift-concurrency-token { display:block; font-size:10.5px; color:#b45309; min-height:14px; }
+.p-swift-concurrency-workerrow { position:relative; height:40px; margin-top:6px; }
+.p-swift-concurrency-worker { position:absolute; left:6%; top:4px; font-size:13px; font-weight:700; color:#0a84ff; background:#eff6ff; border:1.5px solid #93c5fd; border-radius:99px; padding:4px 12px; transition:left .7s ease-in-out; white-space:nowrap; }
+.p-swift-concurrency-worker.p-swift-concurrency-at2 { left:40%; }
+.p-swift-concurrency-worker.p-swift-concurrency-at3 { left:74%; }
+.p-swift-concurrency-worker.p-swift-concurrency-attouch { left:57%; }
+.p-swift-concurrency-worker.p-swift-concurrency-sleep::after { content:" 💤"; }
+.p-swift-concurrency-touch { position:absolute; left:57%; top:4px; font-size:12px; color:#16a34a; background:#f0fdf4; border:1.5px solid #86efac; border-radius:99px; padding:4px 10px; opacity:0; transition:opacity .4s; white-space:nowrap; }
+.p-swift-concurrency-touch.p-swift-concurrency-show { opacity:1; }
+.p-swift-concurrency-bell { text-align:right; font-size:13px; color:#b45309; min-height:20px; opacity:0; transition:opacity .4s; }
+.p-swift-concurrency-bell.p-swift-concurrency-show { opacity:1; }
+.p-swift-concurrency-gauge { display:flex; align-items:center; gap:10px; margin-top:6px; font-size:12px; color:#475569; }
+.p-swift-concurrency-gbar { flex:1; height:12px; background:#eef1f6; border-radius:99px; overflow:hidden; }
+.p-swift-concurrency-gbar i { display:block; height:100%; width:0; background:#dc2626; transition:width .6s, background .6s; }
+.p-swift-concurrency-glabel { flex:0 0 auto; font-weight:600; min-width:200px; text-align:right; }
+.p-swift-concurrency-lower { border:1px dashed #cbd5e1; border-radius:10px; background:#fff; padding:12px; }
+.p-swift-concurrency-lower > b { font-size:12.5px; color:#334155; display:block; margin-bottom:8px; }
+.p-swift-concurrency-roomrow { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.p-swift-concurrency-room { flex:1 1 300px; border:2px solid #7c3aed; border-radius:12px; background:#faf5ff; padding:10px; transition:box-shadow .4s; }
+.p-swift-concurrency-room.p-swift-concurrency-open { box-shadow:0 0 0 3px rgba(124,58,237,.3); }
+.p-swift-concurrency-desk { font-size:13px; color:#5b21b6; }
+.p-swift-concurrency-insider { display:inline-block; margin-left:6px; font-size:12.5px; font-weight:700; color:#0a84ff; min-height:18px; }
+.p-swift-concurrency-queuebox { flex:1 1 220px; font-size:12px; color:#64748b; }
+.p-swift-concurrency-queue { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; min-height:28px; }
+.p-swift-concurrency-vis { font-size:11.5px; border-radius:99px; padding:3px 10px; background:#f1f5f9; border:1px solid #cbd5e1; color:#475569; animation:p-swift-concurrency-wait 1.6s ease infinite; }
+@keyframes p-swift-concurrency-wait { 50% { opacity:.45; } }
+.p-swift-concurrency-addv { border:1px solid #7c3aed; background:#fff; color:#7c3aed; border-radius:999px; padding:4px 12px; font-size:12.5px; cursor:pointer; }
+.p-swift-concurrency-addv:hover { background:#faf5ff; }
+.p-swift-concurrency-cap { margin-top:10px; text-align:center; font-size:14px; color:#334155; background:#fff; border:1px dashed #b9c8de; border-radius:8px; padding:8px 12px; min-height:22px; }
+</style>
+</head>
+<body data-layer="l2" data-module="concurrency-gcd" data-point="swift-concurrency">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L2 进阶 · 多线程与 GCD</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>async/await 与 actor</h1>
+    <div class="tag-row">
+      <span class="tag tag-adv">进阶</span>
+    </div>
+    <p class="kp-meta">多线程与 GCD · 预计 25 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>Swift 5.5 引入了<strong>语言级并发</strong>：<code>async</code> 函数声明「我是异步的」；<code>await</code> 标出「这里会挂起等结果」；<code>Task { }</code> 是一个可立即启动的异步任务单元；<code>actor</code> 是编译器保护的「一次只进一人」的可变状态隔离区；<code>@MainActor</code> 把类型/函数钉在主线程。</p>
+    <p>为什么需要它？GCD 靠程序员自觉保证安全，回调一多层就成「回调地狱」，执行顺序和所有权全靠脑补。async/await 让异步代码<strong>读起来像同步代码</strong>（顺序即逻辑顺序），actor 让<strong>编译器帮你挡数据竞争</strong>——它是 GCD 的现代替代方向，也是学 Combine 响应式的前置直觉。</p>
+    <p>怎么用：</p>
+    <ul>
+      <li>把网络、磁盘等耗时函数声明为 <code>async throws</code>。</li>
+      <li>调用处写 <code>try await</code>——await 是<strong>挂起点</strong>：任务暂停、线程被释放去干别的，结果回来后恢复。</li>
+      <li>UI 入口（按钮点击等同步函数）里用 <code>Task { }</code> 包裹 async 代码，在 @MainActor 环境下 Task 会继承主 actor。</li>
+      <li>UI 相关类标 <code>@MainActor</code>，保证 UI 代码只在主线程。</li>
+      <li>有共享可变状态的对象改造成 actor，外部访问它的方法/属性要 await。</li>
+    </ul>
+    <p>「挂起」和「阻塞」差在哪？actor 房间怎么一次只放一人？看第 3 节动画上下两半。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：点外卖 vs 守厨房</strong><p>GCD 回调时代像「菜没好，好了打我电话」（嵌套回调，代码越叠越深），sync 像搬个凳子坐进厨房门口干等（阻塞线程）；async/await = 下完单该干嘛干嘛，外卖到了系统叫你，你回来接着吃——代码写出来却像「下单 → 等送达 → 开吃」一条直线。await 是「挂起 + 恢复」，线程没被占着，可读性却是同步的。<em>类比不成立的地方</em>：await 之后恢复的位置不保证「原线程」，而是回到原来的「隔离域」（如主 actor）。</p></div>
+    <div class="analogy-card"><strong>类比 2：单人自习室</strong><p>actor 是一间一次只许进一人的自习室，桌上的笔记本（可变状态）只有当前进来的人能动；想进先预约（await），里面的人出来才能换下一个。actor 用「一次一人」根治数据竞争。<em>类比不成立的地方</em>：自习室允许「中途换人」——里面的人出门接水（任务在 await 处挂起）时，别人可以进来用一会儿（actor 可重入），他回来后桌面可能已被动过，跨 await 的假设要自己负责。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-swift-concurrency-stage">
+        <div class="p-swift-concurrency-topbar">
+          <span>上半场模式：</span>
+          <button type="button" class="p-swift-concurrency-mode p-swift-concurrency-on" id="p-swift-concurrency-m-gcd">GCD 阻塞</button>
+          <button type="button" class="p-swift-concurrency-mode" id="p-swift-concurrency-m-async">async/await</button>
+        </div>
+        <div class="p-swift-concurrency-upper">
+          <b>任务链：fetchUser → await 等结果 → 更新 UI</b>
+          <div class="p-swift-concurrency-chain">
+            <div class="p-swift-concurrency-card" data-c="1">① 发起请求<span class="p-swift-concurrency-token"></span></div>
+            <div class="p-swift-concurrency-card" data-c="2">② await 等结果<span class="p-swift-concurrency-token"></span></div>
+            <div class="p-swift-concurrency-card" data-c="3">③ 更新 UI<span class="p-swift-concurrency-token"></span></div>
+          </div>
+          <div class="p-swift-concurrency-workerrow">
+            <span class="p-swift-concurrency-worker" id="p-swift-concurrency-worker">🧑‍💻 线程</span>
+            <span class="p-swift-concurrency-touch" id="p-swift-concurrency-touch">👆 顺手处理触摸事件</span>
+          </div>
+          <div class="p-swift-concurrency-bell" id="p-swift-concurrency-bell">🔔 数据回来了</div>
+          <div class="p-swift-concurrency-gauge">
+            <span>线程利用率</span>
+            <div class="p-swift-concurrency-gbar"><i id="p-swift-concurrency-gfill"></i></div>
+            <span class="p-swift-concurrency-glabel" id="p-swift-concurrency-glabel">待命</span>
+          </div>
+        </div>
+        <div class="p-swift-concurrency-lower">
+          <b>下半场：actor 自习室（一次只进一人）＋「再来一个访客」看排队</b>
+          <div class="p-swift-concurrency-roomrow">
+            <div class="p-swift-concurrency-room" id="p-swift-concurrency-room">🚪 actor 房间 · 桌上：📓 count 笔记本<br>当前使用人：<span class="p-swift-concurrency-insider" id="p-swift-concurrency-insider">（空）</span></div>
+            <div class="p-swift-concurrency-queuebox">门外排队（await 排队中）
+              <div class="p-swift-concurrency-queue" id="p-swift-concurrency-queue"></div>
+              <button type="button" class="p-swift-concurrency-addv" id="p-swift-concurrency-addv">＋ 再来一个访客</button>
+            </div>
+          </div>
+        </div>
+        <div class="p-swift-concurrency-cap" id="p-swift-concurrency-cap">点「▶ 播放」：上半场对比两种等待姿势，下半场看 actor 一次一人的隔离</div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-swift-concurrency-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-swift-concurrency-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：GCD 模式线程躺在 await 点打盹、利用率表全红却不干活；async 模式任务挂起、线程跑去处理触摸事件；下半场 actor 房间永远只有一人能用笔记本，点「再来一个访客」看 await 排队。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>// User 是遵循 Codable 的模型（定义略）
+func fetchUser(id: Int) async throws -&gt; User {
+    let url = URL(string: "https://api.example.com/user/\(id)")!
+    let (data, _) = try await URLSession.shared.data(from: url) // 挂起等待，不阻塞线程
+    return try JSONDecoder().decode(User.self, from: data)
+}
+
+@MainActor
+class ProfileViewModel: ObservableObject {
+    @Published var name = ""
+
+    func load() {
+        Task {                                  // 继承 @MainActor 上下文
+            do {
+                let user = try await fetchUser(id: 1)   // await：任务挂起点
+                name = user.name                // 仍在主 actor，可安全更新 UI
+            } catch {
+                name = "加载失败"
+            }
+        }
+    }
+}
+
+// actor：语言级隔离，同一时刻只允许一个任务进入
+actor Counter {
+    var count = 0
+    func increment() { count += 1 }             // actor 内部访问，无需 await
+}
+
+let counter = Counter()
+Task { await counter.increment() }              // 外部调用需要 await</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "关于 await，下列说法正确的是？",
+      "options": [
+        "await 会阻塞当前线程，直到结果回来",
+        "await 是一个挂起点：任务暂停、线程可以去做别的事，结果就绪后任务恢复执行",
+        "await 只能在 GCD 队列的 block 里使用",
+        "await 之后代码可能换到任意线程执行，所以更新 UI 一定不安全"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错。await 挂起的是「任务」，线程被释放去执行别的工作；阻塞线程的是 GCD 的 sync/wait 这类语义。",
+        "1": "对。这正是 async/await「异步代码同步写、底层不占线程」的核心机制。",
+        "2": "错。await 只能出现在 async 上下文（async 函数或 Task 闭包等）中，与 GCD 队列无关。",
+        "3": "错。任务恢复后回到原来的隔离域——例如 @MainActor 函数中 await 之后仍在主 actor 上，更新 UI 是安全的。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「actor 保证其可变状态同一时刻只能被一个任务访问，这种隔离由编译器和运行时共同保证」。",
+      "answer": true,
+      "explain": {
+        "true": "正确。actor 把可变状态圈进隔离域，外部访问必须经 await 排队进入；编译器做静态检查、运行时串行化执行，双保险。",
+        "false": "不对。常见误解是「actor 只是语法糖，和普通 class 没区别」——普通 class 对访问没有任何限制，全靠开发者自觉加锁。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "和 GCD 相比，async/await 的核心优势是什么？",
+      "keywords": ["挂起任务不阻塞线程", "顺序即逻辑（无回调地狱）", "actor 编译期隔离", "try/catch", "结构化并发"],
+      "reference": "代码顺序即逻辑顺序，没有嵌套回调，可读性和错误处理（try/catch）都更好；await 挂起的是任务而不是线程，不会占着线程干等；actor 提供编译期检查的隔离，把数据竞争的防范从「自觉」变成「语言强制」；Task 还有结构化的生命周期与取消传播管理。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="thread-safety.html">线程安全与锁</a><span class="rel-why">先体会过锁与数据竞争的繁琐，才明白 actor「编译器帮你隔离」的价值。</span></div>
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/swift-basics/swift-closures.html">闭包</a><span class="rel-why">Task 闭包的捕获、逃逸语义直接复用闭包章节的结论。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l3-architecture/reactive-modular/combine-intro.html">响应式编程与 Combine</a><span class="rel-why">async/await 建立了「异步结果像同步代码一样流淌」的直觉，是理解 Combine 响应式声明式风格的心理基础。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">「await 挂起不锁线，actor 独行不越权。」</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（Swift 并发已成新一代必问方向；老项目用 GCD 的候选人也常被要求现场对比两者）</p>
+      <div class="followup"><strong>可能的追问：</strong>actor 是可重入的吗？会带来什么问题？</div>
+      <div class="followup"><strong>可能的追问：</strong>Task { } 和 Task.detached 的区别？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>actor 可重入：任务在 await 处挂起期间，其他任务可以进入同一 actor 执行；跨 await 对状态做的假设可能失效，不变量要自己维护。Task.init 继承当前上下文的 actor 隔离与优先级；detached 完全脱离继承，需要自己指定执行上下文，慎用。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：阻塞 vs await 挂起 + actor 房间隔离（p_swift_concurrency_ 前缀） */
+(function () {
+  'use strict';
+  var p_sc_timer = null;
+  var p_sc_running = false;
+  var p_sc_paused = false;
+  var p_sc_idx = 0;
+  var p_sc_mode = 'gcd';
+  var p_sc_steps = [];
+  var p_sc_roomTick = null;
+  var p_sc_inside = null;
+  var p_sc_busyLeft = 0;
+  var p_sc_queue = [];
+  var p_sc_nextId = 1;
+  var $ = function (id) { return document.getElementById('p-swift-concurrency-' + id); };
+  var p_sc_playBtn = $('play');
+  var p_sc_resetBtn = $('reset');
+  var p_sc_cap = $('cap');
+  var p_sc_worker = $('worker');
+  var p_sc_touch = $('touch');
+  var p_sc_bell = $('bell');
+  var p_sc_gfill = $('gfill');
+  var p_sc_glabel = $('glabel');
+  var p_sc_room = $('room');
+  var p_sc_insider = $('insider');
+  var p_sc_queueEl = $('queue');
+  var p_sc_addv = $('addv');
+  var p_sc_cards = {};
+  Array.prototype.slice.call(document.querySelectorAll('.p-swift-concurrency-card')).forEach(function (el) {
+    p_sc_cards[el.getAttribute('data-c')] = el;
+  });
+  var p_sc_defaultCap = '点「▶ 播放」：上半场对比两种等待姿势，下半场看 actor 一次一人的隔离';
+
+  function p_sc_capSet(t) { if (p_sc_cap) p_sc_cap.textContent = t; }
+
+  function p_sc_setGauge(pct, color, label) {
+    p_sc_gfill.style.width = pct + '%';
+    p_sc_gfill.style.background = color;
+    p_sc_glabel.textContent = label;
+  }
+
+  function p_sc_buildSteps() {
+    if (p_sc_mode === 'gcd') {
+      return [
+        { d: 300, f: function () { p_sc_capSet('步骤1：工人（线程）提交网络请求 fetchUser'); p_sc_cardHl('1'); p_sc_worker.className = 'p-swift-concurrency-worker'; p_sc_setGauge(30, '#0a84ff', '发起请求，短暂占用'); } },
+        { d: 1300, f: function () { p_sc_capSet('步骤2：阻塞式等待（sync / group.wait 等）——工人搬凳子坐到厨房门口干等'); p_sc_cardHl('2'); p_sc_setToken('2', '⏳ 阻塞等待中…'); p_sc_worker.classList.add('p-swift-concurrency-at2'); p_sc_worker.classList.add('p-swift-concurrency-sleep'); p_sc_setGauge(100, '#dc2626', '被占着，但啥也没干！'); } },
+        { d: 2200, f: function () { p_sc_bell.classList.add('p-swift-concurrency-show'); p_sc_capSet('步骤3：数据终于回来——工人被叫醒，才继续往下干'); } },
+        { d: 1100, f: function () { p_sc_bell.classList.remove('p-swift-concurrency-show'); p_sc_worker.classList.remove('p-swift-concurrency-sleep'); p_sc_worker.classList.add('p-swift-concurrency-at3'); p_sc_cardHl('3'); p_sc_setToken('2', ''); p_sc_setGauge(100, '#16a34a', '总算干上活了'); } },
+        { d: 1500, f: function () { p_sc_capSet('小结：阻塞等待期间线程被白白占住——等的人一多，线程池就会被占满（线程爆炸）'); } }
+      ];
+    }
+    return [
+      { d: 300, f: function () { p_sc_capSet('步骤1：发起网络请求（async 函数）'); p_sc_cardHl('1'); p_sc_worker.className = 'p-swift-concurrency-worker'; p_sc_setGauge(30, '#0a84ff', '发起请求，短暂占用'); } },
+      { d: 1300, f: function () { p_sc_capSet('步骤2：走到 await——任务挂起，线程被释放去干别的活'); p_sc_cardHl('2'); p_sc_setToken('2', '⏸ 任务挂起中'); p_sc_worker.classList.add('p-swift-concurrency-attouch'); p_sc_touch.classList.add('p-swift-concurrency-show'); p_sc_setGauge(45, '#16a34a', '线程自由：正在处理触摸事件'); } },
+      { d: 2200, f: function () { p_sc_bell.classList.add('p-swift-concurrency-show'); p_sc_capSet('步骤3：数据回来，任务在原来的隔离域（如主 actor）恢复'); } },
+      { d: 1100, f: function () { p_sc_bell.classList.remove('p-swift-concurrency-show'); p_sc_touch.classList.remove('p-swift-concurrency-show'); p_sc_worker.classList.remove('p-swift-concurrency-attouch'); p_sc_worker.classList.add('p-swift-concurrency-at3'); p_sc_cardHl('3'); p_sc_setToken('2', ''); p_sc_setGauge(80, '#0a84ff', '回到隔离域，跑完收尾'); } },
+      { d: 1500, f: function () { p_sc_capSet('小结：await 挂起的是任务，不是线程——代码像同步一样一行行走，线程却没被占'); } }
+    ];
+  }
+
+  function p_sc_cardHl(n) {
+    [1, 2, 3].forEach(function (k) {
+      var el = p_sc_cards[k];
+      if (!el) return;
+      el.classList.remove('p-swift-concurrency-hl');
+      if (k === 3) el.classList.remove('p-swift-concurrency-done');
+    });
+    if (p_sc_cards[n]) p_sc_cards[n].classList.add('p-swift-concurrency-hl');
+  }
+
+  function p_sc_setToken(n, t) {
+    var el = p_sc_cards[n];
+    if (!el) return;
+    var tk = el.querySelector('.p-swift-concurrency-token');
+    if (tk) tk.textContent = t;
+    if (n === '3') el.classList.toggle('p-swift-concurrency-done', !!t);
+  }
+
+  function p_sc_schedule(i) {
+    if (i >= p_sc_steps.length) {
+      p_sc_running = false;
+      p_sc_paused = false;
+      if (p_sc_playBtn) p_sc_playBtn.textContent = '▶ 再来一遍';
+      return;
+    }
+    p_sc_idx = i;
+    p_sc_timer = setTimeout(function () {
+      if (!p_sc_running) return;
+      p_sc_steps[i].f();
+      p_sc_schedule(i + 1);
+    }, p_sc_steps[i].d);
+  }
+
+  function p_sc_roomStep() {
+    if (p_sc_inside == null && p_sc_queue.length > 0) {
+      p_sc_inside = p_sc_queue.shift();
+      var chip = p_sc_queueEl.querySelector('[data-vis="' + p_sc_inside + '"]');
+      if (chip) chip.remove();
+      p_sc_insider.textContent = '访客' + p_sc_inside + '（正用笔记本）';
+      p_sc_room.classList.add('p-swift-concurrency-open');
+      p_sc_busyLeft = 8;
+    } else if (p_sc_inside != null) {
+      p_sc_busyLeft -= 1;
+      if (p_sc_busyLeft <= 0) {
+        p_sc_inside = null;
+        p_sc_insider.textContent = '（空）';
+        p_sc_room.classList.remove('p-swift-concurrency-open');
+      }
+    }
+  }
+
+  function p_sc_roomStart() {
+    if (p_sc_roomTick) return;
+    p_sc_roomTick = setInterval(p_sc_roomStep, 200);
+  }
+
+  function p_sc_roomStop() {
+    if (p_sc_roomTick) clearInterval(p_sc_roomTick);
+    p_sc_roomTick = null;
+  }
+
+  function p_sc_rebuildQueue() {
+    p_sc_queueEl.innerHTML = '';
+    p_sc_queue = [];
+    p_sc_nextId = 1;
+    for (var i = 0; i < 2; i++) p_sc_addVisitor(true);
+    p_sc_inside = null;
+    p_sc_busyLeft = 0;
+    p_sc_insider.textContent = '（空）';
+    p_sc_room.classList.remove('p-swift-concurrency-open');
+  }
+
+  function p_sc_addVisitor(silent) {
+    if (p_sc_nextId > 5) {
+      if (!silent) p_sc_capSet('最多 5 位访客——先看看他们怎么 await 排队吧');
+      return false;
+    }
+    var id = p_sc_nextId++;
+    var chip = document.createElement('span');
+    chip.className = 'p-swift-concurrency-vis';
+    chip.setAttribute('data-vis', id);
+    chip.textContent = '访客' + id;
+    p_sc_queueEl.appendChild(chip);
+    p_sc_queue.push(id);
+    if (!silent) p_sc_capSet('访客' + id + ' 在门外 await 排队——actor 一次只放一个人进去，里面的人出来才轮到他');
+    return true;
+  }
+
+  function p_sc_clearVisual() {
+    [1, 2, 3].forEach(function (k) {
+      var el = p_sc_cards[k];
+      if (!el) return;
+      el.classList.remove('p-swift-concurrency-hl', 'p-swift-concurrency-done');
+      var tk = el.querySelector('.p-swift-concurrency-token');
+      if (tk) tk.textContent = '';
+    });
+    p_sc_worker.className = 'p-swift-concurrency-worker';
+    p_sc_touch.classList.remove('p-swift-concurrency-show');
+    p_sc_bell.classList.remove('p-swift-concurrency-show');
+    p_sc_setGauge(0, '#0a84ff', '待命');
+    p_sc_rebuildQueue();
+  }
+
+  function p_sc_applyMode() {
+    $('m-gcd').classList.toggle('p-swift-concurrency-on', p_sc_mode === 'gcd');
+    $('m-async').classList.toggle('p-swift-concurrency-on', p_sc_mode === 'async');
+  }
+
+  function p_sc_reset() {
+    if (p_sc_timer) clearTimeout(p_sc_timer);
+    p_sc_timer = null;
+    p_sc_roomStop();
+    p_sc_running = false;
+    p_sc_paused = false;
+    p_sc_idx = 0;
+    p_sc_clearVisual();
+    p_sc_applyMode();
+    p_sc_capSet(p_sc_defaultCap);
+    if (p_sc_playBtn) p_sc_playBtn.textContent = '▶ 播放';
+  }
+
+  if (p_sc_playBtn) {
+    p_sc_playBtn.addEventListener('click', function () {
+      if (p_sc_running) {
+        if (p_sc_timer) clearTimeout(p_sc_timer);
+        p_sc_timer = null;
+        p_sc_roomStop();
+        p_sc_paused = true;
+        p_sc_running = false;
+        p_sc_playBtn.textContent = '▶ 继续';
+        return;
+      }
+      if (!p_sc_paused) {
+        p_sc_clearVisual();
+        p_sc_steps = p_sc_buildSteps();
+        p_sc_idx = 0;
+      }
+      p_sc_paused = false;
+      p_sc_running = true;
+      p_sc_playBtn.textContent = '⏸ 暂停';
+      p_sc_schedule(p_sc_idx);
+      p_sc_roomStart();
+    });
+  }
+  if (p_sc_resetBtn) p_sc_resetBtn.addEventListener('click', p_sc_reset);
+  if (p_sc_addv) p_sc_addv.addEventListener('click', function () { p_sc_addVisitor(false); });
+  if ($('m-gcd')) $('m-gcd').addEventListener('click', function () { p_sc_mode = 'gcd'; p_sc_reset(); });
+  if ($('m-async')) $('m-async').addEventListener('click', function () { p_sc_mode = 'async'; p_sc_reset(); });
+  p_sc_clearVisual();
+  p_sc_applyMode();
+})();
+</script>
+</body>
+</html>

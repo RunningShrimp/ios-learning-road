@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>沙盒与目录结构 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：slug 为 sandbox，类名前缀 p-sandbox- */
+.p-sandbox-scene { border: 1px solid #dbe4f0; border-radius: 12px; background: #f8fbff; padding: 10px; }
+.p-sandbox-caption { text-align: center; font-weight: 700; color: #0a84ff; min-height: 22px; font-size: 13.5px; }
+.p-sandbox-world { position: relative; height: 290px; margin-top: 4px; }
+.p-sandbox-apt { position: absolute; left: 0; top: 0; width: 60%; height: 100%; border: 2px dashed #94a3b8; border-radius: 12px; background: #fff; }
+.p-sandbox-aptname { position: absolute; left: 8px; top: -10px; background: #f8fbff; font-size: 11px; font-weight: 800; color: #475569; padding: 0 6px; }
+.p-sandbox-room { position: absolute; border-radius: 8px; padding: 4px 6px; font-size: 11px; box-sizing: border-box; }
+.p-sandbox-roomname { font-weight: 800; display: block; }
+.p-sandbox-roomnote { color: #64748b; font-size: 10px; display: block; }
+.p-sandbox-room i { color: #64748b; font-style: normal; font-size: 9.5px; }
+.p-sandbox-docs { left: 3%; top: 8%; width: 44%; height: 48%; background: #eff6ff; border: 1.5px solid #93c5fd; }
+.p-sandbox-lib { position: absolute; left: 51%; top: 8%; width: 46%; height: 48%; border: 1.5px dashed #c4b5fd; background: #faf5ff; border-radius: 8px; padding: 3px; box-sizing: border-box; }
+.p-sandbox-libname { font-size: 10px; font-weight: 800; color: #7c3aed; display: block; }
+.p-sandbox-sub { border: 1px solid #ddd6fe; background: #fff; border-radius: 6px; font-size: 10px; padding: 2px 4px; position: relative; box-sizing: border-box; }
+.p-sandbox-caches { height: 44%; margin-top: 2px; }
+.p-sandbox-prefs { height: 40%; margin-top: 4px; }
+.p-sandbox-tmp { left: 3%; top: 62%; width: 94%; height: 30%; background: #fff7ed; border: 1.5px solid #fdba74; }
+.p-sandbox-badge { position: absolute; right: 4px; top: 3px; font-size: 9.5px; font-weight: 800; border-radius: 999px; padding: 1px 6px; opacity: 0; transition: opacity .4s; white-space: nowrap; }
+.p-sandbox-badge-blue { background: #dbeafe; color: #1d4ed8; }
+.p-sandbox-badge-red { background: #fee2e2; color: #b91c1c; }
+.p-sandbox-packed { box-shadow: 0 0 0 2.5px #0a84ff inset; }
+.p-sandbox-nobackup { box-shadow: 0 0 0 2.5px #ef4444 inset; }
+.p-sandbox-packed .p-sandbox-badge-blue, .p-sandbox-nobackup .p-sandbox-badge-red { opacity: 1; }
+.p-sandbox-danger { animation: p-sandbox-flash .45s ease 3; }
+@keyframes p-sandbox-flash { 0%, 100% { background-color: #fff; } 50% { background-color: #fecaca; } }
+.p-sandbox-inbox { position: absolute; left: 64%; top: 0; width: 35%; height: 100%; border: 1.5px dashed #cbd5e1; border-radius: 12px; background: #fff; }
+.p-sandbox-inboxname { text-align: center; font-size: 11px; font-weight: 800; color: #475569; margin-top: 6px; }
+.p-sandbox-card { position: absolute; z-index: 5; font-size: 11px; font-weight: 700; color: #1e293b; background: #fff; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 5px 8px; box-shadow: 0 2px 6px rgba(15,23,42,.08); transition: left .9s ease, top .9s ease, opacity .5s; white-space: nowrap; }
+.p-sandbox-card small { display: block; font-weight: 400; color: #94a3b8; font-size: 9.5px; }
+.p-sandbox-wrong { border-color: #ef4444; background: #fef2f2; }
+.p-sandbox-shake { animation: p-sandbox-shake .4s ease 2; }
+@keyframes p-sandbox-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.p-sandbox-gone { opacity: 0; }
+.p-sandbox-lane { position: relative; height: 44px; margin-top: 12px; border-top: 1.5px dashed #cbd5e1; overflow: hidden; }
+.p-sandbox-lanename { position: absolute; left: 6px; top: 4px; font-size: 10px; color: #94a3b8; }
+.p-sandbox-truck { position: absolute; left: 100%; top: 12px; font-size: 12px; font-weight: 800; color: #1d4ed8; background: #dbeafe; border: 1.5px solid #93c5fd; border-radius: 999px; padding: 3px 10px; white-space: nowrap; transition: left 1.3s ease; }
+.p-sandbox-fixed { margin-top: 8px; font-size: 12px; color: #b45309; font-weight: 700; text-align: center; }
+.p-sandbox-modes { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+.p-sandbox-modebtn { border: 1.5px solid #cbd5e1; background: #fff; color: #64748b; border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+</style>
+</head>
+<body data-layer="l2" data-module="persistence" data-point="sandbox">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L2 进阶 · 数据持久化</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>沙盒与目录结构</h1>
+    <div class="tag-row">
+      <span class="tag tag-hf">面试高频</span>
+    </div>
+    <p class="kp-meta">数据持久化 · 预计 20 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>iOS 上每个 App 装好之后，系统都会分给它一个<strong>专属的封闭目录</strong>：别的 App 进不来，它自己也出不去——这个目录就是<strong>沙盒（SandBox）</strong>。里面分成几个固定的「房间」：Documents、Library（里面有 Preferences、Caches 等）、tmp，各有各的用途。</p>
+    <p>为什么需要它？如果所有 App 都能随便读写整个磁盘，一个流氓 App 就能偷走或删掉别人的数据。沙盒用「一人一间、互不打扰」的方式保证了安全与秩序；系统的备份与清理，也是按这套房间规则执行的。</p>
+    <p>怎么用？记住四条：</p>
+    <ul>
+      <li><strong>不要手写绝对路径</strong>：沙盒路径里那串 UUID 因设备、因安装而异，每次都用 FileManager 的 <code>urls(for:in:)</code> 和 <code>NSTemporaryDirectory()</code> 现取；</li>
+      <li><strong>按性质分工</strong>：用户重要文件放 Documents；能重新生成或重新下载的缓存放 Library/Caches；用过即弃的临时中转文件放 tmp；用户偏好不用自己管，UserDefaults 会自动落在 Library/Preferences 下的 plist 里；</li>
+      <li><strong>记住备份策略</strong>：Documents 和 Library（不含 Caches）会随 iCloud/iTunes 备份；Caches 和 tmp 不参与备份，磁盘空间紧张时还可能被系统清空；</li>
+      <li><strong>大文件特殊处理</strong>：体积大但可重新下载的文件（如音视频缓存），可以打上 <code>isExcludedFromBackup</code> 标记，明确排除出备份。另外 Library/Application Support 也是常用目录（放 App 自用的支持文件，默认参与备份），进阶时再深入。</li>
+    </ul>
+    <p>第 3 节动画把沙盒演成一间「公寓剖面图」：看四块数据怎么进对房间、备份卡车开走时谁被带走、磁盘吃紧时谁被清空。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：App 的私人公寓</strong><p>整栋楼里每个 App 一间公寓，门禁只认自己的住户 → 对应沙盒的隔离性：别的 App 进不来，你的数据别人偷不走。→ 类比不成立的地方：真实沙盒路径里还有一串 UUID 当「房号」，因设备、因安装而异，每次重装都会换——所以房号（路径）不能背下来，只能每次问系统要。</p></div>
+    <div class="analogy-card"><strong>类比 2：卧室（Documents）</strong><p>放「搬家时要带走」的重要家当，比如证件和相册 → 对应用户重要文件，参与系统备份。→ 类比不成立的地方：能不能被「带走」由系统的备份规则决定，不是你说了算——放对房间（目录）才享受备份。</p></div>
+    <div class="analogy-card"><strong>类比 3：储物间（Library/Caches）</strong><p>放可以再买的一次性用品 → 备份时留在原地，房东（系统）缺地方时还可能直接清掉。→ 类比不成立的地方：房东什么时候清、清多少，住户完全无法干预，所以这里只能放「丢了也能再买」的东西。</p></div>
+    <div class="analogy-card"><strong>类比 4：门口便签板（Library/Preferences）</strong><p>记「深色模式、已读引导页」这类日常小偏好 → UserDefaults 帮你管理，不用自己动手搬东西。→ 类比不成立的地方：便签板是明文不设防的，而且整块板一读就全进脑子（内存），只适合小字条——下一节细讲。</p></div>
+    <div class="analogy-card"><strong>类比 5：玄关纸篓（tmp）</strong><p>用完就丢的包装纸 → 系统随时来收，千万别放重要的东西。→ 类比不成立的地方：纸篓被收走的时机完全由系统定，App 和用户都控制不了，比现实里的纸篓更「说倒就倒」。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-sandbox-stage">
+        <div class="p-sandbox-scene">
+          <div class="p-sandbox-caption" id="p-sandbox-caption">点击「▶ 播放」看完整故事，或用下方分镜按钮逐步演示</div>
+          <div class="p-sandbox-world">
+            <div class="p-sandbox-apt">
+              <span class="p-sandbox-aptname">🏠 App 沙盒（一人一间，互不打扰）</span>
+              <div class="p-sandbox-room p-sandbox-docs" id="p-sandbox-room-docs">
+                <span class="p-sandbox-roomname">Documents</span>
+                <span class="p-sandbox-roomnote">用户重要文件，会备份</span>
+                <span class="p-sandbox-badge p-sandbox-badge-blue">📦 参与备份</span>
+              </div>
+              <div class="p-sandbox-lib" id="p-sandbox-room-lib">
+                <span class="p-sandbox-libname">Library</span>
+                <div class="p-sandbox-sub p-sandbox-caches" id="p-sandbox-room-caches">Caches <i>可重新生成，不备份、可能被清</i><span class="p-sandbox-badge p-sandbox-badge-red">🚫 不备份</span></div>
+                <div class="p-sandbox-sub p-sandbox-prefs" id="p-sandbox-room-prefs">Preferences <i>UserDefaults 的家</i><span class="p-sandbox-badge p-sandbox-badge-blue">📦 参与备份</span></div>
+              </div>
+              <div class="p-sandbox-room p-sandbox-tmp" id="p-sandbox-room-tmp">tmp <i>临时文件，随时可能被清</i><span class="p-sandbox-badge p-sandbox-badge-red">🚫 不备份</span></div>
+            </div>
+            <div class="p-sandbox-inbox">
+              <div class="p-sandbox-inboxname">📥 待安放的数据</div>
+            </div>
+            <div class="p-sandbox-card" id="p-sandbox-card-docs">📄 用户导出的报告<small>重要 → Documents</small></div>
+            <div class="p-sandbox-card" id="p-sandbox-card-cache">🖼 网络图片缓存<small>可再生 → Caches</small></div>
+            <div class="p-sandbox-card" id="p-sandbox-card-pref">🌓 深色模式设置<small>偏好 → Preferences</small></div>
+            <div class="p-sandbox-card" id="p-sandbox-card-tmp">🗑 分享用的临时文件<small>用完即弃 → tmp</small></div>
+          </div>
+          <div class="p-sandbox-lane">
+            <span class="p-sandbox-lanename">楼下道路</span>
+            <div class="p-sandbox-truck" id="p-sandbox-truck">🚚 iCloud 备份卡车</div>
+          </div>
+          <div class="p-sandbox-fixed">固定标语：备份只带走 Documents 和 Library（不含 Caches）</div>
+          <div class="p-sandbox-modes">
+            <button type="button" class="p-sandbox-modebtn" id="p-sandbox-scene-place">1️⃣ 安放数据</button>
+            <button type="button" class="p-sandbox-modebtn" id="p-sandbox-scene-backup">2️⃣ 开始备份</button>
+            <button type="button" class="p-sandbox-modebtn" id="p-sandbox-scene-disk">3️⃣ 模拟磁盘不足</button>
+          </div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-sandbox-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-sandbox-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：看四张数据块依次飞进对应房间（缓存进错 Documents 会被弹出抖动提示）；备份卡车驶入时 Documents 与 Preferences 被打包装车、Caches 与 tmp 贴上「不备份」标签；磁盘不足时只有 Caches 和 tmp 闪红清空。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>import Foundation
+
+// 沙盒路径每次都要「现取」，不能存下来反复用（路径里有会变化的 UUID）
+let fm = FileManager.default
+
+// Documents：用户重要文件（会随系统备份）
+let docs = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
+
+// Caches：可重新生成的缓存（不备份，磁盘紧张时可能被清）
+let caches = fm.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+
+// tmp：临时中转文件（不备份，系统随时可能清理）
+let tmp = NSTemporaryDirectory()
+print("Documents: \(docs)")
+print("Caches:    \(caches)")
+print("tmp:       \(tmp)")
+
+// 在 Documents 下写一个文本文件
+let fileURL = docs.appendingPathComponent("note.txt")
+if let data = "今天也要好好学习".data(using: .utf8) {
+    try? data.write(to: fileURL)   // 真实项目里要用 do-catch 认真处理错误
+}
+
+// 读回来
+if let text = try? String(contentsOf: fileURL, encoding: .utf8) {
+    print("读到的内容: \(text)")
+}</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "用户编辑后必须长期保留的重要文档，应存放在哪个目录？",
+      "options": ["tmp", "Documents", "Library/Caches", "App 安装包目录（Bundle）"],
+      "answer": 1,
+      "explain": {
+        "0": "错。tmp 是临时目录，不参与备份，系统随时可能清理，重要文件放这里会丢。",
+        "1": "对。Documents 是用户重要文件的标准位置，会随 iCloud/iTunes 备份。",
+        "2": "错。Caches 缓存目录不参与备份，且磁盘空间不足时可能被系统清空。",
+        "3": "错。Bundle 里放的是随 App 发布的只读资源，运行期不可写入。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「反正是本地目录，把用户无法恢复的数据放进 Caches 也没问题，不会被删。」",
+      "answer": false,
+      "explain": {
+        "true": "选「正确」不对：Caches 有两条铁律——不参与备份；磁盘空间紧张时系统可能清空它，数据说没就没。",
+        "false": "正确。Caches 只适合放能重新生成或重新下载的数据；用户不可恢复的数据应放 Documents。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "为什么不能把第一次启动时获取到的沙盒目录绝对路径硬编码保存进代码？",
+      "keywords": ["UUID", "卸载重装", "FileManager", "现取", "硬编码"],
+      "reference": "沙盒路径里含有一段因设备和安装而异的 UUID，其他设备上必然无效；卸载重装后路径也会变化，旧路径随即失效。正确做法是每次使用时通过 FileManager 的 API 现取目录，再拼接文件名。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l2-advanced/persistence/userdefaults.html">UserDefaults 轻量存储</a><span class="rel-why">先知道往哪间屋放，再看 UserDefaults 如何自动落进 Library/Preferences 下的 plist。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l2-advanced/persistence/keychain.html">Keychain 与敏感数据</a><span class="rel-why">先理解沙盒「防 App 不防明文」的边界，才能明白敏感数据为什么要搬出沙盒。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l2-advanced/persistence/file-archive.html">文件读写与归档</a><span class="rel-why">后续把模型数组写进 JSON 文件，落点同样是本节的 Documents 等目录。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">家当进 Documents，废品进 Caches，垃圾进 tmp；备份只带走前两屋。</p>
+      <p style="margin-top:10px; font-size:14px; color:#475569;">配套记忆卡：路径含 UUID 会变 → 永远用 FileManager 现取；大文件不想占备份 → isExcludedFromBackup。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（「说说沙盒目录结构」是持久化话题的开场常客，也是所有存储方案的地基）</p>
+      <div class="followup"><strong>可能的追问：</strong>Caches 和 Documents 在备份策略上有什么区别？</div>
+      <div class="followup"><strong>可能的追问：</strong>一个 200MB 的视频文件想本地缓存但不想占用用户备份空间，怎么办？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>Caches 不参与备份、空间不足可能被系统清空，只能放可再生数据；Documents 参与备份。大文件两个出路：放 Caches，或对文件打 isExcludedFromBackup 标记明确排除出备份。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：函数与变量名加 p_sandbox_ 前缀（slug: sandbox）。
+   无 console 报错；重置恢复初始状态；重放前清理旧定时器。 */
+(function () {
+  'use strict';
+  var p_sandbox_timers = [];
+
+  function p_sandbox_get(id) { return document.getElementById(id); }
+  function p_sandbox_clear() {
+    for (var i = 0; i < p_sandbox_timers.length; i++) clearTimeout(p_sandbox_timers[i]);
+    p_sandbox_timers = [];
+  }
+  function p_sandbox_later(fn, d) { p_sandbox_timers.push(setTimeout(fn, d)); }
+  function p_sandbox_caption(t) { p_sandbox_get('p-sandbox-caption').textContent = t; }
+
+  /* 卡片初始位（右侧待安放区）与目标位（对应房间） */
+  var p_sandbox_cards = {
+    docs:  { el: 'p-sandbox-card-docs',  from: { l: '66%', t: '8%'  }, home: { l: '4%',  t: '26%' } },
+    cache: { el: 'p-sandbox-card-cache', from: { l: '66%', t: '32%' }, home: { l: '32%', t: '18%' } },
+    pref:  { el: 'p-sandbox-card-pref',  from: { l: '66%', t: '56%' }, home: { l: '32%', t: '42%' } },
+    tmp:   { el: 'p-sandbox-card-tmp',   from: { l: '66%', t: '78%' }, home: { l: '4%',  t: '72%' } }
+  };
+  function p_sandbox_card(k) { return p_sandbox_get(p_sandbox_cards[k].el); }
+  function p_sandbox_move(el, pos) { el.style.left = pos.l; el.style.top = pos.t; }
+
+  /* 静默复位：清定时器 + 一切回到初始画面 */
+  function p_sandbox_silentReset() {
+    p_sandbox_clear();
+    for (var k in p_sandbox_cards) {
+      var c = p_sandbox_cards[k];
+      var el = p_sandbox_get(c.el);
+      el.style.transition = 'none';
+      p_sandbox_move(el, c.from);
+      el.classList.remove('p-sandbox-wrong', 'p-sandbox-shake', 'p-sandbox-gone');
+      void el.offsetWidth;
+      el.style.transition = '';
+    }
+    p_sandbox_get('p-sandbox-room-docs').classList.remove('p-sandbox-packed');
+    p_sandbox_get('p-sandbox-room-prefs').classList.remove('p-sandbox-packed');
+    p_sandbox_get('p-sandbox-room-caches').classList.remove('p-sandbox-nobackup', 'p-sandbox-danger');
+    p_sandbox_get('p-sandbox-room-tmp').classList.remove('p-sandbox-nobackup', 'p-sandbox-danger');
+    var truck = p_sandbox_get('p-sandbox-truck');
+    truck.style.transition = 'none';
+    truck.style.left = '100%';
+    void truck.offsetWidth;
+    truck.style.transition = '';
+  }
+
+  /* 不带动画地把卡片放进各自房间（分镜 2/3 需要已安放状态） */
+  function p_sandbox_placeAll() {
+    for (var k in p_sandbox_cards) {
+      var c = p_sandbox_cards[k];
+      var el = p_sandbox_get(c.el);
+      el.style.transition = 'none';
+      p_sandbox_move(el, c.home);
+      void el.offsetWidth;
+      el.style.transition = '';
+    }
+  }
+
+  /* 分镜 1：安放数据（含「缓存进错房间被弹出」） */
+  function p_sandbox_fxPlace() {
+    p_sandbox_caption('① 数据块依次出发，找自己的房间');
+    p_sandbox_later(function () {
+      p_sandbox_move(p_sandbox_card('docs'), p_sandbox_cards.docs.home);
+      p_sandbox_caption('报告.pdf → Documents：用户重要文件，会随系统备份');
+    }, 700);
+    p_sandbox_later(function () {
+      var el = p_sandbox_card('cache');
+      el.style.left = '6%';
+      el.style.top = '26%';
+      el.classList.add('p-sandbox-wrong');
+      p_sandbox_caption('图片缓存想挤进 Documents？门禁不给开');
+    }, 1900);
+    p_sandbox_later(function () {
+      p_sandbox_card('cache').classList.add('p-sandbox-shake');
+    }, 2600);
+    p_sandbox_later(function () {
+      var el = p_sandbox_card('cache');
+      el.classList.remove('p-sandbox-wrong', 'p-sandbox-shake');
+      p_sandbox_move(el, p_sandbox_cards.cache.home);
+      p_sandbox_caption('弹回重来：图片缓存 → Caches（可重新生成，不备份）');
+    }, 3400);
+    p_sandbox_later(function () {
+      p_sandbox_move(p_sandbox_card('pref'), p_sandbox_cards.pref.home);
+      p_sandbox_caption('深色模式设置 → Preferences：UserDefaults 的家');
+    }, 4400);
+    p_sandbox_later(function () {
+      p_sandbox_move(p_sandbox_card('tmp'), p_sandbox_cards.tmp.home);
+      p_sandbox_caption('分享用的临时文件 → tmp：用过即弃，别放重要的东西');
+    }, 5200);
+  }
+
+  /* 分镜 2：开始备份 */
+  function p_sandbox_fxBackup() {
+    p_sandbox_caption('② iCloud 备份卡车驶入小区');
+    p_sandbox_later(function () {
+      p_sandbox_get('p-sandbox-truck').style.left = '6%';
+    }, 500);
+    p_sandbox_later(function () {
+      p_sandbox_get('p-sandbox-room-docs').classList.add('p-sandbox-packed');
+      p_sandbox_get('p-sandbox-room-prefs').classList.add('p-sandbox-packed');
+      p_sandbox_get('p-sandbox-room-caches').classList.add('p-sandbox-nobackup');
+      p_sandbox_get('p-sandbox-room-tmp').classList.add('p-sandbox-nobackup');
+      p_sandbox_caption('打包装车：Documents 与 Library（Preferences 在内）被带走');
+    }, 1900);
+    p_sandbox_later(function () {
+      p_sandbox_caption('Caches 与 tmp 贴上「不备份」标签，留在原地');
+    }, 3100);
+  }
+
+  /* 分镜 3：模拟磁盘不足 */
+  function p_sandbox_fxDisk() {
+    p_sandbox_caption('③ 模拟磁盘空间不足…');
+    p_sandbox_later(function () {
+      p_sandbox_get('p-sandbox-room-caches').classList.add('p-sandbox-danger');
+      p_sandbox_get('p-sandbox-room-tmp').classList.add('p-sandbox-danger');
+      p_sandbox_card('cache').classList.add('p-sandbox-gone');
+      p_sandbox_card('tmp').classList.add('p-sandbox-gone');
+      p_sandbox_caption('Caches 与 tmp 闪红清空；Documents 纹丝不动——系统只清可再生数据');
+    }, 900);
+  }
+
+  function p_sandbox_play() {
+    p_sandbox_silentReset();
+    p_sandbox_fxPlace();
+    p_sandbox_later(p_sandbox_fxBackup, 6600);
+    p_sandbox_later(p_sandbox_fxDisk, 12200);
+  }
+  function p_sandbox_reset() {
+    p_sandbox_silentReset();
+    p_sandbox_caption('点击「▶ 播放」看完整故事，或用下方分镜按钮逐步演示');
+  }
+  p_sandbox_get('p-sandbox-play').addEventListener('click', p_sandbox_play);
+  p_sandbox_get('p-sandbox-reset').addEventListener('click', p_sandbox_reset);
+  p_sandbox_get('p-sandbox-scene-place').addEventListener('click', function () {
+    p_sandbox_silentReset();
+    p_sandbox_fxPlace();
+  });
+  p_sandbox_get('p-sandbox-scene-backup').addEventListener('click', function () {
+    p_sandbox_silentReset();
+    p_sandbox_placeAll();
+    p_sandbox_fxBackup();
+  });
+  p_sandbox_get('p-sandbox-scene-disk').addEventListener('click', function () {
+    p_sandbox_silentReset();
+    p_sandbox_placeAll();
+    p_sandbox_fxDisk();
+  });
+  p_sandbox_reset();
+})();
+</script>
+</body>
+</html>

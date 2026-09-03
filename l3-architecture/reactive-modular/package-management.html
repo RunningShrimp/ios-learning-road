@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>依赖管理 SPM 与 CocoaPods · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-package-management- */
+.p-package-management-topbar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:10px; font-size:13px; color:#475569; }
+.p-package-management-mode { border:1px solid #cbd5e1; background:#fff; border-radius:999px; padding:4px 12px; font-size:12.5px; cursor:pointer; color:#475569; }
+.p-package-management-mode.p-package-management-on { background:#0a84ff; color:#fff; border-color:#0a84ff; }
+.p-package-management-flexrow { display:flex; gap:12px; flex-wrap:wrap; }
+.p-package-management-listbox { flex:0 0 200px; border:1.5px solid #0a84ff; border-radius:10px; background:#eff6ff; padding:8px 10px; font-size:12.5px; color:#1e40af; }
+.p-package-management-listbox b { display:block; font-size:12.5px; margin-bottom:6px; }
+.p-package-management-lrow { background:#fff; border:1px solid #93c5fd; border-radius:6px; padding:4px 8px; margin-bottom:5px; font-size:12px; color:#334155; transition:box-shadow .3s, border-color .3s; }
+.p-package-management-lrow.p-package-management-hl { border-color:#0a84ff; box-shadow:0 0 0 2px rgba(10,132,255,.25); }
+.p-package-management-tip { margin:4px 0 0; font-size:11px; color:#64748b; }
+.p-package-management-treewrap { flex:1 1 340px; overflow-x:auto; }
+.p-package-management-tree { position:relative; min-width:360px; height:190px; border:2px solid #1f2937; border-radius:10px; background:#111827; padding:6px; transition:border-color .5s; }
+.p-package-management-tree > b { display:block; font-size:12px; color:#9ca3af; font-weight:600; }
+.p-package-management-tree.p-package-management-tree-ok { border-color:#34d399; }
+.p-package-management-node { position:absolute; transform:translateX(-50%); border:1px solid #4b5563; background:#1f2937; color:#e5e7eb; border-radius:8px; padding:4px 10px; font-size:12px; white-space:nowrap; opacity:0; transition:opacity .5s, background .4s, border-color .4s; cursor:pointer; z-index:2; }
+.p-package-management-node.p-package-management-show { opacity:1; }
+.p-package-management-node.p-package-management-clash { animation:p-package-management-clashblink .5s ease 3; border-color:#ef4444; background:#7f1d1d; }
+@keyframes p-package-management-clashblink { 50% { background:#ef4444; color:#fff; } }
+.p-package-management-node.p-package-management-dim { opacity:.3; text-decoration:line-through; }
+.p-package-management-node.p-package-management-ok { border-color:#34d399; background:#064e3b; }
+.p-package-management-ln { position:absolute; width:2px; height:2px; background:#4b5563; opacity:0; transition:opacity .5s; }
+.p-package-management-ln.p-package-management-show { opacity:1; }
+.p-package-management-safe { margin-top:10px; border:1.5px dashed #94a3b8; border-radius:10px; background:#f8fafc; padding:8px 10px; font-size:12.5px; color:#334155; }
+.p-package-management-paper { margin-top:6px; background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:6px 10px; font-size:12px; color:#166534; opacity:0; transform:translateY(6px); transition:opacity .5s, transform .5s; }
+.p-package-management-paper.p-package-management-show { opacity:1; transform:none; }
+.p-package-management-wheel { display:flex; align-items:flex-end; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:6px; }
+.p-package-management-vbox { width:84px; border:2px solid #cbd5e1; border-radius:10px; background:#fff; text-align:center; padding:8px 4px; transition:all .4s; }
+.p-package-management-vbox i { font-style:normal; display:block; font-size:32px; font-weight:700; color:#334155; }
+.p-package-management-vbox span { font-size:11px; color:#64748b; }
+.p-package-management-vbox.p-package-management-pg { border-color:#16a34a; background:#f0fdf4; transform:scale(1.08); }
+.p-package-management-vbox.p-package-management-pg i { color:#16a34a; }
+.p-package-management-vbox.p-package-management-pb { border-color:#2563eb; background:#eff6ff; transform:scale(1.08); }
+.p-package-management-vbox.p-package-management-pb i { color:#2563eb; }
+.p-package-management-vbox.p-package-management-pr { border-color:#dc2626; background:#fef2f2; transform:scale(1.12); }
+.p-package-management-vbox.p-package-management-pr i { color:#dc2626; }
+.p-package-management-dot { font-size:30px; font-weight:700; color:#94a3b8; padding-bottom:26px; }
+.p-package-management-svnote { margin-top:12px; text-align:center; font-size:13px; color:#334155; background:#fff; border:1px dashed #b9c8de; border-radius:8px; padding:8px 12px; min-height:22px; }
+.p-package-management-warnbox { margin-top:8px; text-align:center; font-size:12.5px; color:#b91c1c; background:#fef2f2; border:1.5px solid #ef4444; border-radius:8px; padding:6px 10px; opacity:0; transition:opacity .4s; }
+.p-package-management-warnbox.p-package-management-show { opacity:1; }
+</style>
+</head>
+<body data-layer="l3" data-module="reactive-modular" data-point="package-management">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L3 架构 · 响应式与组件化</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>依赖管理 SPM 与 CocoaPods</h1>
+    <div class="tag-row">
+      <span class="tag tag-adv">进阶</span>
+    </div>
+    <p class="kp-meta">响应式与组件化 · 预计 20 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>依赖管理工具帮你回答三个问题：项目用了哪些第三方库（<strong>依赖清单</strong>）、每个库用哪个版本（<strong>版本解析与锁定</strong>）、这些库自己又依赖谁（<strong>依赖图</strong>）。iOS 世界的两大主角：Apple 官方的 <strong>Swift Package Manager（SPM）</strong>与社区老牌的 <strong>CocoaPods</strong>。</p>
+    <p>为什么需要它？手动管理依赖 = 把别人的源码拖进工程：升级全靠手工重拖；库 A 要 2.0、库 B 只要 1.x，版本打架没人仲裁；团队每个人库版本不同，“我电脑上能跑”名场面天天上演。</p>
+    <p>怎么用（五步）：</p>
+    <ul>
+      <li>把“我依赖了谁”写进<strong>清单</strong>：SPM 写在 Package.swift（声明仓库地址 + 版本规则），CocoaPods 写在 Podfile。</li>
+      <li><strong>解析安装</strong>：SPM 由 Xcode 自动解析拉取；CocoaPods 执行 pod install，生成 Pods 工程，并产出 Podfile.lock。</li>
+      <li>理解<strong>依赖图</strong>：工具按清单递归拉取“库的库”，形成“谁依赖谁”的有向图；出现版本分歧时按版本规则仲裁。</li>
+      <li>版本号用<strong>语义化版本（SemVer）</strong>：主版本.次版本.修订号——主版本升级可能不兼容（大改），次版本是向后兼容的新功能，修订号只是修 bug。</li>
+      <li>认识<strong>锁文件</strong>：CocoaPods 的 Podfile.lock / SPM 的 Package.resolved 记录“实际解析出的精确版本”，App 工程应提交到 git，保证全团队和 CI 用同一套版本。</li>
+    </ul>
+    <p>“清单 → 依赖树 → 冲突仲裁 → 锁定”这条链路长什么样？看第 3 节动画，一路演给你看。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：超市采购 + 保质期管理</strong><p>开餐厅不能每次缺盐都现做（手动拖源码），而是写好采购清单（Package.swift / Podfile）让采购员统一进货。同一种酱油有不同批次（版本号）：换了新做法要多放一种新配料，是“次版本 +1”（向后兼容的新功能）；整个配方重做、老菜谱可能做不出原味，是“主版本 +1”（可能不兼容）；只是把破掉的瓶子补货，是“修订号 +1”（修 bug）。进货小票（Podfile.lock / Package.resolved）记下这次实际进的批次，全店后厨照单用料（团队版本一致）。<em>类比不成立的地方</em>：超市进货还能混批次凑合用，依赖管理里主版本不兼容是硬约束、混不得；而且供应链一般不会“A 要 B、B 又要 A”，依赖图却可能出现循环依赖，需要工具和人守护。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-package-management-stage">
+        <div class="p-package-management-topbar">
+          <span>演示剧情：</span>
+          <button type="button" class="p-package-management-mode p-package-management-on" id="p-package-management-m-conflict">版本冲突演示</button>
+          <button type="button" class="p-package-management-mode" id="p-package-management-m-semver">SemVer 演示</button>
+        </div>
+        <div id="p-package-management-conflict">
+          <div class="p-package-management-flexrow">
+            <div class="p-package-management-listbox">
+              <b>📦 采购清单（Package.swift / Podfile）</b>
+              <div class="p-package-management-lrow" id="p-package-management-row1">NetworkKit "~&gt; 2.3.0"</div>
+              <div class="p-package-management-lrow" id="p-package-management-row2">Charts "1.4.0"</div>
+              <p class="p-package-management-tip">清单声明依赖：我要谁 + 版本规则</p>
+            </div>
+            <div class="p-package-management-treewrap">
+              <div class="p-package-management-tree" id="p-package-management-tree">
+                <b>🧩 依赖树（工具递归解析，点节点看它还依赖谁）</b>
+                <i class="p-package-management-ln" style="left:50%; top:34px; height:12px;"></i>
+                <i class="p-package-management-ln" style="left:22%; top:46px; width:52%;"></i>
+                <i class="p-package-management-ln" style="left:22%; top:46px; height:14px;"></i>
+                <i class="p-package-management-ln" style="left:74%; top:46px; height:14px;"></i>
+                <i class="p-package-management-ln" style="left:22%; top:88px; height:14px;"></i>
+                <i class="p-package-management-ln" style="left:6%; top:102px; width:52%;"></i>
+                <i class="p-package-management-ln" style="left:6%; top:102px; height:18px;"></i>
+                <i class="p-package-management-ln" style="left:34%; top:102px; height:18px;"></i>
+                <i class="p-package-management-ln" style="left:74%; top:88px; height:16px;"></i>
+                <i class="p-package-management-ln" style="left:58%; top:104px; width:16%;"></i>
+                <i class="p-package-management-ln" style="left:58%; top:104px; height:16px;"></i>
+                <span class="p-package-management-node" id="p-package-management-node0" data-name="你的 App" data-deps="直接依赖：NetworkKit、Charts" style="left:50%; top:6px;">你的 App</span>
+                <span class="p-package-management-node" id="p-package-management-node1" data-name="NetworkKit" data-deps="还依赖：CryptoLib 1.2、Logger" style="left:22%; top:60px;">NetworkKit</span>
+                <span class="p-package-management-node" id="p-package-management-node2" data-name="Charts" data-deps="还依赖：Logger" style="left:74%; top:60px;">Charts</span>
+                <span class="p-package-management-node" id="p-package-management-node3" data-name="CryptoLib" data-deps="叶子节点：不再依赖别的库" style="left:6%; top:120px;">CryptoLib 1.2</span>
+                <span class="p-package-management-node" id="p-package-management-node4" data-name="Logger 3.0" data-deps="叶子节点：NetworkKit 分支想要的版本" style="left:34%; top:120px;">Logger 3.0</span>
+                <span class="p-package-management-node" id="p-package-management-node5" data-name="Logger 3.1" data-deps="叶子节点：Charts 分支想要的版本" style="left:58%; top:120px;">Logger 3.1</span>
+              </div>
+            </div>
+          </div>
+          <div class="p-package-management-safe" id="p-package-management-safe">
+            🔒 版本锁保险箱（Podfile.lock / Package.resolved）
+            <div class="p-package-management-paper" id="p-package-management-paper">NetworkKit 2.3.4 · Charts 1.4.2 · CryptoLib 1.2.0 · Logger 3.1.0（精确版本）<br>🏷 全团队同一份 · 提交到 git</div>
+          </div>
+        </div>
+        <div id="p-package-management-semver" style="display:none;">
+          <div class="p-package-management-wheel">
+            <div class="p-package-management-vbox" id="p-package-management-vmaj"><i>2</i><span>主版本</span></div>
+            <div class="p-package-management-dot">.</div>
+            <div class="p-package-management-vbox" id="p-package-management-vmin"><i>3</i><span>次版本</span></div>
+            <div class="p-package-management-dot">.</div>
+            <div class="p-package-management-vbox" id="p-package-management-vpat"><i>0</i><span>修订号</span></div>
+          </div>
+          <div class="p-package-management-warnbox" id="p-package-management-warn">⚠️ 主版本升级可能不兼容！API 大改，升级前先全面回归</div>
+          <div class="p-package-management-svnote" id="p-package-management-svnote">点「▶ 播放」：看主版本.次版本.修订号 各自 +1 意味着什么</div>
+        </div>
+        <div class="p-package-management-svnote" id="p-package-management-cap">点「▶ 播放」：清单 → 依赖树 → 版本冲突 → 仲裁 → lock 锁定</div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-package-management-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-package-management-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：上半场看“依赖管理四步”——清单两行库飞上黑板长成依赖树，Logger 在两条分支上撞版本闪红，被工具仲裁归并成兼容版本，最后精确版本清单锁进保险箱；点树上任意节点能看“它还依赖了谁”。切到「SemVer 演示」看三段数字各自 +1 的含义。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>// Package.swift：SPM 的“采购清单”，声明模块名、依赖和产物
+// swift-tools-version:5.9
+import PackageDescription
+
+let package = Package(
+    name: "OrderModule",                       // 本包（模块）的名字
+    products: [
+        .library(name: "OrderModule", targets: ["OrderModule"]) // 对外提供的库
+    ],
+    dependencies: [                            // 我依赖谁：仓库地址 + 版本规则
+        .package(url: "https://github.com/example/NetworkKit.git",
+                 from: "2.3.0"),               // &gt;= 2.3.0 且 &lt; 3.0.0（不跨主版本）
+    ],
+    targets: [
+        .target(name: "OrderModule", dependencies: ["NetworkKit"]),
+        .testTarget(name: "OrderModuleTests", dependencies: ["OrderModule"]),
+    ]
+)</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "某库从 2.3.5 升级到 2.4.0，按语义化版本（SemVer）的约定，这次升级最可能意味着？",
+      "options": [
+        "主版本号变了，API 很可能不兼容，必须全面回归",
+        "次版本升级，通常是向后兼容地新增了功能",
+        "只是修了几个 bug，功能完全没变",
+        "版本号只是随机编号，升级前后没有任何约定含义"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错。主版本是第一段数字，2.3.5 → 2.4.0 主版本仍是 2，没有跨主版本。",
+        "1": "对。第二段数字 +1 即次版本升级，SemVer 约定次版本变更向后兼容。",
+        "2": "错。只修 bug 对应第三段修订号升级（如 2.3.5 → 2.3.6）；次版本升级意味着有新功能进来。",
+        "3": "错。SemVer 的意义正是让三段数字有明确约定：主.次.修订 = 大改.加功能.修 bug。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「Podfile.lock（或 SPM 的 Package.resolved）应该提交到 git，这样团队成员和 CI 拿到的是完全相同的依赖版本。」",
+      "answer": true,
+      "explain": {
+        "true": "对。对 App 工程而言，锁文件记录“实际解析出的精确版本”，提交后全团队与 CI 解析结果一致。",
+        "false": "不对。认为“锁文件是本地缓存不用提交”的后果是：每台机器各自解析，很容易复现“我这能跑你那不行”。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "同事报 bug：“我的项目能编译，你的编译不过，但我们改的是同一批文件。”你怀疑是依赖版本不一致。请说出排查思路和两个预防手段。",
+      "keywords": ["对比锁文件", "清单文件一致", "依赖图同库不同版本", "锁文件提交 git", "CI 固定版本规则"],
+      "reference": "排查：先对比双方锁文件（Podfile.lock / Package.resolved）和清单文件（Podfile / Package.swift）是否一致、是否都已提交齐全，再看依赖图里同一个库是否被解析出了不同版本。预防一：锁文件提交 git，升级依赖必须连同锁文件一起提交；预防二：版本规则别写太松（如用固定/大版本约束），并在 CI 里固定按锁文件解析。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="modularization.html">模块化与组件化</a><span class="rel-why">模块化把代码拆成一个一个包，“包与包怎么引用、版本怎么管”正是依赖管理要回答的问题。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">清单 = 要买什么；依赖图 = 采购员顺着清单挖出的完整货架；lock 文件 = 进货小票，全店照单用料。版本号口诀：「大改动主，加功能次，修 bug 修订」。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（很少单独深挖，但“你们用 SPM 还是 CocoaPods、为什么”几乎是组件化话题的固定尾声；SemVer 与锁文件是常被顺手考察的细节）</p>
+      <div class="followup"><strong>可能的追问：</strong>SPM 和 CocoaPods 的核心差异？为什么新项目多选 SPM？</div>
+      <div class="followup"><strong>可能的追问：</strong>两个第三方库依赖同一个库的不同主版本，怎么办？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>SPM 是 Apple 官方、Xcode 原生集成、直接参与构建；CocoaPods 是社区老牌、库覆盖广、生态成熟但需生成独立 Pods 工程——新项目默认优先 SPM，老项目看存量生态。主版本冲突是最难仲裁的硬冲突：避免为先——统一版本规则/必要时 fork 对齐，并用依赖图提前预判。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：依赖树冲突仲裁 + SemVer 转轮（p_package_management_ 前缀） */
+(function () {
+  'use strict';
+  var p_package_management_timers = [];
+  var p_package_management_running = false;
+  var p_package_management_paused = false;
+  var p_package_management_steps = [];
+  var p_package_management_idx = 0;
+  var p_package_management_mode = 'conflict';
+  var $ = function (id) { return document.getElementById('p-package-management-' + id); };
+  var p_pm_playBtn = $('play');
+  var p_pm_resetBtn = $('reset');
+  var p_pm_cap = $('cap');
+  var p_pm_defaultCaps = {
+    conflict: '点「▶ 播放」：清单 → 依赖树 → 版本冲突 → 仲裁 → lock 锁定',
+    semver: '点「▶ 播放」：看主版本.次版本.修订号 各自 +1 意味着什么'
+  };
+
+  function p_pm_after(d, fn) { p_package_management_timers.push(setTimeout(fn, d)); }
+  function p_pm_clearTimers() {
+    p_package_management_timers.forEach(function (t) { clearTimeout(t); });
+    p_package_management_timers = [];
+  }
+  function p_pm_capSet(t) { if (p_pm_cap) p_pm_cap.textContent = t; }
+
+  function p_pm_nodes() {
+    return Array.prototype.slice.call(document.querySelectorAll('.p-package-management-node'));
+  }
+  function p_pm_lines() {
+    return Array.prototype.slice.call(document.querySelectorAll('.p-package-management-ln'));
+  }
+  function p_pm_resetConflict() {
+    p_pm_nodes().forEach(function (n) {
+      n.classList.remove('p-package-management-show', 'p-package-management-clash', 'p-package-management-dim', 'p-package-management-ok');
+    });
+    p_pm_lines().forEach(function (l) { l.classList.remove('p-package-management-show'); });
+    var tree = $('tree');
+    if (tree) tree.classList.remove('p-package-management-tree-ok');
+    ['row1', 'row2'].forEach(function (id) {
+      var el = $(id);
+      if (el) el.classList.remove('p-package-management-hl');
+    });
+    var paper = $('paper');
+    if (paper) paper.classList.remove('p-package-management-show');
+  }
+  function p_pm_resetSemver() {
+    var m = $('vmaj'), n = $('vmin'), p = $('vpat');
+    if (m) { m.querySelector('i').textContent = '2'; m.classList.remove('p-package-management-pg', 'p-package-management-pb', 'p-package-management-pr'); }
+    if (n) { n.querySelector('i').textContent = '3'; n.classList.remove('p-package-management-pg', 'p-package-management-pb', 'p-package-management-pr'); }
+    if (p) { p.querySelector('i').textContent = '0'; p.classList.remove('p-package-management-pg', 'p-package-management-pb', 'p-package-management-pr'); }
+    var warn = $('warn');
+    if (warn) warn.classList.remove('p-package-management-show');
+  }
+
+  function p_pm_conflictSteps() {
+    return [
+      { d: 300, f: function () {
+          var r = $('row1');
+          if (r) r.classList.add('p-package-management-hl');
+          p_pm_capSet('① 清单声明依赖：我要 NetworkKit，版本规则 "~&gt; 2.3.0"（不跨主版本）');
+      } },
+      { d: 1100, f: function () {
+          var r = $('row2');
+          if (r) r.classList.add('p-package-management-hl');
+          p_pm_capSet('② Charts 也在清单上——工具开始顺着清单递归解析');
+      } },
+      { d: 1100, f: function () {
+          var n = $('node0');
+          if (n) n.classList.add('p-package-management-show');
+          p_pm_capSet('③ 从「你的 App」出发，依赖树长出主干');
+      } },
+      { d: 1100, f: function () {
+          p_pm_lines().forEach(function (l) { l.classList.add('p-package-management-show'); });
+          ['node1', 'node2'].forEach(function (id) { var n = $(id); if (n) n.classList.add('p-package-management-show'); });
+          p_pm_capSet('④ NetworkKit 和 Charts 挂上树——依赖图是“谁依赖谁”的有向图');
+      } },
+      { d: 1400, f: function () {
+          ['node3', 'node4', 'node5'].forEach(function (id) { var n = $(id); if (n) n.classList.add('p-package-management-show'); });
+          p_pm_capSet('⑤ 继续往下挖：NetworkKit 还带 CryptoLib 和 Logger，Charts 也带 Logger');
+      } },
+      { d: 1500, f: function () {
+          ['node4', 'node5'].forEach(function (id) { var n = $(id); if (n) n.classList.add('p-package-management-clash'); });
+          p_pm_capSet('⑥ 冲突！同一个 Logger，两条分支要的版本不一样（3.0 vs 3.1）');
+      } },
+      { d: 1600, f: function () {
+          var a = $('node4'), b = $('node5'), tree = $('tree');
+          if (a) { a.classList.remove('p-package-management-clash'); a.classList.add('p-package-management-dim'); }
+          if (b) { b.classList.remove('p-package-management-clash'); b.classList.add('p-package-management-ok'); }
+          if (tree) tree.classList.add('p-package-management-tree-ok');
+          p_pm_capSet('⑦ 工具按版本规则仲裁：归并成一个兼容版本，依赖树变绿');
+      } },
+      { d: 1500, f: function () {
+          var paper = $('paper');
+          if (paper) paper.classList.add('p-package-management-show');
+          p_pm_capSet('⑧ 解析结果锁进 lock 文件：精确版本全团队、CI 完全一致，提交到 git');
+      } },
+      { d: 1800, f: function () {
+          p_package_management_running = false;
+          if (p_pm_playBtn) p_pm_playBtn.textContent = '▶ 再来一遍';
+          p_pm_capSet('一轮结束。点树上任意节点看「它还依赖了谁」；或切到「SemVer 演示」看三段数字的含义');
+      } }
+    ];
+  }
+  function p_pm_semverSteps() {
+    function setBox(id, v, cls) {
+      var el = $(id);
+      if (!el) return;
+      el.querySelector('i').textContent = v;
+      if (cls) el.classList.add(cls);
+    }
+    function clearPulse() {
+      ['vmaj', 'vmin', 'vpat'].forEach(function (id) {
+        var el = $(id);
+        if (el) el.classList.remove('p-package-management-pg', 'p-package-management-pb', 'p-package-management-pr');
+      });
+    }
+    return [
+      { d: 300, f: function () {
+          setBox('vpat', '1', 'p-package-management-pg');
+          p_pm_capSet('修订号 +1：2.3.0 → 2.3.1 —— 只是修 bug（绿色小钉子），随时可升');
+      } },
+      { d: 2400, f: function () {
+          clearPulse();
+          p_pm_resetSemver();
+          setBox('vmin', '4', 'p-package-management-pb');
+          p_pm_capSet('次版本 +1：2.3.0 → 2.4.0 —— 向后兼容地新增了功能（蓝色小翅膀）');
+      } },
+      { d: 2400, f: function () {
+          clearPulse();
+          p_pm_resetSemver();
+          setBox('vmaj', '3', 'p-package-management-pr');
+          setBox('vmin', '0', '');
+          setBox('vpat', '0', '');
+          var warn = $('warn');
+          if (warn) warn.classList.add('p-package-management-show');
+          p_pm_capSet('主版本 +1：2.3.0 → 3.0.0 —— 整个配方重做，可能不兼容！');
+      } },
+      { d: 2600, f: function () {
+          p_package_management_running = false;
+          if (p_pm_playBtn) p_pm_playBtn.textContent = '▶ 再来一遍';
+          p_pm_capSet('口诀：大改动主，加功能次，修 bug 修订');
+      } }
+    ];
+  }
+
+  function p_pm_schedule(i) {
+    if (i >= p_package_management_steps.length) return;
+    p_package_management_idx = i;
+    p_pm_after(p_package_management_steps[i].d, function () {
+      if (!p_package_management_running) return;
+      p_package_management_steps[i].f();
+      p_pm_schedule(i + 1);
+    });
+  }
+
+  function p_pm_reset() {
+    p_pm_clearTimers();
+    p_package_management_running = false;
+    p_package_management_paused = false;
+    p_package_management_idx = 0;
+    p_pm_resetConflict();
+    p_pm_resetSemver();
+    p_pm_capSet(p_pm_defaultCaps[p_package_management_mode]);
+    if (p_pm_playBtn) p_pm_playBtn.textContent = '▶ 播放';
+  }
+
+  function p_pm_applyMode() {
+    var c = $('m-conflict'), s = $('m-semver');
+    if (c) c.classList.toggle('p-package-management-on', p_package_management_mode === 'conflict');
+    if (s) s.classList.toggle('p-package-management-on', p_package_management_mode === 'semver');
+    var pc = $('conflict'), ps = $('semver');
+    if (pc) pc.style.display = p_package_management_mode === 'conflict' ? '' : 'none';
+    if (ps) ps.style.display = p_package_management_mode === 'semver' ? '' : 'none';
+  }
+
+  if (p_pm_playBtn) p_pm_playBtn.addEventListener('click', function () {
+    if (p_package_management_running) {
+      p_pm_clearTimers();
+      p_package_management_running = false;
+      p_package_management_paused = true;
+      p_pm_playBtn.textContent = '▶ 继续';
+      return;
+    }
+    if (!p_package_management_paused) {
+      p_pm_resetConflict();
+      p_pm_resetSemver();
+      p_package_management_steps = p_package_management_mode === 'conflict' ? p_pm_conflictSteps() : p_pm_semverSteps();
+      p_package_management_idx = 0;
+    }
+    p_package_management_paused = false;
+    p_package_management_running = true;
+    p_pm_playBtn.textContent = '⏸ 暂停';
+    p_pm_schedule(p_package_management_idx);
+  });
+  if (p_pm_resetBtn) p_pm_resetBtn.addEventListener('click', p_pm_reset);
+  if ($('m-conflict')) $('m-conflict').addEventListener('click', function () {
+    p_package_management_mode = 'conflict';
+    p_pm_applyMode();
+    p_pm_reset();
+  });
+  if ($('m-semver')) $('m-semver').addEventListener('click', function () {
+    p_package_management_mode = 'semver';
+    p_pm_applyMode();
+    p_pm_reset();
+  });
+  p_pm_nodes().forEach(function (n) {
+    n.addEventListener('click', function () {
+      p_pm_capSet('「' + n.getAttribute('data-name') + '」' + n.getAttribute('data-deps'));
+    });
+  });
+  p_pm_applyMode();
+  p_pm_resetConflict();
+  p_pm_resetSemver();
+})();
+</script>
+</body>
+</html>

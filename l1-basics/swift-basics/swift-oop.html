@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>类、结构体与枚举 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-oop- */
+.p-oop-scene { min-height: 350px; display: flex; flex-direction: column; gap: 10px; }
+.p-oop-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.p-oop-act { flex: 1 1 300px; position: relative; border: 2px solid #dbe4f0; border-radius: 12px; background: #fbfdff; padding: 8px 10px; min-height: 238px; }
+.p-oop-act:hover { border-color: #bcd8fb; }
+.p-oop-acttitle { text-align: center; font-weight: 800; font-size: 13.5px; color: #475569; }
+.p-oop-card {
+  position: absolute; padding: 5px 10px; border-radius: 8px; font-weight: 700; font-size: 12.5px;
+  font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  transition: opacity .45s ease, transform .45s ease;
+}
+.p-oop-u1 { left: 5%; top: 52px; background: #fdecec; border: 2px solid #f5c2c2; color: #dc2626; }
+.p-oop-u2 { right: 5%; top: 52px; background: #e3f0ff; border: 2px solid #bcd8fb; color: #0a84ff; }
+.p-oop-v1 { left: 5%; bottom: 66px; background: #fffbeb; border: 2px solid #fdba74; color: #b45309; }
+.p-oop-v2 { right: 5%; bottom: 66px; background: #fffbeb; border: 2px solid #fdba74; color: #b45309; }
+.p-oop-hidden { opacity: 0; transform: scale(.4); }
+.p-oop-copier { position: absolute; right: 14%; top: 8px; font-size: 24px; text-align: center; line-height: 1.15; }
+.p-oop-copiername { display: block; font-size: 11px; color: #64748b; font-weight: 700; }
+.p-oop-gold {
+  position: absolute; left: 50%; top: 12px; transform: translateX(-50%);
+  background: linear-gradient(#fef9c3, #fde68a); border: 2px solid #d4a017; color: #92400e;
+  border-radius: 10px; padding: 5px 12px; font-weight: 800; font-size: 13px;
+  font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+.p-oop-wires { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .5s ease; pointer-events: none; }
+.p-oop-wires.p-oop-on { opacity: 1; }
+.p-oop-wline { stroke: #d4a017; stroke-width: 2; }
+.p-oop-count { position: absolute; left: 8px; bottom: 34px; font-size: 12.5px; font-weight: 700; color: #475569; }
+.p-oop-note { position: absolute; left: 8px; bottom: 8px; font-size: 12px; color: #0a84ff; font-weight: 700; min-height: 18px; }
+.p-oop-flash { animation: p-oop-flash .6s ease 2; }
+@keyframes p-oop-flash { 50% { box-shadow: 0 0 0 5px rgba(212,160,23,.35); } }
+.p-oop-banner {
+  display: none; text-align: center; font-weight: 800; color: #fff; background: #0a84ff;
+  border-radius: 9px; padding: 7px 14px; font-size: 14px;
+}
+.p-oop-banner.p-oop-show { display: block; animation: p-oop-pop .45s ease; }
+@keyframes p-oop-pop { 40% { transform: scale(1.05); } }
+.p-oop-caption { font-size: 13px; color: #0a84ff; font-weight: 600; min-height: 20px; }
+.p-oop-card { cursor: default; }
+.p-oop-gold { box-shadow: 0 2px 6px rgba(212,160,23,.25); }
+.p-oop-copier { transition: transform .3s ease; }
+.p-oop-act:hover .p-oop-copier { transform: rotate(-6deg); }
+.p-oop-wline { stroke-linecap: round; }
+@media (max-width: 640px) {
+  .p-oop-act { flex-basis: 100%; }
+}
+</style>
+</head>
+<body data-layer="l1" data-module="swift-basics" data-point="swift-oop">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L1 入门 · Swift 语言基础</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>类、结构体与枚举</h1>
+    <div class="tag-row">
+      <span class="tag tag-hf">面试高频</span>
+    </div>
+    <p class="kp-meta">Swift 语言基础 · 预计 25 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p><code>class</code> 和 <code>struct</code> 是自定义类型的「模具」：把相关的数据（属性）和操作（方法）打包成一个整体；<code>enum</code> 是「有限的选项清单」，同样能带属性和方法。三者是 Swift 组织代码的三种模具，也是你从「写语句」迈向「建类型」的第一步。</p>
+    <p>为什么需要它？「一个用户」没法只用零散的 String 和 Int 表达，数据散落一地还容易张冠李戴。打包成 <code>struct User</code> 后，数据和操作聚在一起，类型本身就是文档。而模具选错（该用值类型的地方用了类）会带来「一处改动、处处遭殃」的共享状态 bug。</p>
+    <p>怎么用？五条选型与用法：</p>
+    <ol>
+      <li>默认首选 <code>struct</code>（Swift 官方风格）：<code>Int</code>、<code>String</code>、<code>Array</code> 在 Swift 里其实都是结构体。</li>
+      <li>只有需要「继承、引用共享、生命周期管理」时才用 <code>class</code>；类必须写 <code>init</code> 初始化属性，方法里用 <code>self</code> 指代当前对象。</li>
+      <li><code>enum</code> 用于「选项有限且互斥」：如网络状态加载中/成功/失败，绝不可能同时是两种。</li>
+      <li>协议（<code>protocol</code>)初识：一张「能力清单」，只声明要会什么（方法签名），谁遵守谁签名谁实现。</li>
+      <li>核心差异记牢：struct/enum 是值类型（赋值即整体拷贝，各改各的），class 是引用类型（赋值只传地址，一改全改）。</li>
+    </ol>
+    <p>第 3 节动画左右两幕同台对比：左幕 struct 赋值像复印机吐出独立副本，计数器变 2 个；右幕 class 赋值只发了一条链接，金盒始终只有 1 个——然后各改一次名字，结局完全不同。</p>
+    <p>新手两个高频坑：一是以为 <code>let</code> 修饰的类实例什么都不能改——<code>let</code> 只锁「引用不能再指向别的对象」，属性能不能改由属性自己的声明决定；二是把 enum 当成「高级常量」——它的价值在于穷举所有合法选项，让编译器帮你查漏。</p>
+    <p>三种模具怎么选，先记这张对照表：</p>
+    <table style="width:100%; border-collapse:collapse; font-size:13.5px; margin-bottom:10px;">
+      <tr style="background:#eef6ff;">
+        <th style="border:1px solid #dbe4f0; padding:5px 8px; text-align:left;">模具</th>
+        <th style="border:1px solid #dbe4f0; padding:5px 8px; text-align:left;">赋值时发生什么</th>
+        <th style="border:1px solid #dbe4f0; padding:5px 8px; text-align:left;">典型用途</th>
+      </tr>
+      <tr>
+        <td style="border:1px solid #dbe4f0; padding:5px 8px;"><code>struct</code></td>
+        <td style="border:1px solid #dbe4f0; padding:5px 8px;">整体拷贝，各改各的</td>
+        <td style="border:1px solid #dbe4f0; padding:5px 8px;">模型、配置、坐标等默认首选</td>
+      </tr>
+      <tr>
+        <td style="border:1px solid #dbe4f0; padding:5px 8px;"><code>enum</code></td>
+        <td style="border:1px solid #dbe4f0; padding:5px 8px;">整体拷贝（也是值类型）</td>
+        <td style="border:1px solid #dbe4f0; padding:5px 8px;">有限互斥的状态：加载中/成功/失败</td>
+      </tr>
+      <tr>
+        <td style="border:1px solid #dbe4f0; padding:5px 8px;"><code>class</code></td>
+        <td style="border:1px solid #dbe4f0; padding:5px 8px;">只传地址，一改全改</td>
+        <td style="border:1px solid #dbe4f0; padding:5px 8px;">需要继承、共享或生命周期管理时</td>
+      </tr>
+    </table>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：复印件 vs 在线文档链接</strong><p>把一份表格（struct）复印给朋友，你之后在原件上涂改，朋友手里的复印件纹丝不动——赋值拷贝、互不影响；而发一个在线文档链接（class），所有人打开的是同一份，谁改一处大家全都看到——引用共享、一改全改。→ 映射：值类型 vs 引用类型的全部直觉。边界：Swift 的拷贝是精确完整的（没有复印件的走样），引用也不存在「链接权限」问题；「数组等标准库结构体拷贝很贵吗」的疑虑留给 L2 的写时复制。</p></div>
+    <div class="analogy-card"><strong>类比 2：饮料机按钮</strong><p>enum 像饮料机的可乐/雪碧/橙汁三个按钮——按下后的结果必然是三者之一，不存在「第四种」，也不存在「既是可乐又是雪碧」。→ 映射：枚举穷举所有合法选项，编译器据此帮你查漏。边界：Swift 的枚举还能给每个选项「附带数据」（关联值），生活里的按钮没有这个能力，入门阶段先记住「有限选项」即可。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-oop-stage">
+        <!-- 左幕：struct 赋值 = 复印机吐副本，计数器 1 → 2，改副本互不影响 -->
+        <!-- 右幕：class 赋值 = 发链接，金线连住同一个金盒，计数器始终 1，一改全改 -->
+        <div class="p-oop-scene">
+          <div class="p-oop-row">
+            <div class="p-oop-act">
+              <div class="p-oop-acttitle">struct 值类型</div>
+              <div class="p-oop-card p-oop-u1" id="p-oop-u1">u1: name = 小明</div>
+              <div class="p-oop-copier">🖨<span class="p-oop-copiername">复印机</span></div>
+              <div class="p-oop-card p-oop-u2 p-oop-hidden" id="p-oop-u2">u2: name = 小明</div>
+              <div class="p-oop-count" id="p-oop-count-s">内存中的对象：1 个</div>
+              <div class="p-oop-note" id="p-oop-note-s"></div>
+            </div>
+            <div class="p-oop-act">
+              <div class="p-oop-acttitle">class 引用类型</div>
+              <svg class="p-oop-wires" id="p-oop-wires" viewBox="0 0 100 100" preserveAspectRatio="none">
+                <line x1="18" y1="66" x2="50" y2="20" class="p-oop-wline" vector-effect="non-scaling-stroke"></line>
+                <line x1="82" y1="66" x2="50" y2="20" class="p-oop-wline" vector-effect="non-scaling-stroke"></line>
+              </svg>
+              <div class="p-oop-gold" id="p-oop-gold">📦 金盒: name = 旺财</div>
+              <div class="p-oop-card p-oop-v1" id="p-oop-v1">v1（链接）</div>
+              <div class="p-oop-card p-oop-v2 p-oop-hidden" id="p-oop-v2">v2（链接）</div>
+              <div class="p-oop-count" id="p-oop-count-c">内存中的对象：1 个</div>
+              <div class="p-oop-note" id="p-oop-note-c"></div>
+            </div>
+          </div>
+          <div class="p-oop-banner" id="p-oop-banner">拿不准就用 struct</div>
+          <div class="p-oop-caption" id="p-oop-caption">…</div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-oop-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-oop-b-assign-s">struct 赋值演示</button>
+        <button type="button" class="demo-btn" id="p-oop-b-mod-s">修改副本</button>
+        <button type="button" class="demo-btn" id="p-oop-b-assign-c">class 赋值演示</button>
+        <button type="button" class="demo-btn" id="p-oop-b-mod-c">修改链接端</button>
+        <button type="button" class="demo-btn" id="p-oop-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：盯住两个计数器——struct 赋值后「2 个对象」，class 赋值后仍是「1 个对象」；再分别改一次名字，左边只有副本变，右边金盒和两张链接卡一起变。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>// struct: 值类型, 赋值即拷贝 (Swift 默认首选)
+struct User {
+    var name: String
+    var age: Int
+    func introduce() -&gt; String { "我是\(name), \(age)岁" }
+}
+var u1 = User(name: "小明", age: 18)
+var u2 = u1                 // 拷贝出一份全新的
+u2.name = "小红"             // 只改副本
+print(u1.name, u2.name)     // 小明 小红 —— 互不影响
+print(u1.introduce())
+
+// class: 引用类型, 赋值共享同一个对象
+class Dog {
+    var name: String
+    init(name: String) { self.name = name }   // init 负责给属性赋初值
+    func bark() { print("\(name): 汪!") }
+}
+let d1 = Dog(name: "旺财")
+let d2 = d1                 // 复制的是"地址", 不是对象
+d2.name = "大黄"
+print(d1.name)              // 大黄 —— 一改全改 (let 也能改属性!)
+
+// protocol: 能力清单, 谁遵守谁实现
+protocol Flyable { func fly() }
+struct Bird: Flyable {
+    func fly() { print("扑棱扑棱") }
+}
+Bird().fly()</code></pre>
+    <p style="font-size:14px; color:#475569;">运行结果对照：<code>print(u1.name, u2.name)</code> 输出「小明 小红」——struct 两份独立；<code>print(d1.name)</code> 输出「大黄」——class 一改全改，而且 <code>d1</code> 是 let 声明也拦不住属性被改。</p>
+    <ul style="font-size:14px; color:#475569;">
+      <li><code>Bird().fly()</code> 输出「扑棱扑棱」——struct 遵守协议后必须实现 <code>fly()</code>，少写就编译报错。</li>
+      <li>把 <code>struct User</code> 改成 <code>class User</code> 再跑一遍：<code>u2.name = "小红"</code> 之后 <code>u1.name</code> 也会变成「小红」——模具一换，语义全变。</li>
+      <li>class 忘写 <code>init</code> 或漏初始化任何一个属性，都过不了编译——这是 Swift 逼你「出生时就完整」。</li>
+    </ul>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "运行以下代码，输出是？struct Point { var x = 0 }；var p1 = Point()；var p2 = p1；p2.x = 99；print(p1.x)",
+      "options": [
+        "99",
+        "0",
+        "编译错误",
+        "nil"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错误，这是引用类型 class 才有的行为；struct 赋值是完整拷贝，改副本不影响原件。",
+        "1": "正确，Point 是值类型，p2 是独立副本，p1.x 保持初始值 0。",
+        "2": "错误，p1 是 var 声明的结构体，修改其 var 属性完全合法。",
+        "3": "错误，x 是非可选的 Int，不存在 nil。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "已知 class Dog { var name = \"旺财\" }，执行 let d = Dog() 后再执行 d.name = \"大黄\" 会编译报错，因为 d 是 let 声明的。",
+      "answer": false,
+      "explain": {
+        "true": "选「正确」不对：这是把 let 的作用想成了「锁死一切」——let 锁的是「引用不能再指向别的对象」。",
+        "false": "正确。对象内部的属性能不能改由属性自己的声明决定，name 是 var 所以能改。对比记忆：let 修饰的 struct 才是真正的整体不可变，想连引用一起锁死要让属性也是 let。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "设计一个「银行账户」类型，你会选 struct 还是 class？给出一个理由即可。",
+      "keywords": ["引用", "拷贝", "继承", "mutating", "需求"],
+      "reference": "开放题，言之成理即可。选 class：账户余额应当是「同一份」被多方（柜台、App、转账系统）同时看到，引用语义天然共享，且将来可能按账户种类继承扩展。选 struct：值拷贝能避免多处代码意外共享同一份状态、更安全，配合 mutating 方法同样能表达修改。关键不在选哪个，而在能否说清「值/引用语义」与真实需求的对应关系。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/swift-basics/swift-vars.html">变量、常量与基本类型</a><span class="rel-why">属性就是「打包进类型的变量」，先把值与类型弄扎实。</span></div>
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/swift-basics/swift-functions.html">函数与参数</a><span class="rel-why">方法就是「打包进类型的函数」，本课只是把原材料装进模具。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l2-advanced/memory-arc/value-reference.html">值类型与引用类型</a><span class="rel-why">本课只点到「值 vs 引用」的现象；L2 将深挖拷贝成本、ARC 引用计数与循环引用——先懂「一改全改」，才能懂 ARC 为什么靠数引用来决定释放。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">struct 拷贝，class 共享；拿不准，用 struct</p>
+      <p style="margin-top:10px; font-size:14px; color:#475569;">配套记忆卡：三种模具各司其职——struct 打包数据、enum 穷举选项、class 留给继承与共享；protocol 是能力清单，谁遵守谁实现。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（值类型 vs 引用类型是 Swift 与 OC 的核心分野，几乎每场面试都会问，且能一路追问到 ARC 和线程安全）</p>
+      <div class="followup"><strong>可能的追问：</strong>struct 的方法要修改自身属性，为什么必须加 mutating？</div>
+      <div class="followup"><strong>可能的追问：</strong>为什么说 Swift 标准库大部分是 struct 而不是 class？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>值类型的方法默认拿到的是一份只读的 self，修改属性等于整体替换，所以要 mutating 显式声明；标准库偏好 struct 是因为值语义没有共享可变状态、没有继承负担、拷贝开销可控——数组等大集合靠写时复制（COW）优化，可留作 L2 引子。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：函数与变量名加 p_oop_ 前缀。无 console 报错；重置恢复初始状态；重放前清理定时器。 */
+(function () {
+  'use strict';
+  var p_oop_timers = [];
+  function p_oop_get(id) { return document.getElementById(id); }
+  function p_oop_at(fn, ms) { p_oop_timers.push(setTimeout(fn, ms)); }
+  function p_oop_clearTimers() {
+    for (var i = 0; i < p_oop_timers.length; i++) clearTimeout(p_oop_timers[i]);
+    p_oop_timers = [];
+  }
+  function p_oop_cap(t) { p_oop_get('p-oop-caption').textContent = t; }
+  function p_oop_flash(el) {
+    el.classList.remove('p-oop-flash');
+    void el.offsetWidth;
+    el.classList.add('p-oop-flash');
+  }
+  /* 左幕：struct 赋值 = 复印一份独立副本（计数器 1 → 2） */
+  function p_oop_assignS() {
+    var u2 = p_oop_get('p-oop-u2');
+    u2.classList.remove('p-oop-hidden');
+    p_oop_flash(u2);
+    p_oop_get('p-oop-count-s').textContent = '内存中的对象：2 个';
+    p_oop_get('p-oop-note-s').textContent = '完整拷贝了一份';
+    p_oop_cap('struct：赋值 = 复印，内存里多出独立的一份');
+  }
+  /* 左幕：修改副本，原件不动 */
+  function p_oop_modS() {
+    var u2 = p_oop_get('p-oop-u2');
+    if (u2.classList.contains('p-oop-hidden')) {
+      p_oop_cap('先点「struct 赋值演示」生成副本，再改它');
+      return;
+    }
+    u2.textContent = 'u2: name = 小红';
+    p_oop_flash(u2);
+    p_oop_cap('struct：赋值 = 复印，各改各的——u1 纹丝不动');
+  }
+  /* 右幕：class 赋值 = 发链接，金线连住同一个金盒（计数器保持 1） */
+  function p_oop_assignC() {
+    var v2 = p_oop_get('p-oop-v2');
+    v2.classList.remove('p-oop-hidden');
+    p_oop_flash(v2);
+    p_oop_get('p-oop-wires').classList.add('p-oop-on');
+    p_oop_get('p-oop-note-c').textContent = '只复制了地址';
+    p_oop_get('p-oop-count-c').textContent = '内存中的对象：1 个';
+    p_oop_cap('class：赋值 = 传地址，v2 指向的还是同一个金盒');
+  }
+  /* 右幕：修改链接端，金盒一改全改 */
+  function p_oop_modC() {
+    var v2 = p_oop_get('p-oop-v2');
+    if (v2.classList.contains('p-oop-hidden')) {
+      p_oop_cap('先点「class 赋值演示」生成链接，再改它');
+      return;
+    }
+    var gold = p_oop_get('p-oop-gold');
+    gold.textContent = '📦 金盒: name = 大黄';
+    p_oop_flash(gold);
+    p_oop_flash(p_oop_get('p-oop-v1'));
+    p_oop_flash(v2);
+    p_oop_get('p-oop-banner').classList.add('p-oop-show');
+    p_oop_cap('class：赋值 = 传地址，一改全改');
+  }
+  function p_oop_reset() {
+    p_oop_clearTimers();
+    p_oop_get('p-oop-u1').textContent = 'u1: name = 小明';
+    var u2 = p_oop_get('p-oop-u2');
+    u2.textContent = 'u2: name = 小明';
+    u2.classList.add('p-oop-hidden');
+    p_oop_get('p-oop-count-s').textContent = '内存中的对象：1 个';
+    p_oop_get('p-oop-note-s').textContent = '';
+    p_oop_get('p-oop-gold').textContent = '📦 金盒: name = 旺财';
+    p_oop_get('p-oop-v2').classList.add('p-oop-hidden');
+    p_oop_get('p-oop-wires').classList.remove('p-oop-on');
+    p_oop_get('p-oop-count-c').textContent = '内存中的对象：1 个';
+    p_oop_get('p-oop-note-c').textContent = '';
+    p_oop_get('p-oop-banner').classList.remove('p-oop-show');
+    p_oop_cap('点「▶ 播放」：看两种赋值语义分道扬镳的那一刻');
+  }
+  function p_oop_playAll() {
+    p_oop_reset();
+    p_oop_assignS();
+    p_oop_at(p_oop_modS, 1400);
+    p_oop_at(p_oop_assignC, 3200);
+    p_oop_at(p_oop_modC, 4600);
+  }
+  /* 按钮绑定：播放全流程 / 两幕各自的赋值与修改 / 重置 */
+  p_oop_get('p-oop-play').addEventListener('click', p_oop_playAll);
+  p_oop_get('p-oop-b-assign-s').addEventListener('click', function () { p_oop_reset(); p_oop_assignS(); });
+  p_oop_get('p-oop-b-mod-s').addEventListener('click', p_oop_modS);
+  p_oop_get('p-oop-b-assign-c').addEventListener('click', function () { p_oop_reset(); p_oop_assignC(); });
+  p_oop_get('p-oop-b-mod-c').addEventListener('click', p_oop_modC);
+  p_oop_get('p-oop-reset').addEventListener('click', p_oop_reset);
+  /* 初始画面 */
+  p_oop_reset();
+})();
+</script>
+</body>
+</html>

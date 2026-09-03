@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Codable 与 JSON 解析 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：slug 为 codable-json，类名统一用短前缀 p-cj- */
+.p-cj-scene { border: 1px solid #dbe4f0; border-radius: 12px; background: #f8fbff; padding: 10px; }
+.p-cj-caption { text-align: center; font-weight: 700; color: #0a84ff; min-height: 22px; font-size: 13.5px; }
+.p-cj-world { position: relative; display: flex; gap: 10px; margin-top: 4px; }
+.p-cj-panel { flex: 1; border: 2px solid #cbd5e1; border-radius: 10px; background: #fff; padding: 8px; }
+.p-cj-title { font-size: 12px; font-weight: 800; color: #475569; margin-bottom: 6px; }
+.p-cj-line { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 11px; border-radius: 6px; padding: 4px 6px; margin-bottom: 4px; background: #f1f5f9; color: #334155; transition: background .3s, color .3s; word-break: break-all; }
+.p-cj-line.p-cj-hit { background: #dcfce7; color: #15803d; font-weight: 700; }
+.p-cj-line.p-cj-bad { background: #fee2e2; color: #b91c1c; font-weight: 700; }
+.p-cj-mid { flex: 1; position: relative; }
+.p-cj-decoder { border: 2px dashed #f59e0b; border-radius: 10px; background: #fffbeb; padding: 8px; }
+.p-cj-decodername { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; font-weight: 800; color: #92400e; }
+.p-cj-maptable { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 11px; color: #92400e; margin-top: 6px; line-height: 1.6; }
+.p-cj-lamp { position: absolute; right: 8px; top: 4px; font-size: 20px; opacity: .15; transition: opacity .3s, transform .3s; }
+.p-cj-lamp.p-cj-on { opacity: 1; transform: scale(1.2); }
+.p-cj-slip { margin-top: 8px; font-size: 11.5px; font-weight: 700; color: #b91c1c; background: #fef2f2; border: 1.5px solid #fca5a5; border-radius: 8px; padding: 6px; min-height: 50px; opacity: 0; transform: translateY(6px); transition: opacity .4s, transform .4s; }
+.p-cj-slip.p-cj-show { opacity: 1; transform: none; }
+.p-cj-slot { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 11px; border: 1.5px solid #dbe4f0; border-radius: 6px; padding: 5px 26px 5px 6px; margin-bottom: 4px; color: #334155; position: relative; transition: border-color .3s, background .3s; }
+.p-cj-slot::after { content: ''; position: absolute; right: 6px; top: 5px; font-size: 11px; font-weight: 800; opacity: 0; transition: opacity .3s; }
+.p-cj-slot.p-cj-done { border-color: #16a34a; background: #f0fdf4; }
+.p-cj-slot.p-cj-done::after { content: '✓'; color: #16a34a; opacity: 1; }
+.p-cj-slot.p-cj-err { border-color: #dc2626; background: #fef2f2; }
+.p-cj-slot.p-cj-err::after { content: '✗'; color: #dc2626; opacity: 1; }
+.p-cj-slot.p-cj-optional { border-color: #94a3b8; background: #f1f5f9; }
+.p-cj-slot.p-cj-optional::after { content: '允许为空'; color: #64748b; opacity: 1; }
+.p-cj-stamp { margin-top: 6px; text-align: center; font-weight: 800; color: #15803d; border: 2px solid #16a34a; border-radius: 999px; padding: 4px; opacity: 0; transform: scale(.6) rotate(-8deg); transition: all .4s; }
+.p-cj-stamp.p-cj-show { opacity: 1; transform: scale(1) rotate(-4deg); }
+.p-cj-usercard { margin-top: 6px; text-align: center; font-weight: 700; background: #0a84ff; color: #fff; border-radius: 8px; padding: 6px; opacity: 0; transform: translateY(10px); transition: all .5s; }
+.p-cj-usercard.p-cj-show { opacity: 1; transform: none; }
+.p-cj-fly { position: absolute; left: 6%; top: 46%; z-index: 4; font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 11px; font-weight: 700; background: #1e2430; color: #7dd3fc; border-radius: 8px; padding: 4px 8px; opacity: 0; transition: left 1s ease, opacity .3s; white-space: nowrap; }
+.p-cj-fixed { margin-top: 10px; font-size: 12px; color: #b45309; font-weight: 700; text-align: center; }
+.p-cj-modes { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+.p-cj-modebtn { border: 1.5px solid #cbd5e1; background: #fff; color: #64748b; border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.p-cj-modebtn.p-cj-on { border-color: #0a84ff; color: #0a84ff; background: #e3f0ff; }
+</style>
+</head>
+<body data-layer="l2" data-module="networking-json" data-point="codable-json">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L2 进阶 · 网络请求与 JSON</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>Codable 与 JSON 解析</h1>
+    <div class="tag-row">
+      <span class="tag tag-hf">面试高频</span>
+    </div>
+    <p class="kp-meta">网络请求与 JSON · 预计 25 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>JSON 是服务器最常用的数据格式——一段带引号和花括号的文本，比如 <code>{"id":1,"nick_name":"小王"}</code>。Codable 是 Swift 的「自动翻译协议」（它其实是 Decodable + Encodable 两个协议的合体）：让结构体遵循它，JSONDecoder 就能照着结构体的定义，把 JSON 文本自动变成 Swift 对象；反过来也能把对象变回 JSON。</p>
+    <p>为什么需要它？上一节拿到的是一大坨 JSON 字节，手动拆字符串既痛苦又容易错：漏字段、拼错 key、类型搞混，错了还悄悄生产脏数据。有了 Codable，字段映射交给编译器和系统完成，模型写错时错误会在解码阶段明确报出来，而不是悄悄带病上线。</p>
+    <p>怎么用？固定四步：</p>
+    <ol>
+      <li>照着 JSON 的「形状」定义 struct：嵌套的 JSON 对象就定义嵌套 struct，都遵循 Codable；</li>
+      <li>字段类型要和 JSON 值严格匹配（Int 对数字、String 对字符串）；可能缺失或为 null 的字段声明成 Optional；</li>
+      <li>JSON 字段名和 Swift 属性名不一致时，写 <code>CodingKeys</code> 枚举「改名映射」；</li>
+      <li>用 <code>JSONDecoder().decode(User.self, from: data)</code> 解码，字段对不上就抛错（怎么接住错误是下一节的事）。</li>
+    </ol>
+    <p>第 3 节动画把 JSONDecoder 演成一位「海关翻译官」：看它逐字段对表翻译、打勾放行，也看它在类型不匹配、字段缺失时如何亮红灯拒收。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：海关翻译官</strong><p>外国商家寄来一张外语报关单（JSON），字段名都是外文（<code>nick_name</code>）；海关翻译官（JSONDecoder）手里有一本对照表（struct 定义 + CodingKeys），逐栏核对：名字对得上就翻译，类型对得上就抄录，最后交给你一张本国格式的表格（Swift 对象）。→ 不像的地方：真人翻译碰到看不懂的地方会「猜着译」，JSONDecoder 极其严格——字段名对不上、类型不对（<code>"18"</code> 和 <code>18</code> 也算对不上）、栏位缺失，直接拒收并抛错，绝不含糊；正是这种较真让它可靠。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-codable-json-stage">
+        <div class="p-cj-scene">
+          <div class="p-cj-caption" id="p-cj-caption">点击「▶ 播放」，看 JSONDecoder 逐字段对表翻译</div>
+          <div class="p-cj-world">
+            <div class="p-cj-panel">
+              <div class="p-cj-title">📄 外语报关单（JSON）</div>
+              <div class="p-cj-line" id="p-cj-f-nick">"nick_name": "小王"</div>
+              <div class="p-cj-line" id="p-cj-f-id">"id": 1</div>
+              <div class="p-cj-line" id="p-cj-f-age">"age": 18</div>
+              <div class="p-cj-line" id="p-cj-f-addr">"address": {"city":"杭州","street":"文一西路"}</div>
+            </div>
+            <div class="p-cj-mid">
+              <div class="p-cj-decoder">
+                <div class="p-cj-title">🛃 海关翻译官</div>
+                <div class="p-cj-decodername">JSONDecoder</div>
+                <div class="p-cj-maptable">CodingKeys 对照表<br>nick_name → nickName</div>
+              </div>
+              <div class="p-cj-lamp" id="p-cj-lamp">🚨</div>
+              <div class="p-cj-slip" id="p-cj-slip"></div>
+            </div>
+            <div class="p-cj-panel">
+              <div class="p-cj-title">🧾 本国表格 · struct User</div>
+              <div class="p-cj-slot" id="p-cj-s-nick">nickName: String</div>
+              <div class="p-cj-slot" id="p-cj-s-id">id: Int</div>
+              <div class="p-cj-slot" id="p-cj-s-age">age: Int</div>
+              <div class="p-cj-slot" id="p-cj-s-addr">address: Address</div>
+              <div class="p-cj-stamp" id="p-cj-stamp">盖章：解码成功</div>
+              <div class="p-cj-usercard" id="p-cj-usercard">🧑 User 对象</div>
+            </div>
+            <div class="p-cj-fly" id="p-cj-fly">nick_name</div>
+          </div>
+          <div class="p-cj-fixed">固定标语：Optional 只解决「缺不缺」，不解决「类型对不对」</div>
+          <div class="p-cj-modes">
+            <button type="button" class="p-cj-modebtn p-cj-on" id="p-cj-mode-ok">正常 JSON</button>
+            <button type="button" class="p-cj-modebtn" id="p-cj-mode-bad">类型不匹配</button>
+            <button type="button" class="p-cj-modebtn" id="p-cj-mode-miss">字段缺失</button>
+          </div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-cj-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-cj-pause">⏸ 暂停</button>
+        <button type="button" class="demo-btn" id="p-cj-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：看字段卡从 JSON 报关单飞向翻译官、对表翻译后落进 struct 槽位；再用分支按钮看两种「拒收」——"18" 填不进 Int 槽（typeMismatch）、nick_name 整栏缺失（keyNotFound，用 Optional 补丁接住）。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>import Foundation
+
+// 服务器返回的 JSON（字段是 snake_case，age 可能为 null）
+// {"id":1,"nick_name":"小王","avatar_url":"a.png","age":null,
+//  "address":{"city":"杭州","street":"文一西路"}}
+
+struct User: Codable {
+    let id: Int
+    let nickName: String
+    let avatarURL: String
+    let age: Int?                  // 可能缺失或为 null → 用可选类型接
+    let address: Address           // 嵌套 JSON 对象 → 嵌套结构体
+
+    struct Address: Codable {
+        let city: String
+        let street: String
+    }
+
+    // CodingKeys：JSON 字段名和 Swift 属性名对不上时「改名」
+    enum CodingKeys: String, CodingKey {
+        case id
+        case nickName = "nick_name"
+        case avatarURL = "avatar_url"
+        case age, address          // 名字相同的字段可合并一行
+    }
+}
+
+// 解码：Data → 模型对象；对不上号就抛错（怎么接住是下一节的事）
+let json = #"{"id":1,"nick_name":"小王","avatar_url":"a.png","age":null,"address":{"city":"杭州","street":"文一西路"}}"#
+let user = try JSONDecoder().decode(User.self, from: Data(json.utf8))
+print(user.nickName)               // 小王：Swift 风格命名，与 JSON 解耦</code></pre>
+    <p style="font-size:14px; color:#475569;">注意 <code>try</code>：decode 可能抛错，这里先演示语法，正经的接法（do-catch / Result）在下一节。另外可给 JSONDecoder 设置 <code>keyDecodingStrategy = .convertFromSnakeCase</code> 全局转换 snake_case，省去逐个写 CodingKeys。</p>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "JSON 里字段叫「user_name」，Swift 结构体想用 userName 属性名，正确做法是？",
+      "options": [
+        "要求服务端把字段改成 userName",
+        "在 CodingKeys 枚举里写 case userName = \"user_name\"",
+        "属性名必须和 JSON 完全一致，Codable 不支持改名",
+        "先把 JSON 文本里的 user_name 全部替换成 userName 再解码"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错，客户端一般左右不了服务端字段命名，老接口更不可能为你改动。",
+        "1": "对。CodingKeys 就是负责 JSON key 与属性名映射的，属性名保持 Swift 风格，与 JSON 命名解耦。",
+        "2": "错，CodingKeys 正是官方提供的改名机制，属性名不必和 JSON 一致。",
+        "3": "错，能跑但极脆弱——字段值里若恰好含该词会被误伤，性能也差，属于奇技淫巧。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「JSON 里出现 age 的值是 \"18\"（字符串的 18），模型里 age 声明为 Int，JSONDecoder 会自动把它转成数字 18。」",
+      "answer": false,
+      "explain": {
+        "true": "选「正确」不对：错在「自动转换」这个假设——Codable 是严格类型匹配，Int 槽位遇到 String 会直接抛 typeMismatch（Expected to decode Int but found a string）。",
+        "false": "正确。正确做法是模型声明为 String，或自定义 init(from:) 手动转换；Optional 能容忍的是「字段缺失/null」，不是「类型不一致」。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "接口文档说 score 字段「可能不返回」。建模时 score 应声明成什么类型？为什么？",
+      "keywords": ["Optional", "Int?", "keyNotFound", "decodeIfPresent", "类型"],
+      "reference": "声明为可选类型 let score: Int?。字段缺失或为 null 时，非可选类型解码会抛 keyNotFound/valueNotFound；可选类型内部对应 decodeIfPresent，允许该字段缺席。但要注意 Optional 只解决「缺不缺」，类型仍要匹配，Int? 也接不住 \"90\" 这种字符串。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l2-advanced/networking-json/urlsession-basics.html">HTTP 与 URLSession</a><span class="rel-why">先会用 URLSession 拿到 data，才谈得上解析——本节的输入就是那一坨 JSON 字节。</span></div>
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/swift-basics/swift-optionals.html">可选类型与安全解包</a><span class="rel-why">可选值是接住「可能缺失字段」的基本工具，age: Int? 全靠它兜底。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l2-advanced/networking-json/error-handling.html">错误处理与 Result</a><span class="rel-why">decode 失败会抛错，必须学会正经接错——本节埋的「抛错」伏笔在这里兑现。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l2-advanced/persistence/file-archive.html">文件读写与归档</a><span class="rel-why">Codable 是双向的，本地存档章节用同一套结构体就能把对象归档成 JSON。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">照 JSON 摆模型，对不上就抛错</p>
+      <p style="margin-top:10px; font-size:14px; color:#475569;">配套记忆卡：名字对不上 → CodingKeys ／ 可能缺失或 null → Optional ／ 类型对不上 → 改类型或自定义解码。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（手写模型解析是 iOS 日常第一高频操作，几乎每轮涉及业务的面试都会碰到）</p>
+      <div class="followup"><strong>可能的追问：</strong>服务端字段全是 user_name 这种 snake_case，每个模型都要写 CodingKeys 吗？有没有全局办法？</div>
+      <div class="followup"><strong>可能的追问：</strong>解码失败了怎么定位原因？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>可给 JSONDecoder 设置 keyDecodingStrategy = .convertFromSnakeCase 全局转换，省事但遇到不规则字段仍需 CodingKeys 兜底，两者是取舍关系。定位失败：把抛出的 DecodingError 打印出来，它自带 keyNotFound / typeMismatch / valueNotFound 等分类和具体路径，能精确指到哪个字段出错。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：函数与变量名加 p_cj_ 前缀（slug: codable-json）。
+   无 console 报错；重置恢复初始状态；重放前清理定时器。 */
+(function () {
+  'use strict';
+  var p_cj_timers = [];
+  var p_cj_cursor = 0;
+  var p_cj_playing = false;
+  var p_cj_mode = 'ok';
+  function p_cj_get(id) { return document.getElementById(id); }
+  function p_cj_clear() {
+    for (var i = 0; i < p_cj_timers.length; i++) clearTimeout(p_cj_timers[i]);
+    p_cj_timers = [];
+  }
+  function p_cj_caption(t) { p_cj_get('p-cj-caption').textContent = t; }
+  function p_cj_setMode(m) {
+    p_cj_mode = m;
+    var map = { ok: 'p-cj-mode-ok', bad: 'p-cj-mode-bad', miss: 'p-cj-mode-miss' };
+    for (var k in map) p_cj_get(map[k]).classList.toggle('p-cj-on', k === m);
+  }
+  function p_cj_jump(el, pos) {
+    el.style.transition = 'none';
+    el.style.left = pos;
+    void el.offsetWidth;
+    el.style.transition = '';
+  }
+  function p_cj_idle() {
+    ['p-cj-f-nick', 'p-cj-f-id', 'p-cj-f-age', 'p-cj-f-addr'].forEach(function (id) {
+      p_cj_get(id).className = 'p-cj-line';
+    });
+    ['p-cj-s-nick', 'p-cj-s-id', 'p-cj-s-age', 'p-cj-s-addr'].forEach(function (id) {
+      p_cj_get(id).className = 'p-cj-slot';
+    });
+    p_cj_get('p-cj-lamp').classList.remove('p-cj-on');
+    p_cj_get('p-cj-slip').classList.remove('p-cj-show');
+    p_cj_get('p-cj-stamp').classList.remove('p-cj-show');
+    p_cj_get('p-cj-usercard').classList.remove('p-cj-show');
+    var fly = p_cj_get('p-cj-fly');
+    fly.style.opacity = '0';
+    p_cj_jump(fly, '6%');
+    /* 模式决定报关单长相 */
+    p_cj_get('p-cj-f-age').textContent = (p_cj_mode === 'bad') ? '"age": "18"（字符串）' : '"age": 18';
+    p_cj_get('p-cj-f-nick').textContent = (p_cj_mode === 'miss') ? '"nick_name": （这一栏缺失）' : '"nick_name": "小王"';
+  }
+  var p_cj_steps = [
+    { d: 900, f: function () { p_cj_idle(); p_cj_caption('海关翻译官上岗：逐栏核对报关单'); } },
+    { d: 2000, f: function () {
+        if (p_cj_mode === 'miss') {
+          p_cj_get('p-cj-f-nick').classList.add('p-cj-bad');
+          p_cj_get('p-cj-lamp').classList.add('p-cj-on');
+          p_cj_get('p-cj-s-nick').classList.add('p-cj-err');
+          p_cj_get('p-cj-slip').textContent = '错误单：keyNotFound —— nick_name 不见了';
+          p_cj_get('p-cj-slip').classList.add('p-cj-show');
+          p_cj_caption('① 报关单缺栏 → keyNotFound，解码当场抛错');
+          p_cj_timers.push(setTimeout(function () {
+            p_cj_get('p-cj-s-nick').className = 'p-cj-slot p-cj-optional';
+            p_cj_caption('「Optional 补丁」贴上：声明成可选类型就允许缺席');
+          }, 950));
+          return;
+        }
+        p_cj_get('p-cj-f-nick').classList.add('p-cj-hit');
+        var fly = p_cj_get('p-cj-fly');
+        fly.textContent = 'nick_name';
+        fly.style.opacity = '1';
+        p_cj_timers.push(setTimeout(function () { fly.style.left = '40%'; }, 60));
+        p_cj_caption('① 字段卡飞向翻译官，翻查 CodingKeys 对照表');
+        p_cj_timers.push(setTimeout(function () {
+          p_cj_get('p-cj-s-nick').classList.add('p-cj-done');
+          p_cj_caption('CodingKeys = 改名对照表：nick_name → nickName，打绿勾');
+        }, 1050));
+      } },
+    { d: 1900, f: function () {
+        if (p_cj_mode === 'miss') {
+          p_cj_caption('② keyNotFound 已抛出：整个解码当场中止，后面的字段不会再被处理');
+          return;
+        }
+        if (p_cj_mode === 'bad') {
+          p_cj_get('p-cj-f-age').classList.add('p-cj-bad');
+          p_cj_get('p-cj-s-age').classList.add('p-cj-err');
+          p_cj_get('p-cj-lamp').classList.add('p-cj-on');
+          p_cj_get('p-cj-slip').textContent = '错误单：typeMismatch —— 想要 Int 却来了 String';
+          p_cj_get('p-cj-slip').classList.add('p-cj-show');
+          p_cj_caption('② 类型对不上 → typeMismatch："18" 填不进 Int 槽');
+          return;
+        }
+        p_cj_get('p-cj-f-id').classList.add('p-cj-hit');
+        p_cj_get('p-cj-s-id').classList.add('p-cj-done');
+        p_cj_get('p-cj-f-addr').classList.add('p-cj-hit');
+        p_cj_get('p-cj-s-addr').classList.add('p-cj-done');
+        if (p_cj_mode === 'ok') {
+          p_cj_get('p-cj-f-age').classList.add('p-cj-hit');
+          p_cj_get('p-cj-s-age').classList.add('p-cj-done');
+        }
+        p_cj_caption('② 数字直接落槽；嵌套 JSON → 嵌套 struct（city/street 小格子）');
+      } },
+    { d: 1700, f: function () {
+        if (p_cj_mode === 'ok') {
+          p_cj_get('p-cj-stamp').classList.add('p-cj-show');
+          p_cj_get('p-cj-usercard').classList.add('p-cj-show');
+          p_cj_caption('③ 全部对上：盖章「解码成功」，User 对象交到你手里');
+        } else if (p_cj_mode === 'bad') {
+          p_cj_caption('③ 错误在解码阶段明确报出来，而不是悄悄生产脏数据');
+        } else {
+          p_cj_caption('③ 记住：Optional 只解决「缺不缺」，不解决「类型对不对」');
+        }
+      } }
+  ];
+  function p_cj_tick() {
+    if (!p_cj_playing) return;
+    var step = p_cj_steps[p_cj_cursor];
+    step.f();
+    p_cj_cursor = (p_cj_cursor + 1) % p_cj_steps.length;
+    p_cj_timers.push(setTimeout(p_cj_tick, step.d));
+  }
+  function p_cj_play() {
+    if (p_cj_playing) return;
+    p_cj_playing = true;
+    p_cj_tick();
+  }
+  function p_cj_pause() {
+    p_cj_playing = false;
+    p_cj_clear();
+  }
+  function p_cj_reset() {
+    p_cj_pause();
+    p_cj_cursor = 0;
+    p_cj_idle();
+    p_cj_caption('点击「▶ 播放」，看 JSONDecoder 逐字段对表翻译');
+  }
+  p_cj_get('p-cj-play').addEventListener('click', p_cj_play);
+  p_cj_get('p-cj-pause').addEventListener('click', p_cj_pause);
+  p_cj_get('p-cj-reset').addEventListener('click', p_cj_reset);
+  p_cj_get('p-cj-mode-ok').addEventListener('click', function () { p_cj_setMode('ok'); });
+  p_cj_get('p-cj-mode-bad').addEventListener('click', function () { p_cj_setMode('bad'); });
+  p_cj_get('p-cj-mode-miss').addEventListener('click', function () { p_cj_setMode('miss'); });
+  p_cj_reset();
+})();
+</script>
+</body>
+</html>

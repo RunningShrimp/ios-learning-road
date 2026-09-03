@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>内存优化与泄漏排查 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：slug 为 memory-optimization，类名前缀 p-memory-optimization- */
+.p-memory-optimization-scene { border: 1px solid #dbe4f0; border-radius: 12px; background: #f8fbff; padding: 10px; }
+.p-memory-optimization-caption { text-align: center; font-weight: 700; color: #0a84ff; min-height: 22px; font-size: 13.5px; }
+.p-memory-optimization-tanks { display: flex; gap: 10px; margin-top: 6px; }
+.p-memory-optimization-tank {
+  position: relative;
+  flex: 1;
+  height: 232px;
+  border: 2.5px solid #94a3b8;
+  border-top: none;
+  border-radius: 0 0 16px 16px;
+  background: linear-gradient(#f8fafc, #eff6ff);
+  overflow: hidden;
+}
+.p-memory-optimization-tanklabel {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: #334155;
+  z-index: 6;
+}
+.p-memory-optimization-lvl {
+  position: absolute;
+  top: 24px;
+  right: 8px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #1d4ed8;
+  background: rgba(255, 255, 255, .88);
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+  padding: 1px 8px;
+  z-index: 7;
+}
+.p-memory-optimization-oomline {
+  position: absolute;
+  top: 22%;
+  left: 0;
+  right: 0;
+  border-top: 2.5px dashed #dc2626;
+  z-index: 5;
+}
+.p-memory-optimization-oomline::after {
+  content: 'OOM 警戒线';
+  position: absolute;
+  right: 4px;
+  top: -16px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #dc2626;
+}
+.p-memory-optimization-water {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 30%;
+  background: linear-gradient(#93c5fd, #3b82f6);
+  opacity: .85;
+  z-index: 1;
+  transition: background .4s;
+}
+.p-memory-optimization-water.p-memory-optimization-hot { background: linear-gradient(#fca5a5, #dc2626); }
+.p-memory-optimization-drop {
+  position: absolute;
+  top: -14px;
+  width: 8px;
+  height: 12px;
+  border-radius: 50% 50% 60% 60%;
+  background: #3b82f6;
+  opacity: .85;
+  z-index: 2;
+  animation: p-memory-optimization-fall 1.15s linear infinite;
+  animation-play-state: paused;
+}
+.p-memory-optimization-scene.p-memory-optimization-playing .p-memory-optimization-drop { animation-play-state: running; }
+@keyframes p-memory-optimization-fall { to { transform: translateY(260px); } }
+.p-memory-optimization-drain {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 72px;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 0;
+  border-radius: 6px;
+  z-index: 4;
+}
+.p-memory-optimization-drain.p-memory-optimization-blocked {
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1.5px dashed #dc2626;
+}
+.p-memory-optimization-drain.p-memory-optimization-open {
+  background: #dcfce7;
+  color: #15803d;
+  border: 1.5px solid #16a34a;
+}
+.p-memory-optimization-leakbox {
+  position: absolute;
+  width: 36px;
+  height: 26px;
+  border-radius: 6px;
+  background: #fbbf24;
+  border: 2px solid #b45309;
+  color: #78350f;
+  font-size: 9px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  transition: transform .8s ease .3s, opacity .8s ease .3s;
+}
+.p-memory-optimization-leakbox.p-memory-optimization-out {
+  transform: translateY(110px);
+  opacity: 0;
+}
+.p-memory-optimization-rope {
+  position: absolute;
+  bottom: 38px;
+  left: 40%;
+  width: 46px;
+  height: 4px;
+  border-radius: 2px;
+  background: #dc2626;
+  transform: rotate(-16deg);
+  z-index: 3;
+  transition: transform .5s, opacity .5s;
+}
+.p-memory-optimization-rope.p-memory-optimization-cut {
+  opacity: 0;
+  transform: rotate(-65deg) translateY(26px);
+}
+.p-memory-optimization-scissors {
+  position: absolute;
+  bottom: 30px;
+  left: 24%;
+  font-size: 20px;
+  opacity: 0;
+  z-index: 5;
+  transition: left .9s ease, opacity .4s;
+}
+.p-memory-optimization-scissors.p-memory-optimization-cut {
+  opacity: 1;
+  left: 62%;
+}
+.p-memory-optimization-alert {
+  position: absolute;
+  top: 32%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(.6);
+  background: #dc2626;
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 6px 10px;
+  border-radius: 8px;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity .4s, transform .4s;
+  z-index: 8;
+}
+.p-memory-optimization-alert.p-memory-optimization-show {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+.p-memory-optimization-greentext {
+  position: absolute;
+  top: 32%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #16a34a;
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 6px 10px;
+  border-radius: 8px;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity .4s;
+  z-index: 8;
+}
+.p-memory-optimization-greentext.p-memory-optimization-show { opacity: 1; }
+.p-memory-optimization-tank.p-memory-optimization-alerting { animation: p-memory-optimization-alarm .7s ease infinite; }
+@keyframes p-memory-optimization-alarm { 50% { box-shadow: inset 0 0 0 200px rgba(220, 38, 38, .16); } }
+.p-memory-optimization-legend { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 10px 0 2px; }
+.p-memory-optimization-chip { font-size: 11.5px; font-weight: 700; background: #fff; border: 1.5px solid #dbe4f0; border-radius: 999px; padding: 3px 10px; color: #475569; }
+.p-memory-optimization-slogan { margin-top: 6px; font-size: 11.5px; font-weight: 700; text-align: center; color: #475569; background: #fffbeb; border: 1.5px solid #f59e0b; border-radius: 8px; padding: 5px; }
+</style>
+</head>
+<body data-layer="l3" data-module="quality-release" data-point="memory-optimization">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L3 架构 · 性能、稳定性与上架</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>内存优化与泄漏排查</h1>
+    <div class="tag-row">
+      <span class="tag tag-arch">架构必会</span>
+      <span class="tag tag-adv">进阶</span>
+    </div>
+    <p class="kp-meta">性能、稳定性与上架 · 预计 25 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>内存优化就是让 App 的内存占用「<strong>有进有出、有上有顶</strong>」：该释放的及时释放，不该常驻的别常驻，缓存有上限，大图按需加载。泄漏排查则是当内存「只进不出」时，找到那块收不回来的原因。</p>
+    <p>为什么它难缠？内存问题不像崩溃当场炸给你看——它先表现为越用越卡、后台被杀，最后可能变成系统直接杀进程（OOM 类问题）。用户感知是「这个 App 用久了就不行」，而开发者的难点在于：问题几小时后才暴露，现场早就没了。</p>
+    <p>怎么用？先背熟常见问题清单：</p>
+    <ol>
+      <li>闭包/代理循环引用（M4 的 retain-cycle 是头号惯犯）；</li>
+      <li>加载超大图片——原图尺寸远大于显示尺寸，解码后的位图内存惊人；</li>
+      <li>缓存无上限——拿 Dictionary 之类的容器当缓存，只塞不删；</li>
+      <li>单例/长生命周期对象越攒越多。</li>
+    </ol>
+    <p>排查思路（概念级）：Instruments 像「体检仪」，Allocations 看内存随时间的涨落、Leaks 专门查收不回来的对象；Xcode 的 Memory Graph 像「给对象关系拍快照」，能看到「谁还指着这个本该释放的对象」，顺着引用链找那根没剪断的强引用。一个朴实好用的信号：<strong>页面退出时 deinit 没执行，基本就有引用被外部攥住了</strong>。治理上：闭包用 <code>[weak self]</code> 打破环、代理声明为 weak、大图按显示尺寸降采样解码、缓存用带总量上限和自动驱逐的容器（如 NSCache），并周期性做内存压测（反复进出页面、滚动列表，观察水位是否回落）。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：只进不出的仓库</strong><p>一个仓库每天进货（创建对象），理应定期出货（释放内存）。有件货物被两根绳子互相拴在货架上（循环引用：你指我、我指你），搬运工逻辑是「有绳子拴着 = 还有人要」，于是谁都不敢搬走它，出货口越堵越多。仓库管理员（操作系统）看着库存涨过警戒线，最后直接贴封条封仓（系统杀进程）。→ 不像的地方：现实仓库涨库存会先想到「卖不掉就别进」，而 App 里最常见的不是「进太多」，而是「出不去」——问题出在引用关系，不在数量本身；另外内存水位超标不会报警，只有系统杀进程这种「最坏报警」。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-memory-optimization-stage">
+        <div class="p-memory-optimization-scene" id="p-memory-optimization-scene">
+          <div class="p-memory-optimization-caption" id="p-memory-optimization-caption">点击「▶ 播放」，对比两个水箱：泄漏 vs 治理后的水位走势</div>
+          <div class="p-memory-optimization-tanks">
+            <div class="p-memory-optimization-tank p-memory-optimization-tankbefore" id="p-memory-optimization-tb">
+              <div class="p-memory-optimization-tanklabel">优化前：只进不出（泄漏）</div>
+              <span class="p-memory-optimization-lvl" id="p-memory-optimization-lvlb">水位 30%</span>
+              <div class="p-memory-optimization-oomline"></div>
+              <div class="p-memory-optimization-water" id="p-memory-optimization-wab"></div>
+              <div class="p-memory-optimization-drop" style="left:18%; animation-delay:0s;"></div>
+              <div class="p-memory-optimization-drop" style="left:48%; animation-delay:.4s;"></div>
+              <div class="p-memory-optimization-drop" style="left:76%; animation-delay:.75s;"></div>
+              <div class="p-memory-optimization-leakbox" id="p-memory-optimization-boxb1" style="left:26%; bottom:26px;">对象A</div>
+              <div class="p-memory-optimization-leakbox" id="p-memory-optimization-boxb2" style="left:58%; bottom:26px;">对象B</div>
+              <div class="p-memory-optimization-rope" id="p-memory-optimization-ropeb"></div>
+              <div class="p-memory-optimization-drain p-memory-optimization-blocked" id="p-memory-optimization-drainb">排水口被堵</div>
+              <div class="p-memory-optimization-alert" id="p-memory-optimization-alertb">系统：内存紧张，杀进程</div>
+            </div>
+            <div class="p-memory-optimization-tank p-memory-optimization-tankafter" id="p-memory-optimization-ta">
+              <div class="p-memory-optimization-tanklabel">优化后：[weak self] 治理</div>
+              <span class="p-memory-optimization-lvl" id="p-memory-optimization-lvla">水位 30%</span>
+              <div class="p-memory-optimization-oomline"></div>
+              <div class="p-memory-optimization-water" id="p-memory-optimization-waa"></div>
+              <div class="p-memory-optimization-drop" style="left:22%; animation-delay:.2s;"></div>
+              <div class="p-memory-optimization-drop" style="left:52%; animation-delay:.6s;"></div>
+              <div class="p-memory-optimization-drop" style="left:80%; animation-delay:.9s;"></div>
+              <div class="p-memory-optimization-scissors" id="p-memory-optimization-scissors">✂️</div>
+              <div class="p-memory-optimization-leakbox" id="p-memory-optimization-boxa1" style="left:26%; bottom:26px;">对象A</div>
+              <div class="p-memory-optimization-leakbox" id="p-memory-optimization-boxa2" style="left:58%; bottom:26px;">对象B</div>
+              <div class="p-memory-optimization-rope" id="p-memory-optimization-ropea"></div>
+              <div class="p-memory-optimization-drain p-memory-optimization-blocked" id="p-memory-optimization-draina">排水口被堵</div>
+              <div class="p-memory-optimization-greentext" id="p-memory-optimization-greena">deinit 执行，内存回收 ✅</div>
+            </div>
+          </div>
+          <div class="p-memory-optimization-legend">
+            <span class="p-memory-optimization-chip">水位 = 内存占用</span>
+            <span class="p-memory-optimization-chip">只进不出 = 泄漏</span>
+            <span class="p-memory-optimization-chip">警戒线 = OOM 被杀</span>
+            <span class="p-memory-optimization-chip">[weak self] = 剪刀</span>
+          </div>
+          <div class="p-memory-optimization-slogan">泄漏是因，OOM 被杀是果之一——治标先治本</div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-memory-optimization-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-memory-optimization-pause">⏸ 暂停</button>
+        <button type="button" class="demo-btn" id="p-memory-optimization-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：左边水箱被红绳拴住的对象堵住排水口，水位涨破 OOM 警戒线后被系统「封仓」；右边水箱的剪刀剪断红绳，对象排出、水位回落到中线稳定——这就是 weak 断环的效果。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>class AvatarLoader {
+    var onFinish: ((Data) -&gt; Void)?          // 闭包属性，谁赋值谁就「被它记住」
+    func start() { /* 模拟网络请求后回调 */ }
+}
+
+class ProfileViewController: UIViewController {
+    let loader = AvatarLoader()
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        // 反例：loader.onFinish = { self.render($0) }
+        //   self 强持有 loader，闭包又强持有 self → 循环引用，
+        //   页面关了 deinit 也不执行，像两人互相抓住谁也松不开手。
+        loader.onFinish = { [weak self] data in   // 正例：weak 弱持有，不阻止释放
+            guard let self else { return }        // self 可能已释放，先安全取出
+            self.render(data)
+        }
+        loader.start()
+    }
+
+    private func render(_ data: Data) {}
+
+    deinit { print("页面释放了") }   // 排查第一步：反复进出页面，盯这行打没打出来
+}
+
+// 缓存要「有顶」：NSCache 自带总量上限和自动驱逐，别拿 Dictionary 当缓存
+final class ImageCache {
+    private let cache = NSCache&lt;NSString, UIImage&gt;()
+    init() {
+        cache.countLimit = 100                    // 最多存 100 张
+        cache.totalCostLimit = 50 * 1024 * 1024   // 约 50MB 成本上限
+    }
+    func image(for key: String) -&gt; UIImage? { cache.object(forKey: key as NSString) }
+}</code></pre>
+    <p style="font-size:14px; color:#475569;">「反复进出页面看 deinit」是零成本的泄漏探测器；Instruments 与 Memory Graph 负责回答「到底是谁攥着不放」。</p>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "一个页面 pop 之后，它的 deinit 始终没有执行。最可能的原因是？",
+      "options": [
+        "页面里给代理声明用了 weak",
+        "页面的某个闭包属性被长生命周期对象持有，而闭包内部强捕获了 self",
+        "deinit 里写了 print 日志",
+        "页面的部分配置用 struct 保存"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "weak 弱引用不增加引用计数，恰恰是用来防止这种问题的，不是原因。",
+        "1": "对。长命对象攥着闭包，闭包攥着 self，形成「谁也放不了手」的引用环，页面自然释放不掉。",
+        "2": "deinit 里打印是常用排查手段，打印本身不影响对象生命周期。",
+        "3": "struct 是值类型，拷贝传值，不参与引用计数，不会造成引用环。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「内存泄漏只影响内存占用变大，不会导致 App 崩溃。」",
+      "answer": false,
+      "explain": {
+        "true": "选「正确」不对：把「泄漏」和「崩溃」看成无关的两件事，正是这个说法的破绽。",
+        "false": "正确说法是会崩溃。泄漏持续累积会推高整个 App 的内存水位，内存紧张时系统可能直接杀掉进程（OOM 类被杀），对用户来说同样是「闪退」。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "开发期如何发现并治理内存问题？至少说出两类问题与对应手段。",
+      "keywords": ["Memory Graph", "Instruments", "weak", "降采样", "缓存上限"],
+      "reference": "排查上，可用 Instruments（Allocations/Leaks）观察内存涨落、用 Memory Graph 查看对象引用链找到没断开的强引用，并用「反复进出页面看 deinit 是否执行」做快速验证；治理上，闭包/代理用 weak 打破引用环，大图按显示尺寸降采样解码，缓存改用带总量上限的容器并定期压测水位。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l2-advanced/memory-arc/retain-cycle.html">循环引用与 weak/unowned</a><span class="rel-why">循环引用是内存问题的头号惯犯——M4 已教过「环是怎么形成的」，本课补全整张问题清单和排查方法。</span></div>
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="launch-performance.html">启动优化与卡顿监控</a><span class="rel-why">上一课管「快」，本课管「省」——同一个性能视角的两条主线。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="crash-monitoring.html">崩溃监控与稳定性</a><span class="rel-why">内存爆掉本身就是一种稳定性事故（OOM 类被杀）——守住资源之后，下一课才好谈完整的崩溃治理。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">断环、控图、缓存设顶</p>
+      <p style="margin-top:10px; font-size:14px; color:#475569;">配套记忆卡：weak 断引用环；图片按显示尺寸降采样解码；缓存必须有上限（NSCache）；快速信号 = 页面退出 deinit 没执行。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（循环引用是 Swift/OC 面试的经典题，「线上内存问题怎么查」则是区分初级和中高级的分水岭）</p>
+      <div class="followup"><strong>可能的追问：</strong>weak 的引用不增加引用计数，那系统是怎么做到「对象释放后 weak 自动变 nil」的？</div>
+      <div class="followup"><strong>可能的追问：</strong>内存泄漏和 OOM 是什么关系？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>系统为对象维护一张弱引用表，对象释放时遍历清空并把 weak 指针置 nil——概念级答出「有张表在记账」即可。泄漏与 OOM 的关系：泄漏推高整体水位，水位失控时系统杀进程，表现为 OOM 类崩溃——泄漏是因，被杀是果之一。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：slug 为 memory-optimization，JS 名前缀 p_memory_optimization_。
+   无 console 报错；重置恢复初始状态；重放前清理定时器。 */
+(function () {
+  'use strict';
+  var p_memory_optimization_iv = null;
+  var p_memory_optimization_playing = false;
+  var p_memory_optimization_t = 0;
+  var p_memory_optimization_levelB = 30;
+  var p_memory_optimization_levelA = 30;
+  var p_memory_optimization_alertShown = false;
+  var p_memory_optimization_alertAt = 0;
+  var p_memory_optimization_cutDone = false;
+  var p_memory_optimization_greenShown = false;
+  var p_memory_optimization_CUT_TICK = 26;
+  function p_memory_optimization_get(id) { return document.getElementById(id); }
+  function p_memory_optimization_caption(s) { p_memory_optimization_get('p-memory-optimization-caption').textContent = s; }
+  function p_memory_optimization_resetCycle() {
+    p_memory_optimization_t = 0;
+    p_memory_optimization_levelB = 30;
+    p_memory_optimization_levelA = 30;
+    p_memory_optimization_alertShown = false;
+    p_memory_optimization_cutDone = false;
+    p_memory_optimization_greenShown = false;
+    p_memory_optimization_get('p-memory-optimization-wab').classList.remove('p-memory-optimization-hot');
+    p_memory_optimization_get('p-memory-optimization-tb').classList.remove('p-memory-optimization-alerting');
+    p_memory_optimization_get('p-memory-optimization-alertb').classList.remove('p-memory-optimization-show');
+    p_memory_optimization_get('p-memory-optimization-ropea').classList.remove('p-memory-optimization-cut');
+    p_memory_optimization_get('p-memory-optimization-scissors').classList.remove('p-memory-optimization-cut');
+    p_memory_optimization_get('p-memory-optimization-boxa1').classList.remove('p-memory-optimization-out');
+    p_memory_optimization_get('p-memory-optimization-boxa2').classList.remove('p-memory-optimization-out');
+    var da = p_memory_optimization_get('p-memory-optimization-draina');
+    da.classList.remove('p-memory-optimization-open');
+    da.classList.add('p-memory-optimization-blocked');
+    da.textContent = '排水口被堵';
+    p_memory_optimization_get('p-memory-optimization-greena').classList.remove('p-memory-optimization-show');
+    p_memory_optimization_get('p-memory-optimization-lvlb').textContent = '水位 30%';
+    p_memory_optimization_get('p-memory-optimization-lvla').textContent = '水位 30%';
+    p_memory_optimization_caption('① 两箱同时进水：新对象不断创建——左边泄漏对象堵住排水口，水位只涨不降');
+  }
+  function p_memory_optimization_step() {
+    var t = ++p_memory_optimization_t;
+    if (!p_memory_optimization_cutDone) {
+      p_memory_optimization_levelA += 0.4;
+    } else {
+      if (p_memory_optimization_levelA > 41) p_memory_optimization_levelA -= 0.7;
+      else if (p_memory_optimization_levelA < 37) p_memory_optimization_levelA += 0.22;
+    }
+    if (!p_memory_optimization_alertShown) {
+      p_memory_optimization_levelB += 0.55;
+      if (p_memory_optimization_levelB >= 78) {
+        p_memory_optimization_alertShown = true;
+        p_memory_optimization_alertAt = t;
+        p_memory_optimization_levelB = 78;
+        p_memory_optimization_get('p-memory-optimization-wab').classList.add('p-memory-optimization-hot');
+        p_memory_optimization_get('p-memory-optimization-tb').classList.add('p-memory-optimization-alerting');
+        p_memory_optimization_get('p-memory-optimization-alertb').classList.add('p-memory-optimization-show');
+        p_memory_optimization_caption('③ 优化前：水位越过 OOM 警戒线 → 系统直接杀进程（用户眼里的「闪退」）');
+      }
+    } else if (t - p_memory_optimization_alertAt > 26) {
+      p_memory_optimization_resetCycle();
+      return;
+    }
+    if (t === p_memory_optimization_CUT_TICK && !p_memory_optimization_cutDone) {
+      p_memory_optimization_cutDone = true;
+      p_memory_optimization_get('p-memory-optimization-ropea').classList.add('p-memory-optimization-cut');
+      p_memory_optimization_get('p-memory-optimization-scissors').classList.add('p-memory-optimization-cut');
+      p_memory_optimization_get('p-memory-optimization-boxa1').classList.add('p-memory-optimization-out');
+      p_memory_optimization_get('p-memory-optimization-boxa2').classList.add('p-memory-optimization-out');
+      var da = p_memory_optimization_get('p-memory-optimization-draina');
+      da.classList.remove('p-memory-optimization-blocked');
+      da.classList.add('p-memory-optimization-open');
+      da.textContent = '排水口畅通';
+      p_memory_optimization_caption('② 优化后：[weak self] 剪刀剪断引用环 → 对象排出，deinit 执行，内存回收');
+    }
+    if (p_memory_optimization_cutDone && !p_memory_optimization_greenShown && p_memory_optimization_levelA <= 50) {
+      p_memory_optimization_greenShown = true;
+      p_memory_optimization_get('p-memory-optimization-greena').classList.add('p-memory-optimization-show');
+    }
+    p_memory_optimization_get('p-memory-optimization-wab').style.height = p_memory_optimization_levelB + '%';
+    p_memory_optimization_get('p-memory-optimization-waa').style.height = p_memory_optimization_levelA + '%';
+    p_memory_optimization_get('p-memory-optimization-lvlb').textContent = '水位 ' + Math.round(p_memory_optimization_levelB) + '%';
+    p_memory_optimization_get('p-memory-optimization-lvla').textContent = '水位 ' + Math.round(p_memory_optimization_levelA) + '%';
+  }
+  function p_memory_optimization_play() {
+    if (p_memory_optimization_playing) return;
+    p_memory_optimization_playing = true;
+    p_memory_optimization_get('p-memory-optimization-scene').classList.add('p-memory-optimization-playing');
+    p_memory_optimization_iv = setInterval(p_memory_optimization_step, 60);
+  }
+  function p_memory_optimization_pause() {
+    p_memory_optimization_playing = false;
+    if (p_memory_optimization_iv) { clearInterval(p_memory_optimization_iv); p_memory_optimization_iv = null; }
+    p_memory_optimization_get('p-memory-optimization-scene').classList.remove('p-memory-optimization-playing');
+  }
+  function p_memory_optimization_reset() {
+    p_memory_optimization_pause();
+    p_memory_optimization_resetCycle();
+    p_memory_optimization_get('p-memory-optimization-wab').style.height = '30%';
+    p_memory_optimization_get('p-memory-optimization-waa').style.height = '30%';
+    p_memory_optimization_get('p-memory-optimization-lvlb').textContent = '水位 30%';
+    p_memory_optimization_get('p-memory-optimization-lvla').textContent = '水位 30%';
+    p_memory_optimization_caption('点击「▶ 播放」，对比两个水箱：泄漏 vs 治理后的水位走势');
+  }
+  p_memory_optimization_get('p-memory-optimization-play').addEventListener('click', p_memory_optimization_play);
+  p_memory_optimization_get('p-memory-optimization-pause').addEventListener('click', p_memory_optimization_pause);
+  p_memory_optimization_get('p-memory-optimization-reset').addEventListener('click', p_memory_optimization_reset);
+  p_memory_optimization_reset();
+})();
+</script>
+</body>
+</html>

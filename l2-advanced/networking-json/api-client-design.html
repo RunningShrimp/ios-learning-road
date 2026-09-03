@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>网络层封装 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：slug 为 api-client-design，类名统一用短前缀 p-ac- */
+.p-ac-scene { border: 1px solid #dbe4f0; border-radius: 12px; background: #f8fbff; padding: 10px; }
+.p-ac-caption { text-align: center; font-weight: 700; color: #0a84ff; min-height: 22px; font-size: 13.5px; }
+.p-ac-world { position: relative; display: flex; gap: 8px; margin-top: 4px; min-height: 224px; }
+.p-ac-col { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.p-ac-vc { position: relative; border: 2px solid #94a3b8; border-radius: 10px; background: #fff; font-size: 12px; font-weight: 700; color: #475569; text-align: center; padding: 8px 4px; }
+.p-ac-dot { position: absolute; right: 8px; top: 8px; width: 10px; height: 10px; border-radius: 50%; background: #e2e8f0; transition: background .3s, box-shadow .3s; }
+.p-ac-dot.p-ac-ok { background: #16a34a; box-shadow: 0 0 0 4px rgba(22,163,74,.25); }
+.p-ac-dot.p-ac-bad { background: #dc2626; box-shadow: 0 0 0 4px rgba(220,38,38,.25); animation: p-ac-blink .5s ease 2; }
+@keyframes p-ac-blink { 50% { opacity: .2; } }
+.p-ac-mess { margin-top: auto; font-size: 10.5px; font-weight: 700; color: #94a3b8; background: #f1f5f9; border: 1.5px dashed #cbd5e1; border-radius: 8px; padding: 6px; text-align: center; transition: transform .6s, opacity .6s; }
+.p-ac-mess.p-ac-collapse { transform: rotate(8deg) translateY(6px) scale(.92); opacity: .45; }
+.p-ac-hub { border: 2px solid #0a84ff; border-radius: 12px; background: #fff; padding: 8px; transition: box-shadow .5s; }
+.p-ac-hub.p-ac-glow { box-shadow: 0 0 0 6px rgba(10,132,255,.18); }
+.p-ac-hubtitle { font-size: 12px; font-weight: 800; color: #0a84ff; text-align: center; margin-bottom: 6px; }
+.p-ac-station { font-size: 11.5px; font-weight: 700; color: #64748b; border: 1.5px dashed #cbd5e1; border-radius: 8px; padding: 6px; margin-bottom: 6px; text-align: center; cursor: pointer; transition: color .3s, border-color .3s, background .3s; }
+.p-ac-station.p-ac-active { color: #0a84ff; border-color: #0a84ff; background: #e3f0ff; }
+.p-ac-cloud { font-size: 13px; font-weight: 800; color: #64748b; text-align: center; padding: 4px; }
+.p-ac-tip { font-size: 11px; color: #475569; background: #fffbeb; border: 1.5px solid #f59e0b; border-radius: 8px; padding: 6px; min-height: 46px; }
+.p-ac-belt { border-radius: 8px; font-size: 11.5px; font-weight: 700; text-align: center; padding: 14px 4px; }
+.p-ac-beltok { background: linear-gradient(180deg, #f0fdf4, #dcfce7); border: 1.5px solid #86efac; color: #15803d; }
+.p-ac-beltbad { background: linear-gradient(180deg, #fef2f2, #fee2e2); border: 1.5px solid #fca5a5; color: #b91c1c; }
+.p-ac-stamper { border: 2px solid #64748b; border-radius: 10px; background: #fff; font-size: 12px; font-weight: 800; color: #475569; text-align: center; padding: 10px 4px; transition: border-color .3s, box-shadow .3s; }
+.p-ac-stamper.p-ac-active { border-color: #0a84ff; box-shadow: 0 0 0 5px rgba(10,132,255,.18); }
+.p-ac-card { position: absolute; left: 4%; top: 22%; z-index: 5; font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 11px; font-weight: 700; background: #1e2430; color: #7dd3fc; border-radius: 8px; padding: 6px 9px; opacity: 0; transition: left .95s ease, top .95s ease, opacity .3s; white-space: nowrap; max-width: 46%; overflow: hidden; text-overflow: ellipsis; }
+.p-ac-card.p-ac-okcard { background: #16a34a; color: #fff; }
+.p-ac-card.p-ac-badcard { background: #dc2626; color: #fff; }
+.p-ac-fixed { margin-top: 10px; font-size: 12px; color: #b45309; font-weight: 700; text-align: center; }
+.p-ac-modes { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+.p-ac-modebtn { border: 1.5px solid #cbd5e1; background: #fff; color: #64748b; border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.p-ac-modebtn.p-ac-on { border-color: #0a84ff; color: #0a84ff; background: #e3f0ff; }
+</style>
+</head>
+<body data-layer="l2" data-module="networking-json" data-point="api-client-design">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L2 进阶 · 网络请求与 JSON</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>网络层封装</h1>
+    <div class="tag-row">
+      <span class="tag tag-arch">架构必会</span>
+      <span class="tag tag-adv">进阶</span>
+    </div>
+    <p class="kp-meta">网络请求与 JSON · 预计 30 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>网络层封装，就是把「拼 URL、设方法、发请求、查错误、解码、切线程」这一整套重复流程收进一个统一入口（比如叫 APIClient）。调用方只需要用一个 Endpoint 描述「我要什么」（路径、方法、参数），就能拿到「解析好的模型 + 统一格式的错误」，而且回调保证在主队列。</p>
+    <p>为什么需要它？不封装时，每个页面都在复制粘贴 dataTask 五件套；错误类型五花八门、回调线程各写各的，谁忘切主队列谁埋线上隐患；接口一多，想统一加公共 header、日志、埋点都不知道改哪里。封装一次，约定在一处生效、处处生效。</p>
+    <p>怎么用？五步搭起来：</p>
+    <ol>
+      <li>定义 <code>Endpoint</code> 协议：用属性描述 path、method、query 参数（配置数据用 struct 遵循协议即可，不需要 class）；</li>
+      <li>APIClient 提供泛型方法 <code>request&lt;T: Decodable&gt;(_ endpoint:completion:)</code>，内部负责组包和 <code>JSONDecoder().decode(T.self, from: data)</code>——泛型让它不关心 T 具体是什么模型；</li>
+      <li>把三类失败（传输 error／状态码异常／解码失败）映射成统一的 Error 枚举，装进 Result 返回；</li>
+      <li>统一约定：completion 一律在主队列回调（线程切换收敛在这一层，调用方永远不用操心）；</li>
+      <li>APIClient 作为单例尽量不持有可变共享状态（这是线程安全的要求），将来 ViewModel 直接调它拿 Model，为 MVVM 铺路。</li>
+    </ol>
+    <p>第 3 节动画把 APIClient 演成一座「快递代收点」：三个页面只管投递 Endpoint，代收点组包、收发、翻译一条龙，最后统一盖章「主队列」再交付。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：快递代收点</strong><p>你网购时不用管是哪家快递、走哪条路线，只管提交订单（Endpoint 描述要什么）；代收点（APIClient）统一收货、验货、签收，并承诺三件事：包裹一律递到你手上（返回已解码的 Model）、出问题一律给你一张格式统一的异常单（统一 Error 枚举）、一律在你家门口交付（主线程回调）。→ 不像的地方：代收点不关心包裹里装的是什么货（泛型 decode 同样不关心 T 是哪个模型，所以一个方法通吃所有接口）；而真实代收点可能弄丢件还不吭声，网络层则约定「失败必须给说法」，绝不静默吞错。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-api-client-design-stage">
+        <div class="p-ac-scene">
+          <div class="p-ac-caption" id="p-ac-caption">点击「▶ 播放」，看调用方与网络层的分工</div>
+          <div class="p-ac-world">
+            <div class="p-ac-col">
+              <div class="p-ac-vc"><span class="p-ac-dot" id="p-ac-dot1"></span>🏠 用户页 VC1</div>
+              <div class="p-ac-vc">🏠 列表页 VC2</div>
+              <div class="p-ac-vc">🏠 订单页 VC3</div>
+              <div class="p-ac-mess" id="p-ac-mess">🧱 各页面自己写五件套<br>（不推荐）</div>
+            </div>
+            <div class="p-ac-col">
+              <div class="p-ac-hub" id="p-ac-hub">
+                <div class="p-ac-hubtitle">快递代收点 · APIClient</div>
+                <div class="p-ac-station" id="p-ac-st1" data-tip="① 组包工位：把 Endpoint 的 path / method / query 拼成完整 URLRequest">① 组包</div>
+                <div class="p-ac-station" id="p-ac-st2" data-tip="② 收发工位：内部就是上一节的 URLSession dataTask">② 收发</div>
+                <div class="p-ac-station" id="p-ac-st3" data-tip="③ 翻译工位：泛型 decode，不关心 T 是哪个模型">③ 翻译</div>
+              </div>
+              <div class="p-ac-cloud">☁️ example.com</div>
+              <div class="p-ac-tip" id="p-ac-tip">点击工位查看职责说明</div>
+            </div>
+            <div class="p-ac-col">
+              <div class="p-ac-belt p-ac-beltok">🟢 成功传送带</div>
+              <div class="p-ac-belt p-ac-beltbad">🔴 失败传送带</div>
+              <div class="p-ac-stamper" id="p-ac-stamper">🖨 主队列邮戳盖章机</div>
+            </div>
+            <div class="p-ac-card" id="p-ac-card">Endpoint：/api/user · GET · id=1</div>
+          </div>
+          <div class="p-ac-fixed">固定标语：调用方点菜，网络层办齐——失败必有说法，回调必在主队列</div>
+          <div class="p-ac-modes">
+            <button type="button" class="p-ac-modebtn p-ac-on" id="p-ac-mode-ok">成功</button>
+            <button type="button" class="p-ac-modebtn" id="p-ac-mode-500">服务器错误(500)</button>
+            <button type="button" class="p-ac-modebtn" id="p-ac-mode-dec">解码失败</button>
+          </div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-ac-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-ac-pause">⏸ 暂停</button>
+        <button type="button" class="demo-btn" id="p-ac-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：看 Endpoint 卡片只从 VC1 投递一次，组包 → 收发 → 翻译三个工位接力办完，无论成败都盖「主队列」邮戳再交付；点击三个工位可看职责说明，分支按钮切换成功 / 500 / 解码失败。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>import Foundation
+
+protocol Endpoint {                      // 用协议描述「一次请求长什么样」
+    var path: String { get }             // 如 "/api/user"
+    var method: String { get }           // "GET" / "POST"
+    var query: [String: String] { get }  // URL 参数
+}
+
+struct UserEndpoint: Endpoint {          // 具体接口：几行定义一个请求
+    let path = "/api/user"
+    let method = "GET"
+    let query = ["id": "1"]
+}
+
+final class APIClient {                  // 统一发请求、统一解码、统一回调
+    func request&lt;T: Decodable&gt;(_ endpoint: Endpoint,
+                               completion: @escaping (Result&lt;T, Error&gt;) -&gt; Void) {
+        var comps = URLComponents(string: "https://example.com")!
+        comps.path = endpoint.path
+        comps.queryItems = endpoint.query.map { URLQueryItem(name: $0.key, value: $0.value) }
+        var request = URLRequest(url: comps.url!)
+        request.httpMethod = endpoint.method
+        URLSession.shared.dataTask(with: request) { data, _, error in
+            let result: Result&lt;T, Error&gt;              // 三类结局统一装进 Result
+            if let error = error {
+                result = .failure(error)              // ① 传输失败（断网/超时）
+            } else if let data = data,
+                      let model = try? JSONDecoder().decode(T.self, from: data) {
+                result = .success(model)              // ② 解码成功
+            } else {
+                result = .failure(URLError(.badServerResponse)) // ③ 空数据/解码失败
+            }
+            DispatchQueue.main.async { completion(result) } // ④ 统一约定：主队列回调
+        }.resume()
+    }
+}</code></pre>
+    <p style="font-size:14px; color:#475569;">调用方从此只需两行：构造一个 <code>UserEndpoint</code>，调用 <code>APIClient().request(UserEndpoint())</code>，闭包里拿到的结果保证已解码、已在主线程。生产版还会在 ③ 之前检查 <code>HTTPURLResponse.statusCode</code>，把状态码异常映射成自定义的 <code>NetworkError</code>（上一节的错误枚举），示例为控制行数从简。</p>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "封装网络层时把「completion 统一切回主队列」做进 APIClient，最大的收益是？",
+      "options": [
+        "请求速度变快了",
+        "调用方不用每处都写 DispatchQueue.main.async，避免了忘切线程导致的 UI 隐患",
+        "系统强制要求 completion 必须在主线程执行，不切会编译报错",
+        "能防止服务器返回 404"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错，线程切换与请求速度无关，只多了一次队列跳转的可忽略开销。",
+        "1": "对。把最容易忘的坑收敛到一层，约定一次、处处生效，调用方写错的机会直接归零。",
+        "2": "错，系统恰恰把回调放在后台队列，主线程只是我们给 UI 更新定的约定，编译器不检查。",
+        "3": "错，客户端封装改变不了服务端行为，404 要靠状态码检查去识别和处理。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「Endpoint 抽象必须用 class 实现，因为要存储 path、method 这些状态。」",
+      "answer": false,
+      "explain": {
+        "true": "选「正确」不对：这里需要的是「抽象」（协议），而不是「引用语义」（class），用 class 反而引入共享状态风险。",
+        "false": "正确。path/method/query 都是不可变配置，用 struct 遵循协议即可，值语义更安全也没有共享状态问题。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "说出封装统一网络层（APIClient）至少三个收益，并说明它和 MVVM 的关系。",
+      "keywords": ["消除重复", "统一", "集中", "ViewModel", "Model"],
+      "reference": "收益：① 消除每个页面重复的 URL 拼接、发请求、解析代码；② 统一错误类型与回调线程约定，调用方行为可预期、少踩坑；③ 请求逻辑集中在一处，便于加公共 header、日志、埋点，也便于测试和替换底层实现。与 MVVM 的关系：网络层输出的「已解析模型」就是 Model 层的数据供源，ViewModel 从它取数加工成视图状态，View 只负责展示。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l2-advanced/networking-json/codable-json.html">Codable 与 JSON 解析</a><span class="rel-why">泛型 decode 建立在 Codable 模型上——没有会建模的 struct，翻译工位无米下锅。</span></div>
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l2-advanced/networking-json/error-handling.html">错误处理与 Result</a><span class="rel-why">Result 双态与统一 Error 枚举来自错误处理一节，是本节「失败必有说法」的原料。</span></div>
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l2-advanced/concurrency-gcd/thread-safety.html">线程安全与锁</a><span class="rel-why">「统一主队列回调」「单例不持可变共享状态」的必要性来自线程安全知识。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l3-architecture/architecture-patterns/mvvm-pattern.html">MVVM 与数据绑定</a><span class="rel-why">网络层是 L3 MVVM 的 Model 供源，本节接口设计直接决定 ViewModel 有多清爽。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">调用方点菜，网络层办齐</p>
+      <p style="margin-top:10px; font-size:14px; color:#475569;">配套记忆卡：Endpoint 描述要什么 ／ 泛型 decode 出 Model ／ 失败统一 Error、回调统一主队列。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（「设计/封装一个网络层」是中高级面试的经典开放题，能直接检验 URLSession、Codable、错误处理、线程这几块有没有串成体系）</p>
+      <div class="followup"><strong>可能的追问：</strong>泛型方法 request&lt;T: Decodable&gt; 里的 T 是从哪来的？</div>
+      <div class="followup"><strong>可能的追问：</strong>如果要给所有请求统一加 token header 或请求日志，应该在哪里加？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>T 由编译器从 completion 闭包参数类型 Result&lt;T, Error&gt; 推断（或调用处显式标注），这也解释了为什么一个方法能通吃所有接口。统一 token / 日志应收敛在 APIClient 一处注入，而不是改每个 Endpoint；可进一步提 session 配置或拦截器思路，体现「分层收口」意识。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：函数与变量名加 p_ac_ 前缀（slug: api-client-design）。
+   无 console 报错；重置恢复初始状态；重放前清理定时器。 */
+(function () {
+  'use strict';
+  var p_ac_timers = [];
+  var p_ac_cursor = 0;
+  var p_ac_playing = false;
+  var p_ac_mode = 'ok';
+  function p_ac_get(id) { return document.getElementById(id); }
+  function p_ac_clear() {
+    for (var i = 0; i < p_ac_timers.length; i++) clearTimeout(p_ac_timers[i]);
+    p_ac_timers = [];
+  }
+  function p_ac_caption(t) { p_ac_get('p-ac-caption').textContent = t; }
+  function p_ac_setMode(m) {
+    p_ac_mode = m;
+    var map = { ok: 'p-ac-mode-ok', e500: 'p-ac-mode-500', dec: 'p-ac-mode-dec' };
+    for (var k in map) p_ac_get(map[k]).classList.toggle('p-ac-on', k === m);
+  }
+  function p_ac_jump(el, x, y) {
+    el.style.transition = 'none';
+    el.style.left = x;
+    el.style.top = y;
+    void el.offsetWidth;
+    el.style.transition = '';
+  }
+  function p_ac_move(el, x, y) {
+    el.style.left = x;
+    el.style.top = y;
+  }
+  function p_ac_idle() {
+    var card = p_ac_get('p-ac-card');
+    card.className = 'p-ac-card';
+    card.style.opacity = '0';
+    p_ac_jump(card, '4%', '20%');
+    ['p-ac-st1', 'p-ac-st2', 'p-ac-st3'].forEach(function (id) {
+      p_ac_get(id).classList.remove('p-ac-active');
+    });
+    p_ac_get('p-ac-stamper').classList.remove('p-ac-active');
+    var dot = p_ac_get('p-ac-dot1');
+    dot.classList.remove('p-ac-ok');
+    dot.classList.remove('p-ac-bad');
+    p_ac_get('p-ac-mess').classList.remove('p-ac-collapse');
+    p_ac_get('p-ac-hub').classList.remove('p-ac-glow');
+  }
+  var p_ac_steps = [
+    { d: 900, f: function () { p_ac_idle(); p_ac_caption('三个页面排队投递，代收点一条龙办齐'); } },
+    { d: 1400, f: function () {
+        var card = p_ac_get('p-ac-card');
+        card.textContent = 'Endpoint：path=/api/user · GET · id=1';
+        card.style.opacity = '1';
+        p_ac_jump(card, '4%', '14%');
+        p_ac_caption('① 调用方只管「点菜」：递交 Endpoint 描述要什么');
+      } },
+    { d: 1500, f: function () {
+        var card = p_ac_get('p-ac-card');
+        p_ac_move(card, '36%', '6%');
+        p_ac_get('p-ac-st1').classList.add('p-ac-active');
+        card.textContent = '→ https://example.com/api/user?id=1';
+        p_ac_caption('② 组包工位：URL / 方法 / 参数在这里拼好，调用方不用管');
+      } },
+    { d: 1700, f: function () {
+        var card = p_ac_get('p-ac-card');
+        p_ac_move(card, '38%', '34%');
+        p_ac_get('p-ac-st2').classList.add('p-ac-active');
+        if (p_ac_mode === 'e500') {
+          card.className = 'p-ac-card p-ac-badcard';
+          card.textContent = 'NetworkError：服务器错误 500';
+          p_ac_caption('③ 服务器报 500——状态码异常，直接装进统一错误卡');
+          return;
+        }
+        p_ac_caption('③ 收发工位：内部还是 URLSession dataTask，向上一节致敬');
+      } },
+    { d: 1700, f: function () {
+        var card = p_ac_get('p-ac-card');
+        if (p_ac_mode === 'e500') return; /* 错误已在上一站定型，跳过翻译 */
+        p_ac_move(card, '36%', '62%');
+        p_ac_get('p-ac-st3').classList.add('p-ac-active');
+        if (p_ac_mode === 'dec') {
+          card.className = 'p-ac-card p-ac-badcard';
+          card.textContent = 'NetworkError：解码失败';
+          p_ac_caption('④ 翻译工位对不上号 → 解码失败，同样装进统一错误卡');
+        } else {
+          card.className = 'p-ac-card p-ac-okcard';
+          card.textContent = '🧑 User（已解码模型）';
+          p_ac_caption('④ 翻译工位：泛型 decode——不关心里面是什么模型');
+        }
+      } },
+    { d: 1800, f: function () {
+        var card = p_ac_get('p-ac-card');
+        p_ac_move(card, '72%', '40%');
+        p_ac_get('p-ac-stamper').classList.add('p-ac-active');
+        var dot = p_ac_get('p-ac-dot1');
+        if (p_ac_mode === 'ok') {
+          dot.classList.add('p-ac-ok');
+          p_ac_caption('⑤ 成功：盖「主队列」邮戳再交付，调用方放心改 UI');
+        } else {
+          dot.classList.add('p-ac-bad');
+          p_ac_caption('⑤ 失败也盖「主队列」邮戳：错误类型统一，必有说法');
+        }
+      } },
+    { d: 1600, f: function () {
+        p_ac_get('p-ac-mess').classList.add('p-ac-collapse');
+        p_ac_get('p-ac-hub').classList.add('p-ac-glow');
+        p_ac_caption('⑥ 对比：各写各的一团乱麻 vs 一条线清晰流畅——封装一次，处处受益');
+      } }
+  ];
+  function p_ac_tick() {
+    if (!p_ac_playing) return;
+    var step = p_ac_steps[p_ac_cursor];
+    step.f();
+    p_ac_cursor = (p_ac_cursor + 1) % p_ac_steps.length;
+    p_ac_timers.push(setTimeout(p_ac_tick, step.d));
+  }
+  function p_ac_play() {
+    if (p_ac_playing) return;
+    p_ac_playing = true;
+    p_ac_tick();
+  }
+  function p_ac_pause() {
+    p_ac_playing = false;
+    p_ac_clear();
+  }
+  function p_ac_reset() {
+    p_ac_pause();
+    p_ac_cursor = 0;
+    p_ac_idle();
+    p_ac_caption('点击「▶ 播放」，看调用方与网络层的分工');
+  }
+  p_ac_get('p-ac-play').addEventListener('click', p_ac_play);
+  p_ac_get('p-ac-pause').addEventListener('click', p_ac_pause);
+  p_ac_get('p-ac-reset').addEventListener('click', p_ac_reset);
+  p_ac_get('p-ac-mode-ok').addEventListener('click', function () { p_ac_setMode('ok'); });
+  p_ac_get('p-ac-mode-500').addEventListener('click', function () { p_ac_setMode('e500'); });
+  p_ac_get('p-ac-mode-dec').addEventListener('click', function () { p_ac_setMode('dec'); });
+  /* 工位职责说明：点击查看（悬停聚焦同样生效） */
+  ['p-ac-st1', 'p-ac-st2', 'p-ac-st3'].forEach(function (id) {
+    var el = p_ac_get(id);
+    var tip = el.getAttribute('data-tip');
+    el.addEventListener('click', function () {
+      p_ac_get('p-ac-tip').textContent = tip;
+    });
+  });
+  p_ac_reset();
+})();
+</script>
+</body>
+</html>

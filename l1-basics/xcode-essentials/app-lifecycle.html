@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>App 生命周期 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-app-lifecycle- */
+.p-app-lifecycle-svg { width: 100%; max-width: 760px; display: block; margin: 0 auto; background: #f8fafc; border: 1px solid #dbe4f0; border-radius: 10px; }
+.p-app-lifecycle-node { cursor: pointer; }
+.p-app-lifecycle-node circle { transition: stroke .25s, stroke-width .25s; stroke-width: 2.5; }
+.p-app-lifecycle-node.p-app-lifecycle-cur circle { stroke: #0a84ff; stroke-width: 4; filter: drop-shadow(0 0 8px rgba(10,132,255,.55)); }
+.p-app-lifecycle-node text { pointer-events: none; }
+.p-app-lifecycle-edge { stroke: #94a3b8; stroke-width: 2; }
+.p-app-lifecycle-elabel { font-size: 11.5px; fill: #64748b; }
+.p-app-lifecycle-ball { transition: transform .75s ease-in-out; }
+.p-app-lifecycle-panel { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
+.p-app-lifecycle-caption {
+  margin-top: 12px; text-align: center; font-size: 13.5px; color: #4ade80;
+  background: #0f172a; border-radius: 8px; padding: 9px 12px; min-height: 22px;
+  font-family: ui-monospace, Menlo, monospace;
+}
+.p-app-lifecycle-infocard {
+  margin-top: 10px; background: #fff; border: 1px solid #dbe4f0; border-radius: 8px;
+  padding: 10px 14px; font-size: 13.5px; color: #475569; min-height: 20px; line-height: 1.7;
+}
+.p-app-lifecycle-infocard b { color: #0a84ff; }
+</style>
+</head>
+<body data-layer="l1" data-module="xcode-essentials" data-point="app-lifecycle">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L1 入门 · Xcode 与工程结构</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>App 生命周期</h1>
+    <div class="tag-row">
+      <span class="tag tag-hf">面试高频</span>
+    </div>
+    <p class="kp-meta">Xcode 与工程结构 · 预计 20 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>App 从「被点开」到「被杀掉」的一生，会经历五个状态：<strong>未运行（Not Running）→ 前台不活跃（Inactive）→ 前台活跃（Active）→ 后台（Background）→ 挂起（Suspended）</strong>。挂起状态下代码被冻结，内存吃紧时随时可能被系统清理。</p>
+    <p><strong>AppDelegate 和 SceneDelegate 是系统派给你的「状态播报员」</strong>——状态一变，就回调你写好的对应方法，通知你「现在该做什么了」。要分清两个播报员：iOS 13+ 的默认模板多了 SceneDelegate，窗口「可见性」状态由它播报（sceneWillEnterForeground / sceneDidBecomeActive / sceneWillResignActive / sceneDidEnterBackground）；App 级的启动初始化、数据保存仍由 AppDelegate 管（application(_:didFinishLaunchingWithOptions:) 等）。</p>
+    <p>为什么重要？不懂生命周期，就会在错误的时机做错误的事：音乐切到后台就停了（没处理进后台事件）、回到前台页面数据是旧的（没监听回前台）。典型用法：进后台 → 保存用户数据、停掉界面刷新；回前台 → 刷新过期数据、恢复播放。</p>
+    <p>冷启动链路背下来：点图标 → didFinishLaunching（做一次性初始化）→ 建好窗口和首屏 UI → didBecomeActive（完全可交互）。</p>
+    <p>学完就验证：在每个回调里打断点或 print，亲手跑一遍启动、切后台、回前台，看打印顺序——正好用上一课学的调试。五状态怎么流转？看第 3 节的状态机小球动画。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：下馆子的你</strong><p>Active = 正在专心吃饭聊天（前台活跃）；Inactive = 服务员过来问话，你暂停动作应付他（还在店里 = 前台，但暂时顾不上自己的事）；Background = 你结账出门去了隔壁店（后台，出门前还能短暂交代几句 = 收尾）；Suspended = 回家躺床上睡着：人还在「这个世界」（内存）里，但不吃不喝不动，房东（系统）缺房间时可能直接把你的房间清出去。每个状态「能干什么、不能干什么」一目了然。<em>类比不成立的地方</em>：人被叫醒需要缓一缓，挂起的 App 被唤回前台是「解冻」，瞬间恢复现场。</p></div>
+    <div class="analogy-card"><strong>类比 2：总前台与店长</strong><p>AppDelegate 像公司总前台（管公司级大事：开业筹备 didFinishLaunching、全公司档案保存）；SceneDelegate 像每个门店的店长（只管这家店的灯开没开、门锁没锁 = 窗口可见状态）。小公司（单场景 App）里两人像是都在「管门面」，容易混。<em>类比不成立的地方</em>：边界要记住——公司级的事找 AppDelegate，门店（窗口/场景）可见性找 SceneDelegate。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-app-lifecycle-stage">
+        <svg class="p-app-lifecycle-svg" viewBox="0 0 720 340" role="img" aria-label="App 生命周期状态机">
+          <defs>
+            <marker id="p-app-lifecycle-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"></path>
+            </marker>
+          </defs>
+          <line class="p-app-lifecycle-edge" x1="156" y1="90" x2="306" y2="90" marker-end="url(#p-app-lifecycle-arrow)"></line>
+          <text class="p-app-lifecycle-elabel" x="231" y="76" text-anchor="middle">点击图标（冷启动）</text>
+          <line class="p-app-lifecycle-edge" x1="406" y1="90" x2="556" y2="90" marker-end="url(#p-app-lifecycle-arrow)"></line>
+          <text class="p-app-lifecycle-elabel" x="481" y="76" text-anchor="middle">启动完成</text>
+          <line class="p-app-lifecycle-edge" x1="560" y1="118" x2="412" y2="118" marker-end="url(#p-app-lifecycle-arrow)"></line>
+          <text class="p-app-lifecycle-elabel" x="486" y="140" text-anchor="middle">来电 / 下拉（失焦）</text>
+          <line class="p-app-lifecycle-edge" x1="338" y1="140" x2="338" y2="206" marker-end="url(#p-app-lifecycle-arrow)"></line>
+          <text class="p-app-lifecycle-elabel" x="326" y="178" text-anchor="end">按 Home</text>
+          <line class="p-app-lifecycle-edge" x1="382" y1="206" x2="382" y2="140" marker-end="url(#p-app-lifecycle-arrow)"></line>
+          <text class="p-app-lifecycle-elabel" x="394" y="178" text-anchor="start">回到前台</text>
+          <line class="p-app-lifecycle-edge" x1="310" y1="260" x2="164" y2="260" marker-end="url(#p-app-lifecycle-arrow)"></line>
+          <text class="p-app-lifecycle-elabel" x="236" y="246" text-anchor="middle">后台超时（收尾结束）</text>
+          <line class="p-app-lifecycle-edge" x1="160" y1="284" x2="306" y2="284" marker-end="url(#p-app-lifecycle-arrow)"></line>
+          <text class="p-app-lifecycle-elabel" x="236" y="308" text-anchor="middle">回到前台（解冻）</text>
+          <line class="p-app-lifecycle-edge" x1="110" y1="210" x2="110" y2="144" marker-end="url(#p-app-lifecycle-arrow)"></line>
+          <text class="p-app-lifecycle-elabel" x="122" y="180" text-anchor="start">被系统回收</text>
+          <g class="p-app-lifecycle-node" data-state="notrunning"><circle cx="110" cy="90" r="46" fill="#f1f5f9" stroke="#9ca3af"></circle><text x="110" y="86" text-anchor="middle" font-size="13" font-weight="bold" fill="#334155">Not Running</text><text x="110" y="106" text-anchor="middle" font-size="11.5" fill="#64748b">未运行</text></g>
+          <g class="p-app-lifecycle-node" data-state="inactive"><circle cx="360" cy="90" r="46" fill="#fef3c7" stroke="#f59e0b"></circle><text x="360" y="86" text-anchor="middle" font-size="13" font-weight="bold" fill="#334155">Inactive</text><text x="360" y="106" text-anchor="middle" font-size="11.5" fill="#64748b">前台不活跃</text></g>
+          <g class="p-app-lifecycle-node" data-state="active"><circle cx="610" cy="90" r="46" fill="#dcfce7" stroke="#22c55e"></circle><text x="610" y="86" text-anchor="middle" font-size="13" font-weight="bold" fill="#334155">Active</text><text x="610" y="106" text-anchor="middle" font-size="11.5" fill="#64748b">前台活跃</text></g>
+          <g class="p-app-lifecycle-node" data-state="background"><circle cx="360" cy="260" r="46" fill="#ffedd5" stroke="#f97316"></circle><text x="360" y="256" text-anchor="middle" font-size="13" font-weight="bold" fill="#334155">Background</text><text x="360" y="276" text-anchor="middle" font-size="11.5" fill="#64748b">后台</text></g>
+          <g class="p-app-lifecycle-node" data-state="suspended"><circle cx="110" cy="260" r="46" fill="#e2e8f0" stroke="#64748b"></circle><text x="110" y="256" text-anchor="middle" font-size="13" font-weight="bold" fill="#334155">Suspended</text><text x="110" y="276" text-anchor="middle" font-size="11.5" fill="#64748b">挂起</text></g>
+          <g class="p-app-lifecycle-ball" id="p-app-lifecycle-ball" style="transform: translate(110px, 44px);"><circle r="11" fill="#0a84ff" stroke="#fff" stroke-width="2"></circle></g>
+        </svg>
+        <div class="p-app-lifecycle-panel">
+          <button type="button" class="demo-btn p-app-lifecycle-act" data-act="launch">点击图标</button>
+          <button type="button" class="demo-btn p-app-lifecycle-act" data-act="call">来电</button>
+          <button type="button" class="demo-btn p-app-lifecycle-act" data-act="home">按 Home</button>
+          <button type="button" class="demo-btn p-app-lifecycle-act" data-act="foreground">回到前台</button>
+          <button type="button" class="demo-btn p-app-lifecycle-act" data-act="kill">杀掉 App</button>
+          <button type="button" class="demo-btn" id="p-app-lifecycle-play">▶ 自动演示</button>
+          <button type="button" class="demo-btn" id="p-app-lifecycle-reset">↺ 重置</button>
+        </div>
+        <div class="p-app-lifecycle-caption" id="p-app-lifecycle-caption">App 还没出生（Not Running）——点「点击图标」开始冷启动，或点「▶ 自动演示」</div>
+        <div class="p-app-lifecycle-infocard" id="p-app-lifecycle-infocard">👆 点击图中任意状态节点，查看它能做什么、不能做什么、对应回调</div>
+      </div>
+      <p class="demo-note">动画说明：小球就是你的 App——用操作按钮或自动演示驱动它在五个状态间流转，字幕栏同步显示每一步触发的回调方法名。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>import UIKit
+
+// AppDelegate：App 级大事的"播报员"（节选骨架）
+@main
+class AppDelegate: UIResponder, UIApplicationDelegate {
+
+    // 冷启动第一站：做一次性的初始化（恢复数据、注册推送等）
+    func application(_ application: UIApplication,
+        didFinishLaunchingWithOptions
+        launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -&gt; Bool {
+        print("1. App 启动完成（还没可交互）")
+        return true
+    }
+}
+
+// SceneDelegate：管"窗口可见性"状态（iOS 13+ 模板默认有）
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+
+    func sceneWillEnterForeground(_ scene: UIScene) {
+        print("2. 回前台路上（还不可交互）")
+    }
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        print("3. 活跃中：可以正常交互，适合刷新过期数据")
+    }
+    func sceneWillResignActive(_ scene: UIScene) {
+        print("4. 暂时失焦：来电、下拉通知栏都会触发")
+    }
+    func sceneDidEnterBackground(_ scene: UIScene) {
+        print("5. 进后台：几秒收尾时间，抓紧存数据、停界面刷新")
+    }
+}</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "用户正在用 App 时来了一通电话（横幅提醒），App 此刻最可能进入的状态是？",
+      "options": [
+        "Background（后台）",
+        "Inactive（前台不活跃）",
+        "Suspended（挂起）",
+        "Not Running（未运行）"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错。App 仍显示在前台，只是暂时失去交互，并没有退到后台。",
+        "1": "对。前台但不接收触摸事件，对应 willResignActive 回调。",
+        "2": "错。挂起只会发生在进入后台、收尾结束之后。",
+        "3": "错。来电并不会杀掉 App，进程还活着。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "App 一进入后台就会立刻被挂起（Suspended）。",
+      "answer": false,
+      "explain": {
+        "true": "不对。进后台先处于 Background 状态，系统给几秒时间执行收尾代码（存数据、停任务），之后才转为 Suspended。这个说法忽略了 Background 这个中间状态和系统给的收尾窗口。",
+        "false": "正确。Background 是有收尾时间的中间状态，抓住这几秒把数据存好。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "冷启动时 didFinishLaunching 和 didBecomeActive 分别处于什么阶段？「恢复用户数据」适合放在哪？",
+      "keywords": ["启动最早", "不可交互", "可交互", "一次性初始化", "didFinishLaunching"],
+      "reference": "didFinishLaunching 在启动最早期调用，此时 UI 尚未就绪、不可交互，适合做一次性初始化；didBecomeActive 在界面就绪、App 完全可交互时调用。恢复用户数据属于一次性初始化，应放在 didFinishLaunching 阶段。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/xcode-essentials/xcode-debug.html">断点与调试入门</a><span class="rel-why">验证生命周期顺序必须靠断点和打印，不会调试就只能死记硬背。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l1-basics/swiftui-ui/swiftui-view.html">第一个 SwiftUI 页面</a><span class="rel-why">页面的创建显示与 App 的活跃状态相互配合，共同决定「什么时候该刷新界面」。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l3-architecture/architecture-patterns/what-is-architecture.html">为什么需要架构</a><span class="rel-why">把「什么时机该做什么事」安排到合适的代码层，正是架构要回答的问题之一。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">「失焦 resign，活跃 become，后台存档，挂起冻结」</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（状态流转、来电场景、后台收尾、冷启动流程是 iOS 初/中级面试的标配题，本点自带「面试高频」标签）</p>
+      <div class="followup"><strong>可能的追问：</strong>来电时 App 走哪个回调？为什么不直接进后台？</div>
+      <div class="followup"><strong>可能的追问：</strong>Suspended 的 App 什么时候会被杀？被杀时有回调吗？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>来电横幅只是失焦，走 willResignActive，App 仍在前台；只有真正退到后台才走 didEnterBackground。Suspended 的 App 在内存吃紧时可能被系统直接回收，通常没有告别机会——所以存数据要在 didEnterBackground 做，不能指望最后一刻。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：App 生命周期状态机小球（p_app_lifecycle_ 前缀） */
+(function () {
+  'use strict';
+  var HOP_MS = 1500;
+  var p_app_lifecycle_tos = [];
+  var p_app_lifecycle_state = 'notrunning';
+  var p_app_lifecycle_busy = false;
+  var p_app_lifecycle_auto = false;
+  var p_app_lifecycle_suspendTimer = null;
+  var p_app_lifecycle_ball = document.getElementById('p-app-lifecycle-ball');
+  var p_app_lifecycle_cap = document.getElementById('p-app-lifecycle-caption');
+  var p_app_lifecycle_card = document.getElementById('p-app-lifecycle-infocard');
+  var p_app_lifecycle_playBtn = document.getElementById('p-app-lifecycle-play');
+  var p_app_lifecycle_resetBtn = document.getElementById('p-app-lifecycle-reset');
+  var p_app_lifecycle_acts = Array.prototype.slice.call(document.querySelectorAll('.p-app-lifecycle-act'));
+  var p_app_lifecycle_nodes = Array.prototype.slice.call(document.querySelectorAll('.p-app-lifecycle-node'));
+  var p_app_lifecycle_info = {
+    notrunning: { pos: { x: 110, y: 44 }, name: 'Not Running 未运行', can: '不能做任何事', no: 'App 不在内存里', cb: '无回调' },
+    inactive: { pos: { x: 360, y: 44 }, name: 'Inactive 前台不活跃', can: '能看到界面（还在前台）', no: '收不到触摸事件', cb: 'sceneWillEnterForeground / sceneWillResignActive' },
+    active: { pos: { x: 610, y: 44 }, name: 'Active 前台活跃', can: '正常交互、刷新数据', no: '——', cb: 'sceneDidBecomeActive' },
+    background: { pos: { x: 360, y: 214 }, name: 'Background 后台', can: '几秒收尾：存数据、停任务', no: '不要指望长时间运行', cb: 'sceneDidEnterBackground' },
+    suspended: { pos: { x: 110, y: 214 }, name: 'Suspended 挂起', can: '什么都不做（代码冻结）', no: '不能跑代码、不能存数据；内存吃紧随时被清理', cb: '无回调（所以存档要趁 Background）' }
+  };
+  var p_app_lifecycle_valid = {
+    launch: ['notrunning'],
+    call: ['active'],
+    home: ['active', 'inactive'],
+    foreground: ['background', 'suspended'],
+    kill: ['background', 'suspended']
+  };
+  var p_app_lifecycle_defaultCap = 'App 还没出生（Not Running）——点「点击图标」开始冷启动，或点「▶ 自动演示」';
+
+  function p_app_lifecycle_later(fn, ms) { p_app_lifecycle_tos.push(setTimeout(fn, ms)); }
+
+  function p_app_lifecycle_clearTos() {
+    p_app_lifecycle_tos.forEach(clearTimeout);
+    p_app_lifecycle_tos = [];
+    if (p_app_lifecycle_suspendTimer) { clearTimeout(p_app_lifecycle_suspendTimer); p_app_lifecycle_suspendTimer = null; }
+  }
+
+  function p_app_lifecycle_setCap(t) { if (p_app_lifecycle_cap) p_app_lifecycle_cap.textContent = t; }
+
+  function p_app_lifecycle_paint() {
+    p_app_lifecycle_nodes.forEach(function (g) {
+      g.classList.toggle('p-app-lifecycle-cur', g.getAttribute('data-state') === p_app_lifecycle_state);
+    });
+    var inf = p_app_lifecycle_info[p_app_lifecycle_state];
+    if (p_app_lifecycle_ball && inf) p_app_lifecycle_ball.style.transform = 'translate(' + inf.pos.x + 'px,' + inf.pos.y + 'px)';
+  }
+
+  function p_app_lifecycle_updateBtns() {
+    p_app_lifecycle_acts.forEach(function (b) {
+      var ok = p_app_lifecycle_valid[b.getAttribute('data-act')].indexOf(p_app_lifecycle_state) >= 0;
+      b.disabled = !ok || p_app_lifecycle_busy;
+    });
+  }
+
+  function p_app_lifecycle_showCard(key) {
+    if (!p_app_lifecycle_card) return;
+    if (!key) {
+      p_app_lifecycle_card.textContent = '👆 点击图中任意状态节点，查看它能做什么、不能做什么、对应回调';
+      return;
+    }
+    var s = p_app_lifecycle_info[key];
+    p_app_lifecycle_card.innerHTML = '<b>' + s.name + '</b>　能：' + s.can + '　｜　不能：' + s.no + '　｜　回调：' + s.cb;
+  }
+
+  /* 一串状态跳转：hops = [[目标态, 字幕], ...]，逐个滚动小球 */
+  function p_app_lifecycle_travel(hops, done) {
+    p_app_lifecycle_busy = true;
+    p_app_lifecycle_updateBtns();
+    function go(i) {
+      if (i >= hops.length) {
+        p_app_lifecycle_busy = false;
+        p_app_lifecycle_paint();
+        p_app_lifecycle_updateBtns();
+        if (done) done();
+        return;
+      }
+      p_app_lifecycle_state = hops[i][0];
+      p_app_lifecycle_setCap(hops[i][1]);
+      p_app_lifecycle_paint();
+      p_app_lifecycle_later(function () { go(i + 1); }, HOP_MS);
+    }
+    go(0);
+  }
+
+  function p_app_lifecycle_act(act) {
+    p_app_lifecycle_clearTos();
+    var seq = [];
+    if (act === 'launch') {
+      seq = [
+        ['inactive', 'application(_:didFinishLaunchingWithOptions:) —— 冷启动第一站：做一次性初始化'],
+        ['active', 'sceneDidBecomeActive —— 界面就绪，完全可交互（冷启动完成）']
+      ];
+    } else if (act === 'call') {
+      seq = [['inactive', 'sceneWillResignActive —— 来电横幅：短暂失焦，收不到触摸']];
+    } else if (act === 'home') {
+      if (p_app_lifecycle_state === 'active') {
+        seq.push(['inactive', 'sceneWillResignActive —— 先失焦，再退后台']);
+      }
+      seq.push(['background', 'sceneDidEnterBackground —— 进后台：几秒收尾，抓紧存数据']);
+    } else if (act === 'foreground') {
+      if (p_app_lifecycle_state === 'suspended') {
+        seq.push(['background', '解冻：代码恢复执行（先回到后台）']);
+      }
+      seq.push(['inactive', 'sceneWillEnterForeground —— 回前台路上（还不可交互）']);
+      seq.push(['active', 'sceneDidBecomeActive —— 活跃归来，刷新过期数据']);
+    } else if (act === 'kill') {
+      seq = [['notrunning', p_app_lifecycle_state === 'suspended'
+        ? '被系统回收：没有告别回调 —— 存档要趁 didEnterBackground'
+        : 'App 被杀掉，回到 Not Running']];
+    }
+    p_app_lifecycle_travel(seq, function () {
+      if (p_app_lifecycle_state === 'background') {
+        /* 后台停留几秒后自动挂起 */
+        p_app_lifecycle_suspendTimer = setTimeout(function () {
+          p_app_lifecycle_travel([['suspended', '（几秒收尾后）挂起：代码冻结，无回调，随时可能被系统清理']], null);
+        }, 3200);
+        p_app_lifecycle_tos.push(p_app_lifecycle_suspendTimer);
+      }
+    });
+  }
+
+  function p_app_lifecycle_autoStep(i) {
+    if (!p_app_lifecycle_auto) return;
+    var script = ['launch', 'call', 'home', 'foreground', 'home', 'kill'];
+    if (i >= script.length) {
+      p_app_lifecycle_later(function () { p_app_lifecycle_autoStep(0); }, 2200);
+      return;
+    }
+    p_app_lifecycle_act(script[i]);
+    /* 等本轮跳转播完（含后台自动挂起的等待余量）再执行下一个操作 */
+    p_app_lifecycle_later(function () { p_app_lifecycle_autoStep(i + 1); }, HOP_MS * 3 + 4200);
+  }
+
+  function p_app_lifecycle_stopAuto() {
+    p_app_lifecycle_auto = false;
+    if (p_app_lifecycle_playBtn) p_app_lifecycle_playBtn.textContent = '▶ 自动演示';
+  }
+
+  function p_app_lifecycle_reset() {
+    p_app_lifecycle_clearTos();
+    p_app_lifecycle_stopAuto();
+    p_app_lifecycle_busy = false;
+    p_app_lifecycle_state = 'notrunning';
+    p_app_lifecycle_paint();
+    p_app_lifecycle_updateBtns();
+    p_app_lifecycle_setCap(p_app_lifecycle_defaultCap);
+    p_app_lifecycle_showCard(null);
+  }
+
+  if (p_app_lifecycle_playBtn) {
+    p_app_lifecycle_playBtn.addEventListener('click', function () {
+      if (p_app_lifecycle_auto) { p_app_lifecycle_clearTos(); p_app_lifecycle_stopAuto(); p_app_lifecycle_busy = false; p_app_lifecycle_updateBtns(); return; }
+      p_app_lifecycle_clearTos();
+      p_app_lifecycle_reset();
+      p_app_lifecycle_auto = true;
+      p_app_lifecycle_playBtn.textContent = '⏸ 暂停';
+      p_app_lifecycle_autoStep(0);
+    });
+  }
+  if (p_app_lifecycle_resetBtn) p_app_lifecycle_resetBtn.addEventListener('click', p_app_lifecycle_reset);
+  p_app_lifecycle_acts.forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (p_app_lifecycle_auto) { p_app_lifecycle_clearTos(); p_app_lifecycle_stopAuto(); p_app_lifecycle_busy = false; }
+      p_app_lifecycle_act(b.getAttribute('data-act'));
+    });
+  });
+  p_app_lifecycle_nodes.forEach(function (g) {
+    g.addEventListener('click', function () { p_app_lifecycle_showCard(g.getAttribute('data-state')); });
+  });
+  /* 初始画面 */
+  p_app_lifecycle_paint();
+  p_app_lifecycle_updateBtns();
+})();
+</script>
+</body>
+</html>

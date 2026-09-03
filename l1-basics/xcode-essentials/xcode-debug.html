@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>断点与调试入门 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-xcode-debug- */
+.p-xcode-debug-wrap { display: flex; gap: 14px; flex-wrap: wrap; }
+.p-xcode-debug-editor {
+  position: relative; flex: 1 1 300px;
+  background: #0f172a; border-radius: 10px; padding: 10px 12px 10px 52px;
+  min-height: 190px;
+}
+.p-xcode-debug-line {
+  position: relative; height: 34px; line-height: 34px;
+  color: #e2e8f0; font-size: 13px; font-family: ui-monospace, Menlo, monospace;
+  border-radius: 6px; padding-left: 10px;
+  transition: background .25s;
+}
+.p-xcode-debug-line .p-xcode-debug-no {
+  position: absolute; left: -40px; width: 26px; text-align: right;
+  color: #64748b; cursor: pointer; user-select: none;
+}
+.p-xcode-debug-line .p-xcode-debug-no:hover { color: #93c5fd; }
+.p-xcode-debug-bp {
+  position: absolute; left: -24px; top: 50%; transform: translateY(-50%) scale(.4);
+  width: 12px; height: 12px; border-radius: 50%;
+  background: #3b82f6; opacity: 0; transition: opacity .2s, transform .2s;
+}
+.p-xcode-debug-line.p-xcode-debug-bpon .p-xcode-debug-bp { opacity: 1; transform: translateY(-50%) scale(1); }
+.p-xcode-debug-line.p-xcode-debug-cur { background: rgba(59,130,246,.22); }
+.p-xcode-debug-line.p-xcode-debug-stop {
+  background: rgba(239,68,68,.28); box-shadow: inset 0 0 0 1.5px #ef4444;
+  animation: p-xcode-debug-blink 1s ease infinite;
+}
+@keyframes p-xcode-debug-blink { 50% { background: rgba(239,68,68,.1); } }
+.p-xcode-debug-car {
+  position: absolute; left: 8px; width: 6px; height: 22px; border-radius: 3px;
+  background: #22c55e; box-shadow: 0 0 8px rgba(34,197,94,.8);
+  transition: top .45s ease-in-out; top: 16px; z-index: 2;
+}
+.p-xcode-debug-car::after {
+  content: "执行位置"; position: absolute; left: 10px; top: 1px;
+  font-size: 10px; color: #22c55e; white-space: nowrap;
+  font-family: system-ui, sans-serif;
+}
+.p-xcode-debug-vars { flex: 0 0 190px; display: flex; flex-direction: column; gap: 6px; }
+.p-xcode-debug-vars b { font-size: 13px; color: #334155; }
+.p-xcode-debug-var {
+  display: flex; justify-content: space-between;
+  border: 1px solid #cbd5e1; border-radius: 7px; background: #fff;
+  padding: 6px 10px; font-size: 12.5px; color: #475569;
+  font-family: ui-monospace, Menlo, monospace;
+  transition: border-color .3s, box-shadow .3s, transform .3s;
+}
+.p-xcode-debug-var .p-xcode-debug-val { font-weight: 700; color: #0a84ff; }
+.p-xcode-debug-var.p-xcode-debug-varhl {
+  border-color: #0a84ff; box-shadow: 0 2px 10px rgba(10,132,255,.3); transform: scale(1.05);
+}
+.p-xcode-debug-cmdbar { margin-top: 12px; min-height: 30px; text-align: center; }
+.p-xcode-debug-cmd {
+  display: inline-block; background: #1e293b; color: #4ade80;
+  font-family: ui-monospace, Menlo, monospace; font-size: 13px;
+  padding: 5px 14px; border-radius: 8px; opacity: 0; transition: opacity .3s;
+}
+.p-xcode-debug-cmd.p-xcode-debug-on { opacity: 1; }
+.p-xcode-debug-caption {
+  margin-top: 10px; text-align: center; font-size: 14px; color: #334155;
+  background: #fff; border: 1px dashed #b9c8de; border-radius: 8px;
+  padding: 8px 12px; min-height: 22px;
+}
+.p-xcode-debug-legend { margin-top: 8px; text-align: center; font-size: 12px; color: #64748b; }
+</style>
+</head>
+<body data-layer="l1" data-module="xcode-essentials" data-point="xcode-debug">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L1 入门 · Xcode 与工程结构</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>断点与调试入门</h1>
+    <div class="tag-row">
+      <span class="tag tag-adv">进阶</span>
+    </div>
+    <p class="kp-meta">Xcode 与工程结构 · 预计 20 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p><strong>断点</strong>是在某行代码上打的「暂停标记」——程序跑到这行会停下来，让你查看此刻每个变量里装了什么。停下来后，底部出现的调试命令行叫 <strong>lldb</strong>，其中 po、p 是最常用的两条查看命令。</p>
+    <p>为什么需要它？用 print 查问题要改代码、重新运行一遍又一遍，效率低；断点不用改一行代码就能「冻结时间」，看到程序某一瞬间的全貌。它是后面验证生命周期调用顺序、排查多线程问题的主要武器。</p>
+    <p>怎么用：</p>
+    <ul>
+      <li><strong>打断点</strong>：点击编辑器左侧行号外侧，出现蓝色小箭头；再点一次或拖走即取消；Cmd+\ 可快速开关当前行断点。</li>
+      <li><strong>停下来之后</strong>：底部调试区左侧是变量面板（局部变量一目了然），也可以把鼠标悬停在代码中的变量上直接看值。</li>
+      <li><strong>lldb 四件套</strong>：po 对象（打印对象内容，最常用）、p 表达式（即时计算打印）、n（执行下一行，不进函数内部）、s（步入函数内部）、c（继续运行）。</li>
+      <li><strong>调试条按钮</strong>与命令一一对应：继续（三角）、单步跳过、单步进入、单步跳出、停止方块。</li>
+      <li><strong>视图调试</strong>：运行中点击调试条上的「视图层级」按钮，能看到当前界面的 3D 分层图，排查「控件为什么显示不出来 / 被谁挡住了」。</li>
+    </ul>
+    <p>程序撞上断点到底长什么样？看第 3 节动画的完整时间线。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：高速路检查站</strong><p>断点像长途大巴路上的检查站——车（程序）开到站必须停下，安检员（你）上车挨个查乘客（变量）带了什么，查完挥手放行（c 继续）。冻结现场、逐个检查、放行继续，节奏完全一致。<em>类比不成立的地方</em>：检查站只能看不能动乘客，调试器里你还可以用 p 临时算个表达式，相当于现场替乘客做了个「模拟装箱」。</p></div>
+    <div class="analogy-card"><strong>类比 2：炖汤中途尝味</strong><p>print 大法像等整锅汤端上桌（App 跑完）才知道咸淡；断点调试像炖到一半就舀一勺尝（停在断点 po 一下变量），发现咸了立刻调整再继续炖。把「事后追悔」变成「中途介入」。<em>类比不成立的地方</em>：尝这一勺本身不改变锅里的汤，除非你主动加料（改代码后重跑）。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-xcode-debug-stage">
+        <div class="p-xcode-debug-wrap">
+          <div class="p-xcode-debug-editor" id="p-xcode-debug-editor">
+            <div class="p-xcode-debug-car" id="p-xcode-debug-car"></div>
+            <div class="p-xcode-debug-line" data-line="0"><span class="p-xcode-debug-no">1</span><span class="p-xcode-debug-bp"></span><code>let price = 8</code></div>
+            <div class="p-xcode-debug-line" data-line="1"><span class="p-xcode-debug-no">2</span><span class="p-xcode-debug-bp"></span><code>let count = 3</code></div>
+            <div class="p-xcode-debug-line" data-line="2"><span class="p-xcode-debug-no">3</span><span class="p-xcode-debug-bp"></span><code>let result = price * count</code></div>
+            <div class="p-xcode-debug-line" data-line="3"><span class="p-xcode-debug-no">4</span><span class="p-xcode-debug-bp"></span><code>let total = result</code></div>
+            <div class="p-xcode-debug-line" data-line="4"><span class="p-xcode-debug-no">5</span><span class="p-xcode-debug-bp"></span><code>print("总价: \(total)")</code></div>
+          </div>
+          <div class="p-xcode-debug-vars">
+            <b>变量面板</b>
+            <div class="p-xcode-debug-var" data-var="price">price <span class="p-xcode-debug-val">—</span></div>
+            <div class="p-xcode-debug-var" data-var="count">count <span class="p-xcode-debug-val">—</span></div>
+            <div class="p-xcode-debug-var" data-var="result">result <span class="p-xcode-debug-val">—</span></div>
+            <div class="p-xcode-debug-var" data-var="total">total <span class="p-xcode-debug-val">—</span></div>
+          </div>
+        </div>
+        <div class="p-xcode-debug-cmdbar"><span class="p-xcode-debug-cmd" id="p-xcode-debug-cmd"></span></div>
+        <div class="p-xcode-debug-caption" id="p-xcode-debug-caption">先点行号放/取消断点（蓝色圆点，第 4 行默认有一个），再点「运行」看小车停在哪</div>
+        <div class="p-xcode-debug-legend">po：打印对象 · p：打印/计算表达式 · n：下一行（不进函数） · s：步入函数 · c：继续</div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-xcode-debug-play">▶ 运行</button>
+        <button type="button" class="demo-btn" id="p-xcode-debug-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：小车逐行执行代码，撞上断点会红灯闪烁暂停，自动用 po 查看变量，再按 c 放行——这就是调试的完整时间线。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>import UIKit
+
+// ── 调试示例：一个"看起来对、其实可能错"的函数 ──
+func totalPrice(price: Int, count: Int) -&gt; Int {
+    let result = price * count
+    return result   // ← 单击这一行行号外侧，打上断点
+}
+
+let total = totalPrice(price: 8, count: 3)
+print("总价: \(total)")
+
+// 程序停在断点时，底部调试区(lldb)可以这样查：
+// (lldb) po total    // 打印对象内容，例如 24
+// (lldb) po price    // 查看参数 price 当前的值
+// (lldb) p price * count   // 即时计算一个表达式
+// (lldb) n           // next：执行下一行（不进入函数内部）
+// (lldb) s           // step：步入函数内部，逐行走
+// (lldb) c           // continue：放行，跑到下个断点或结束
+//
+// 两个可视化调试入口：
+// 1) 鼠标悬停代码里的变量 =&gt; 直接显示当前值
+// 2) 调试条的"视图层级"按钮 =&gt; 3D 查看界面控件层次</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "程序停在断点处，想查看变量 name 的内容，最常用的 lldb 命令是？",
+      "options": [
+        "run",
+        "po name",
+        "bt",
+        "c"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错。run 会重新启动整个调试会话，不是用来查看变量。",
+        "1": "对。po 是 print object 的缩写，是查看对象内容最常用的命令。",
+        "2": "错。bt 是打印函数调用栈，用来看「怎么走到这里的」，不是看变量值。",
+        "3": "错。c 是继续运行，输入后程序直接放行，什么也打印不出来。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "程序停在断点行时，说明这一行代码已经执行完毕。",
+      "answer": false,
+      "explain": {
+        "true": "不对。停在断点行表示「即将执行」这一行，该行还没跑。这个误解会让你在赋值语句上打断点却看不到新值——想看赋值结果，断点应打在下一行。",
+        "false": "正确。断点在行执行前拦截；想看某次赋值的结果，要把断点移到下一行。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "你怀疑某个函数把结果算错了，简述用断点排查的大致步骤。",
+      "keywords": ["打断点", "po", "单步", "定位"],
+      "reference": "在函数内关键行（如 return 之前）打断点，运行程序触发该函数让程序暂停；用鼠标悬停或 po 命令查看参数和中间变量的实际值；再用 n/s 单步执行，观察从哪一步开始与预期不符，从而定位问题所在。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/xcode-essentials/xcode-ide.html">认识 Xcode</a><span class="rel-why">得先知道调试区、运行按钮、行号在哪，才谈得上打断点。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l1-basics/xcode-essentials/app-lifecycle.html">App 生命周期</a><span class="rel-why">生命周期回调的先后顺序看不见摸不着，要靠断点加打印亲手验证。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">「po 看货，c 放行，n 走一行，s 进门」（查值用 po，继续用 c，单步用 n，进函数用 s）</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（初/中级常问「你平时怎么调试一个 bug」；lldb 命令细节问得少，断点思路问得多）</p>
+      <div class="followup"><strong>可能的追问：</strong>断点停下的那一行执行了吗？</div>
+      <div class="followup"><strong>可能的追问：</strong>什么是条件断点、什么时候用？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>还没执行——断点在行执行前拦截，想看某次赋值的结果要把断点移到下一行。条件断点是给断点附加条件（如循环第 100 次才停），避免手动 continue 一百次。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：断点调试时间线（p_xcode_debug_ 前缀） */
+(function () {
+  'use strict';
+  var ROW_H = 34, TOP_PAD = 10;
+  var p_xcode_debug_tos = [];
+  var p_xcode_debug_op = -1;          /* 当前执行到的分镜下标 */
+  var p_xcode_debug_running = false;
+  var p_xcode_debug_bps = [false, false, false, true, false]; /* 默认第 4 行有断点 */
+  var p_xcode_debug_playBtn = document.getElementById('p-xcode-debug-play');
+  var p_xcode_debug_resetBtn = document.getElementById('p-xcode-debug-reset');
+  var p_xcode_debug_car = document.getElementById('p-xcode-debug-car');
+  var p_xcode_debug_cap = document.getElementById('p-xcode-debug-caption');
+  var p_xcode_debug_cmd = document.getElementById('p-xcode-debug-cmd');
+  var p_xcode_debug_lines = Array.prototype.slice.call(document.querySelectorAll('#p-xcode-debug-editor .p-xcode-debug-line'));
+  var p_xcode_debug_varEls = {};
+  Array.prototype.slice.call(document.querySelectorAll('.p-xcode-debug-var')).forEach(function (el) {
+    p_xcode_debug_varEls[el.getAttribute('data-var')] = el;
+  });
+  var p_xcode_debug_defaultCap = '先点行号放/取消断点（蓝色圆点，第 4 行默认有一个），再点「运行」看小车停在哪';
+  /* 分镜：move 到某行；set 更新变量；bp=true 时若该行有断点则停下 po */
+  var p_xcode_debug_ops = [
+    { line: 0, set: 'price', val: '8', cap: '执行第 1 行：price = 8' },
+    { line: 1, set: 'count', val: '3', cap: '执行第 2 行：count = 3' },
+    { line: 2, set: 'result', val: '24', cap: '执行第 3 行：result = price * count = 24' },
+    { line: 3, bp: true, cap: '到达断点：程序停在这里了！（该行尚未执行，total 还没有值）' },
+    { line: 3, set: 'total', val: '24', cap: 'c 放行后执行第 4 行：total = result = 24', cmd: 'c = 放行，继续运行' },
+    { line: 4, cap: '执行第 5 行：打印「总价: 24」，运行结束 🎉' }
+  ];
+
+  function p_xcode_debug_later(fn, ms) { p_xcode_debug_tos.push(setTimeout(fn, ms)); }
+
+  function p_xcode_debug_clearTos() {
+    p_xcode_debug_tos.forEach(clearTimeout);
+    p_xcode_debug_tos = [];
+  }
+
+  function p_xcode_debug_showCmd(text) {
+    if (!p_xcode_debug_cmd) return;
+    if (text) { p_xcode_debug_cmd.textContent = text; p_xcode_debug_cmd.classList.add('p-xcode-debug-on'); }
+    else p_xcode_debug_cmd.classList.remove('p-xcode-debug-on');
+  }
+
+  function p_xcode_debug_setVar(name, val) {
+    var box = p_xcode_debug_varEls[name];
+    if (!box) return;
+    box.querySelector('.p-xcode-debug-val').textContent = val;
+    box.classList.add('p-xcode-debug-varhl');
+    p_xcode_debug_later(function () { box.classList.remove('p-xcode-debug-varhl'); }, 1200);
+  }
+
+  function p_xcode_debug_moveCar(line) {
+    if (p_xcode_debug_car) p_xcode_debug_car.style.top = (TOP_PAD + line * ROW_H + 6) + 'px';
+    p_xcode_debug_lines.forEach(function (el, k) {
+      el.classList.toggle('p-xcode-debug-cur', k === line);
+    });
+  }
+
+  function p_xcode_debug_run(i) {
+    if (!p_xcode_debug_running) return;
+    if (i >= p_xcode_debug_ops.length) {
+      p_xcode_debug_running = false;
+      p_xcode_debug_op = -1;
+      if (p_xcode_debug_playBtn) p_xcode_debug_playBtn.textContent = '▶ 再跑一遍';
+      return;
+    }
+    p_xcode_debug_op = i;
+    var op = p_xcode_debug_ops[i];
+    p_xcode_debug_moveCar(op.line);
+    if (p_xcode_debug_cap) p_xcode_debug_cap.textContent = op.cap;
+    p_xcode_debug_later(function () {
+      if (!p_xcode_debug_running) return;
+      if (op.set) p_xcode_debug_setVar(op.set, op.val);
+      var stopped = op.bp && p_xcode_debug_bps[op.line];
+      if (stopped) {
+        var lineEl = p_xcode_debug_lines[op.line];
+        if (lineEl) lineEl.classList.add('p-xcode-debug-stop');
+        p_xcode_debug_showCmd('(lldb) po result');
+        p_xcode_debug_later(function () {
+          if (p_xcode_debug_cap) p_xcode_debug_cap.textContent = 'po = 打印看看：result 的值是 24（该行代码还没执行）';
+          p_xcode_debug_setVar('result', '24');
+        }, 700);
+        p_xcode_debug_later(function () {
+          if (lineEl) lineEl.classList.remove('p-xcode-debug-stop');
+          p_xcode_debug_showCmd('');
+          p_xcode_debug_run(i + 1);
+        }, 2600);
+      } else {
+        p_xcode_debug_later(function () {
+          if (op.cmd) p_xcode_debug_showCmd('(lldb) ' + op.cmd);
+          p_xcode_debug_run(i + 1);
+        }, 550);
+      }
+    }, 750);
+  }
+
+  function p_xcode_debug_clearVisual() {
+    p_xcode_debug_showCmd('');
+    p_xcode_debug_lines.forEach(function (el) {
+      el.classList.remove('p-xcode-debug-cur');
+      el.classList.remove('p-xcode-debug-stop');
+    });
+    Object.keys(p_xcode_debug_varEls).forEach(function (k) {
+      p_xcode_debug_varEls[k].querySelector('.p-xcode-debug-val').textContent = '—';
+      p_xcode_debug_varEls[k].classList.remove('p-xcode-debug-varhl');
+    });
+  }
+
+  function p_xcode_debug_reset() {
+    p_xcode_debug_clearTos();
+    p_xcode_debug_running = false;
+    p_xcode_debug_op = -1;
+    p_xcode_debug_clearVisual();
+    if (p_xcode_debug_car) p_xcode_debug_car.style.top = (TOP_PAD + 6) + 'px';
+    if (p_xcode_debug_cap) p_xcode_debug_cap.textContent = p_xcode_debug_defaultCap;
+    if (p_xcode_debug_playBtn) p_xcode_debug_playBtn.textContent = '▶ 运行';
+  }
+
+  if (p_xcode_debug_playBtn) {
+    p_xcode_debug_playBtn.addEventListener('click', function () {
+      if (p_xcode_debug_running) {
+        /* 运行中再点 = 停止并回到初始画面 */
+        p_xcode_debug_reset();
+        return;
+      }
+      p_xcode_debug_clearVisual();
+      p_xcode_debug_running = true;
+      if (p_xcode_debug_playBtn) p_xcode_debug_playBtn.textContent = '⏹ 停止';
+      p_xcode_debug_run(0);
+    });
+  }
+  if (p_xcode_debug_resetBtn) p_xcode_debug_resetBtn.addEventListener('click', p_xcode_debug_reset);
+  p_xcode_debug_lines.forEach(function (el, k) {
+    el.addEventListener('click', function () {
+      if (p_xcode_debug_running) {
+        if (p_xcode_debug_cap) p_xcode_debug_cap.textContent = '运行中，先点「⏹ 停止」再改断点';
+        return;
+      }
+      p_xcode_debug_bps[k] = !p_xcode_debug_bps[k];
+      el.classList.toggle('p-xcode-debug-bpon', p_xcode_debug_bps[k]);
+    });
+  });
+  /* 初始画面：默认断点可见 */
+  p_xcode_debug_lines.forEach(function (el, k) {
+    el.classList.toggle('p-xcode-debug-bpon', p_xcode_debug_bps[k]);
+  });
+})();
+</script>
+</body>
+</html>

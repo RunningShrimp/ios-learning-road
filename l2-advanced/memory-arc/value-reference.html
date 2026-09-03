@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>值类型与引用类型 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-vref- */
+.p-vref-scene { display: flex; gap: 12px; flex-wrap: wrap; }
+.p-vref-col { flex: 1 1 300px; min-width: 290px; border: 2px solid #dbe4f0; border-radius: 12px; background: #fbfdff; padding: 10px; }
+.p-vref-banner { text-align: center; font-weight: 800; font-size: 13px; border-radius: 8px; padding: 5px 6px; margin-bottom: 10px; }
+.p-vref-banner-val { background: #e7f6ec; color: #15803d; }
+.p-vref-banner-ref { background: #fdecec; color: #b91c1c; }
+.p-vref-pair { display: flex; gap: 12px; justify-content: center; padding-top: 14px; }
+.p-vref-filebox {
+  width: 46%; font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  border: 2px solid #86c79a; border-radius: 10px; background: #fff; padding: 10px 8px; text-align: center;
+}
+.p-vref-varname { display: block; font-size: 12px; color: #64748b; margin-bottom: 4px; }
+.p-vref-val { font-size: 16px; font-weight: 800; color: #166534; }
+.p-vref-filebox.p-vref-empty { border-style: dashed; border-color: #cbd5e1; }
+.p-vref-filebox.p-vref-empty .p-vref-val { color: #94a3b8; font-weight: 600; font-size: 13px; }
+.p-vref-filebox.p-vref-ripple { animation: p-vref-rip .8s ease 1; }
+@keyframes p-vref-rip { 0% { box-shadow: 0 0 0 0 rgba(34,197,94,.55); } 100% { box-shadow: 0 0 0 16px rgba(34,197,94,0); } }
+.p-vref-val.p-vref-hot { color: #dc2626; }
+.p-vref-filebox.p-vref-changed { animation: p-vref-nudge .4s ease 1; }
+@keyframes p-vref-nudge { 40% { transform: translateY(4px); } }
+.p-vref-stagebox { position: relative; height: 216px; overflow: hidden; }
+.p-vref-varcard {
+  position: absolute; top: 16px; width: 76px; text-align: center; font-weight: 700; font-size: 13px;
+  background: #1e2430; color: #7dd3fc; border-radius: 9px; padding: 8px 4px; transition: opacity .5s;
+}
+.p-vref-cardsub { display: block; font-size: 10.5px; font-weight: 500; color: #94a3b8; }
+.p-vref-varcard .p-vref-cardsub.p-vref-nil { color: #f87171; font-weight: 700; }
+.p-vref-varcard.p-vref-off { background: #eef2f7; color: #94a3b8; border: 1.5px dashed #cbd5e1; }
+#p-vref-v1 { left: 5%; }
+#p-vref-v2 { right: 5%; }
+.p-vref-objbox {
+  position: absolute; left: 50%; transform: translateX(-50%); top: 92px; width: 168px;
+  border: 2.5px solid #f59e0b; border-radius: 12px; background: #fffbeb; padding: 10px 8px 8px; text-align: center;
+}
+.p-vref-objname { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 12px; font-weight: 700; color: #92400e; }
+.p-vref-objval { display: block; font-size: 17px; font-weight: 800; color: #b45309; margin-top: 3px; }
+.p-vref-objval.p-vref-hot { color: #dc2626; }
+.p-vref-badge {
+  position: absolute; top: -16px; right: -16px; width: 44px; height: 44px; border-radius: 50%;
+  background: #0a84ff; color: #fff; font-size: 22px; font-weight: 800; line-height: 44px;
+  box-shadow: 0 2px 8px rgba(10,132,255,.4);
+}
+.p-vref-badge.p-vr-pop { animation: p-vr-pop .45s ease 1; }
+@keyframes p-vr-pop { 45% { transform: scale(1.45); background: #dc2626; } }
+.p-vref-countlabel { position: absolute; top: -32px; right: -22px; font-size: 10.5px; font-weight: 700; color: #64748b; white-space: nowrap; }
+.p-vref-wires { position: absolute; inset: 0; width: 100%; height: 100%; }
+.p-vref-wire { fill: none; stroke: #dc2626; stroke-width: 3; opacity: 0; transition: opacity .5s, transform .5s; }
+.p-vref-wire.p-vref-on { opacity: 1; }
+.p-vref-wire.p-vref-drop { opacity: 0; transform: translateY(10px); stroke-dasharray: 6 5; }
+.p-vref-head { position: absolute; width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-top: 10px solid #dc2626; opacity: 0; transition: opacity .5s, transform .5s; }
+.p-vref-head.p-vref-on { opacity: 1; }
+.p-vref-head.p-vref-drop { opacity: 0; transform: translateY(10px); }
+.p-vref-bubble {
+  margin-top: 10px; min-height: 24px; text-align: center; font-size: 13px; font-weight: 700; color: #0a84ff;
+}
+.p-vref-bubble span { display: inline-block; background: #e3f0ff; border-radius: 999px; padding: 3px 14px; }
+.p-vref-bubble span.p-vref-pop { animation: p-vref-bpop .4s ease 1; }
+@keyframes p-vref-bpop { 45% { transform: scale(1.12); } }
+.p-vref-cowtip { margin-top: 6px; min-height: 18px; text-align: center; font-size: 11.5px; color: #b45309; opacity: 0; transition: opacity .4s; }
+.p-vref-cowtip.p-vref-show { opacity: 1; }
+</style>
+</head>
+<body data-layer="l2" data-module="memory-arc" data-point="value-reference">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L2 进阶 · 内存管理与 ARC</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>值类型与引用类型</h1>
+    <div class="tag-row">
+      <span class="tag tag-hf">面试高频</span>
+    </div>
+    <p class="kp-meta">内存管理与 ARC · 预计 20 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>Swift 的类型按「内存行为」分成两派。<strong>值类型</strong>（struct、enum，以及 Int/String/Array 这些底层都是 struct 的类型）在赋值和传参时会<strong>完整复印一份</strong>，从此两份数据各过各的，互不影响；<strong>引用类型</strong>（class、闭包、actor）赋值时只复制一把「钥匙」（内存地址），多个变量拿不同的钥匙、开的是<strong>同一个房间</strong>——改一处、处处都变。</p>
+    <p>为什么必须先分清？因为不分会遇到「我明明只改了 b，a 怎么也变了（或反过来）」这种难查的 bug；面试里「String 为什么安全」「把 class 传进函数会不会被别人改掉」是必问题。更关键的是：下一节的 ARC 数的就是「引用」——分不清两派，计数规则无从谈起。</p>
+    <p>怎么用，记住五条：</p>
+    <ol>
+      <li>先归类：struct/enum/基本类型/标准库集合是值类型；class、闭包是引用类型。</li>
+      <li>赋值时问自己：我要「复印件」还是要「同一个房间」？想要独立副本用值类型，想共享同一份可变状态才用 class。</li>
+      <li>传进函数再改一改：值类型改的是副本（除非标 <code>inout</code>），class 改的是原对象本体。</li>
+      <li>认识写时复制（Copy-On-Write，COW）：Array/String/Dictionary 表面是值语义，底层先共享同一块存储，等有一方真的要「写」时才复制——又安全又省内存；自定义 struct 没有这待遇，通常一赋值就直接拷贝。</li>
+      <li>引用类型可以用 <code>===</code> 判断两个变量是否指向同一个实例；值类型没有「同一实例」的概念，用不了 <code>===</code>。</li>
+    </ol>
+    <p>第 3 节动画左右两栏对照：左栏看「复印一份互不影响」，右栏看「多一条箭头、共享同一个对象」，右栏的计数角标就是下一页 ARC 的主角。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：复印件 vs 共享在线文档</strong><p>值类型像把文件复印一份给同事：你在原件上涂改，他的复印件纹丝不动。引用类型像把在线文档链接发给 10 个人：10 个人打开的是同一份，任何人改一个字，所有人刷新都能看到。→ 映射：复印件 = 拷贝了完整数据；链接 = 只复制了指向同一份数据的引用。边界：在线文档还有权限、版本历史这些额外概念，代码里的引用没有——类比的适用范围只到「共享同一份数据」为止。</p></div>
+    <div class="analogy-card"><strong>类比 2：图书馆的「写时复制」</strong><p>借书时管理员先让大家共看同一本原书（共享底层存储）；只要没人动笔就一直共享；一旦有人想写批注，管理员立刻复印一份给他独享（真正拷贝）。→ 映射：Array 赋值快、修改那一刻才花钱。边界：只有标准库集合和 String 有「管理员」（COW 机制），自定义 struct 没有，一借就复印。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-vref-stage">
+        <div class="p-vref-scene">
+          <div class="p-vref-col">
+            <div class="p-vref-banner p-vref-banner-val">值类型：拷贝内容，互不影响</div>
+            <div class="p-vref-pair">
+              <div class="p-vref-filebox" id="p-vref-boxa">
+                <span class="p-vref-varname">a（struct）</span>
+                <span class="p-vref-val" id="p-vref-vala">分数: 10</span>
+              </div>
+              <div class="p-vref-filebox p-vref-empty" id="p-vref-boxb">
+                <span class="p-vref-varname">b（struct）</span>
+                <span class="p-vref-val" id="p-vref-valb">尚未赋值</span>
+              </div>
+            </div>
+            <div class="p-vref-bubble" id="p-vref-bubblel"></div>
+          </div>
+          <div class="p-vref-col">
+            <div class="p-vref-banner p-vref-banner-ref">引用类型：共享对象，一处改动处处变</div>
+            <div class="p-vref-stagebox">
+              <div class="p-vref-varcard" id="p-vref-v1">v1<span class="p-vref-cardsub">strong 引用</span></div>
+              <div class="p-vref-varcard p-vref-off" id="p-vref-v2">v2<span class="p-vref-cardsub">尚未赋值</span></div>
+              <svg class="p-vref-wires" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <path id="p-vref-wire1" class="p-vref-wire p-vref-on" d="M 14 32 Q 28 46 43 44" vector-effect="non-scaling-stroke"/>
+                <path id="p-vref-wire2" class="p-vref-wire" d="M 86 32 Q 72 46 57 44" vector-effect="non-scaling-stroke"/>
+              </svg>
+              <div class="p-vref-head p-vref-on" id="p-vref-head1" style="left:41.5%; top:41%;"></div>
+              <div class="p-vref-head" id="p-vref-head2" style="left:55.5%; top:41%;"></div>
+              <div class="p-vref-objbox" id="p-vref-obj">
+                <span class="p-vref-countlabel">当前引用数</span>
+                <span class="p-vref-badge" id="p-vref-count">1</span>
+                <span class="p-vref-objname">class Instance</span>
+                <span class="p-vref-objval" id="p-vref-valobj">分数: 10</span>
+              </div>
+            </div>
+            <div class="p-vref-bubble" id="p-vref-bubbler"></div>
+            <div class="p-vref-cowtip" id="p-vref-cowtip">Array/String 还有写时复制：平时不真拷贝，写的时候才拷</div>
+          </div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-vref-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-vref-assign">b = a 赋值</button>
+        <button type="button" class="demo-btn" id="p-vref-modify" disabled>修改 b</button>
+        <button type="button" class="demo-btn" id="p-vref-detach" disabled>v2 置空</button>
+        <button type="button" class="demo-btn" id="p-vref-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：左栏看复印——「b = a」复制出一份相同内容，改 b 的分数 a 纹丝不动；右栏看共享——「v2 赋值」只是多接一条箭头、计数角标 1 跳成 2，改对象则 v1 也「看到」新值；最后点「v2 置空」，箭头断开、计数跳回 1，为下一页 ARC 埋伏笔。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>struct PointStruct {          // 值类型
+    var x = 0
+}
+
+class PointClass {            // 引用类型
+    var x = 0
+    deinit { print("PointClass 被释放") }   // deinit 是引用类型专属
+}
+
+// 1) 值类型：赋值 = 复印一份
+var s1 = PointStruct()
+var s2 = s1                 // 这里发生"拷贝"
+s2.x = 99
+print(s1.x, s2.x)           // 0 99 —— 互不影响
+
+// 2) 引用类型：赋值 = 多一把钥匙指向同一个对象
+var c1 = PointClass()
+var c2 = c1                 // 不拷贝对象，只复制引用
+c2.x = 99
+print(c1.x, c2.x)           // 99 99 —— 同一个对象
+print(c1 === c2)            // true：=== 判断是否同一实例（仅引用类型可用）
+
+// 3) 写时复制：数组先共享存储，修改时才真正拷贝
+var a1 = [1, 2, 3]
+var a2 = a1                 // 此刻两个数组共享同一块底层内存
+a2.append(4)                // 一方要写，触发真正的复制
+print(a1, a2)               // [1, 2, 3] [1, 2, 3, 4]</code></pre>
+    <p style="font-size:14px; color:#475569;">可直接粘贴进 Playground 运行：第 1 组输出「0 99」证明值类型互不影响；第 2 组输出「99 99」和 true，证明两个变量共享同一个实例；第 3 组输出「[1, 2, 3] [1, 2, 3, 4]」，说明 COW 保证了 a1 不被 a2 的追加波及。</p>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "运行下面的代码，输出是什么？class Box { var tag = \"A\" }；var a = Box()；var b = a；b.tag = \"B\"；print(a.tag)",
+      "options": [
+        "A",
+        "B",
+        "编译错误",
+        "不确定，取决于系统版本"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错误。只有 Box 是 struct 才会这样；class 是引用类型，a 和 b 指向同一个对象，改 b 就是改 a 看到的东西。",
+        "1": "正确。b = a 只复制了引用，两个变量共享同一个 Box 实例，所以改 tag 后 a.tag 也是 \"B\"。",
+        "2": "错误。语法完全合法，class 实例之间的赋值没有任何限制。",
+        "3": "错误。引用语义是 Swift 语言层面确定的行为，与系统版本无关。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「struct 赋值给新变量时，一定会立刻复制一整份新内存」",
+      "answer": false,
+      "explain": {
+        "true": "选「正确」不对：标准库的 String/Array/Dictionary/Set 实现了写时复制（COW），赋值时先共享底层存储，等有一方真的修改时才真正复制，「一定立刻」不成立。",
+        "false": "正确。COW 推翻了「一定立刻」；补充边界：自定义 struct 通常确实直接拷贝，但题目断言的是所有 struct，一个反例就足以判错。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "Swift 官方为什么默认推荐用 struct？什么情况下才必须用 class？",
+      "keywords": ["值语义", "拷贝", "继承", "deinit", "共享可变状态"],
+      "reference": "struct 是值语义，赋值和传递都是拷贝，数据不会被别人意外改掉，没有引用计数开销也没有循环引用问题，行为可预测、并发更安全。只有在需要共享同一份可变状态、必须使用继承、需要 deinit 做清理、或要和 Objective-C 互操作时，才用 class。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/swift-basics/swift-oop.html">类、结构体与枚举</a><span class="rel-why">已经会用 class/struct 定义类型、写方法了，本节回答「它们赋值时的内存行为完全不同」这件事。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l2-advanced/memory-arc/arc-basics.html">ARC 引用计数原理</a><span class="rel-why">知道了「引用」是共享同一对象的那把钥匙，才能理解 ARC 数的到底是什么。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">struct 复印件，class 一把钥匙</p>
+      <p style="margin-top:10px; font-size:14px; color:#475569;">配套记忆卡：Array/String/Dictionary 有「写时复制管理员」——平时共享、动笔才拷；<code>===</code> 只能问引用类型「你是不是同一个实例」。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（值/引用语义是 Swift 基本功，几乎所有初中级 iOS 面试的第一轮都从这里或 ARC 切入）</p>
+      <div class="followup"><strong>可能的追问：</strong>Array 是值类型，那大数组赋值给新变量不会很慢吗？</div>
+      <div class="followup"><strong>可能的追问：</strong>struct 能定义 deinit 吗？为什么？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>大数组赋值靠写时复制：赋值时只共享底层存储，修改那一刻才真正拷贝。struct 不能定义 deinit——deinit 只有 class/actor 有；值类型随作用域和容器自然消亡，不存在「谁负责释放」的问题。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：函数与变量名加 p_vref_ 前缀。无 console 报错；重置恢复初始状态；重放前清理定时器。 */
+(function () {
+  'use strict';
+  var p_vref_timers = [];
+  var p_vref_assigned = false;
+  var p_vref_modified = false;
+  function p_vref_get(id) { return document.getElementById(id); }
+  function p_vref_at(fn, ms) { p_vref_timers.push(setTimeout(fn, ms)); }
+  function p_vref_clearTimers() {
+    for (var i = 0; i < p_vref_timers.length; i++) clearTimeout(p_vref_timers[i]);
+    p_vref_timers = [];
+  }
+  /* 计数角标跳动：先移除动画类再强制回流重加 */
+  function p_vref_popCount(to) {
+    var badge = p_vref_get('p-vref-count');
+    badge.textContent = String(to);
+    badge.classList.remove('p-vr-pop');
+    void badge.offsetWidth;
+    badge.classList.add('p-vr-pop');
+  }
+  function p_vref_say(side, text) {
+    var box = p_vref_get(side === 'l' ? 'p-vref-bubblel' : 'p-vref-bubbler');
+    box.innerHTML = text ? '<span>' + text + '</span>' : '';
+    var chip = box.firstChild;
+    if (chip) {
+      chip.classList.add('p-vref-pop');
+    }
+  }
+  /* 分镜2：b = a 赋值 */
+  function p_vref_assign() {
+    if (p_vref_assigned) return;
+    p_vref_assigned = true;
+    var boxb = p_vref_get('p-vref-boxb');
+    boxb.classList.remove('p-vref-empty');
+    boxb.classList.remove('p-vref-ripple');
+    void boxb.offsetWidth;
+    boxb.classList.add('p-vref-ripple');
+    p_vref_get('p-vref-valb').textContent = '分数: 10';
+    p_vref_get('p-vref-valb').classList.remove('p-vref-hot');
+    p_vref_get('p-vref-v2').classList.remove('p-vref-off');
+    p_vref_get('p-vref-v2').innerHTML = 'v2<span class="p-vref-cardsub">strong 引用</span>';
+    p_vref_get('p-vref-wire2').classList.add('p-vref-on');
+    p_vref_get('p-vref-head2').classList.add('p-vref-on');
+    p_vref_popCount(2);
+    p_vref_say('l', 'b 复印了一份：两盒互不影响');
+    p_vref_say('r', '只多接一条箭头，没有拷贝对象');
+    p_vref_get('p-vref-cowtip').classList.add('p-vref-show');
+    p_vref_at(function () { p_vref_get('p-vref-cowtip').classList.remove('p-vref-show'); }, 4500);
+    p_vref_get('p-vref-modify').disabled = false;
+    p_vref_get('p-vref-detach').disabled = false;
+    p_vref_get('p-vref-assign').disabled = true;
+  }
+  /* 分镜3：修改 b */
+  function p_vref_modify() {
+    if (!p_vref_assigned || p_vref_modified) return;
+    p_vref_modified = true;
+    var valb = p_vref_get('p-vref-valb');
+    valb.textContent = '分数: 99';
+    valb.classList.add('p-vref-hot');
+    var boxb = p_vref_get('p-vref-boxb');
+    boxb.classList.remove('p-vref-changed');
+    void boxb.offsetWidth;
+    boxb.classList.add('p-vref-changed');
+    var valobj = p_vref_get('p-vref-valobj');
+    valobj.textContent = '分数: 99';
+    valobj.classList.add('p-vref-hot');
+    p_vref_say('l', 'b 变成 99，a 还是 10：互不影响');
+    p_vref_say('r', 'v1：我也变了 —— 同一个对象');
+  }
+  /* 右栏彩蛋：v2 置空，为下一页 ARC 埋伏笔 */
+  function p_vref_detach() {
+    if (!p_vref_assigned) return;
+    p_vref_get('p-vref-wire2').classList.add('p-vref-drop');
+    p_vref_get('p-vref-head2').classList.add('p-vref-drop');
+    var v2 = p_vref_get('p-vref-v2');
+    v2.classList.add('p-vref-off');
+    v2.innerHTML = 'v2<span class="p-vref-cardsub p-vref-nil">nil</span>';
+    p_vref_popCount(1);
+    p_vref_say('r', 'v2 不再持有：计数 -1（下一页细讲）');
+    p_vref_get('p-vref-detach').disabled = true;
+  }
+  function p_vref_reset() {
+    p_vref_clearTimers();
+    p_vref_assigned = false;
+    p_vref_modified = false;
+    var boxb = p_vref_get('p-vref-boxb');
+    boxb.classList.add('p-vref-empty');
+    boxb.classList.remove('p-vref-ripple');
+    boxb.classList.remove('p-vref-changed');
+    var valb = p_vref_get('p-vref-valb');
+    valb.textContent = '尚未赋值';
+    valb.classList.remove('p-vref-hot');
+    var valobj = p_vref_get('p-vref-valobj');
+    valobj.textContent = '分数: 10';
+    valobj.classList.remove('p-vref-hot');
+    var v2 = p_vref_get('p-vref-v2');
+    v2.classList.add('p-vref-off');
+    v2.innerHTML = 'v2<span class="p-vref-cardsub">尚未赋值</span>';
+    p_vref_get('p-vref-wire2').classList.remove('p-vref-on');
+    p_vref_get('p-vref-wire2').classList.remove('p-vref-drop');
+    p_vref_get('p-vref-head2').classList.remove('p-vref-on');
+    p_vref_get('p-vref-head2').classList.remove('p-vref-drop');
+    var badge = p_vref_get('p-vref-count');
+    badge.textContent = '1';
+    badge.classList.remove('p-vr-pop');
+    p_vref_say('l', '');
+    p_vref_say('r', '');
+    p_vref_get('p-vref-cowtip').classList.remove('p-vref-show');
+    p_vref_get('p-vref-modify').disabled = true;
+    p_vref_get('p-vref-detach').disabled = true;
+    p_vref_get('p-vref-assign').disabled = false;
+  }
+  /* 播放 = 完整分镜：赋值 → 修改 → 置空 */
+  function p_vref_play() {
+    p_vref_reset();
+    p_vref_at(p_vref_assign, 400);
+    p_vref_at(p_vref_modify, 2000);
+    p_vref_at(p_vref_detach, 3800);
+  }
+  p_vref_get('p-vref-play').addEventListener('click', p_vref_play);
+  p_vref_get('p-vref-assign').addEventListener('click', p_vref_assign);
+  p_vref_get('p-vref-modify').addEventListener('click', p_vref_modify);
+  p_vref_get('p-vref-detach').addEventListener('click', p_vref_detach);
+  p_vref_get('p-vref-reset').addEventListener('click', p_vref_reset);
+  p_vref_reset();
+})();
+</script>
+</body>
+</html>

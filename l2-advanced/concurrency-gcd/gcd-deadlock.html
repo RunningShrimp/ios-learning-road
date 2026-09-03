@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>死锁与主线程阻塞 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-gcd-deadlock- */
+.p-gcd-deadlock-topbar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:10px; font-size:13px; color:#475569; }
+.p-gcd-deadlock-sc { border:1px solid #cbd5e1; background:#fff; border-radius:999px; padding:4px 12px; font-size:12.5px; cursor:pointer; }
+.p-gcd-deadlock-sc.p-gcd-deadlock-on { background:#0a84ff; color:#fff; border-color:#0a84ff; }
+.p-gcd-deadlock-wrap { display:flex; flex-direction:column; gap:10px; }
+.p-gcd-deadlock-counter { border:1px dashed #cbd5e1; border-radius:10px; background:#fff; padding:10px 12px; }
+.p-gcd-deadlock-window { font-size:13px; font-weight:700; color:#334155; margin-bottom:8px; }
+.p-gcd-deadlock-window small { font-weight:400; color:#94a3b8; margin-left:6px; }
+.p-gcd-deadlock-serving { display:flex; align-items:center; gap:10px; }
+.p-gcd-deadlock-you { flex:0 0 200px; border:2px solid #f59e0b; background:#fffbeb; border-radius:10px; padding:8px 10px; font-size:12.5px; color:#92400e; }
+.p-gcd-deadlock-you b { display:block; font-size:12px; }
+.p-gcd-deadlock-prog { height:8px; background:#fde68a; border-radius:99px; margin-top:6px; overflow:hidden; }
+.p-gcd-deadlock-prog i { display:block; height:100%; width:0; background:#f59e0b; border-radius:99px; transition:width .5s; }
+.p-gcd-deadlock-mood { font-size:11.5px; color:#dc2626; min-height:16px; display:block; margin-top:4px; }
+.p-gcd-deadlock-counterbox { flex:1; text-align:center; font-size:22px; }
+.p-gcd-deadlock-counterbox small { display:block; font-size:10.5px; color:#64748b; }
+.p-gcd-deadlock-sign { font-size:11.5px; color:#0a84ff; min-height:16px; margin-top:6px; text-align:center; }
+.p-gcd-deadlock-queuearea { border-top:1px dashed #e2e8f0; margin-top:8px; padding-top:8px; display:flex; align-items:center; gap:10px; min-height:48px; }
+.p-gcd-deadlock-qlabel { font-size:11.5px; color:#64748b; flex:none; }
+.p-gcd-deadlock-tickets { display:flex; gap:8px; align-items:center; flex:1; }
+.p-gcd-deadlock-ticket { font-size:12px; border-radius:8px; padding:6px 10px; background:#fee2e2; border:1.5px solid #fca5a5; color:#991b1b; transition:all .4s; }
+.p-gcd-deadlock-ticket.p-gcd-deadlock-calm { background:#dbeafe; border-color:#93c5fd; color:#1e40af; }
+.p-gcd-deadlock-ticket.p-gcd-deadlock-stuck { animation:p-gcd-deadlock-pulse 1s ease infinite; }
+@keyframes p-gcd-deadlock-pulse { 50% { box-shadow:0 0 0 3px #ef4444; } }
+.p-gcd-deadlock-ticket.p-gcd-deadlock-done { background:#dcfce7; border-color:#86efac; color:#166534; }
+.p-gcd-deadlock-ticket.p-gcd-deadlock-done::after { content:" ✓ 办理完成"; }
+.p-gcd-deadlock-arrows { display:none; flex-direction:column; gap:4px; margin-top:8px; }
+.p-gcd-deadlock-arrows.p-gcd-deadlock-show { display:flex; }
+.p-gcd-deadlock-arrow { font-size:12.5px; font-weight:700; color:#dc2626; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:5px 10px; text-align:center; }
+.p-gcd-deadlock-bgtrack { display:none; align-items:center; gap:10px; border:1px dashed #cbd5e1; border-radius:10px; background:#f8fafc; padding:8px 12px; font-size:12.5px; color:#475569; }
+.p-gcd-deadlock-bgtrack.p-gcd-deadlock-show { display:flex; }
+.p-gcd-deadlock-bgworker { font-size:12.5px; font-weight:600; color:#0a84ff; }
+.p-gcd-deadlock-alarm { display:none; margin:10px auto 0; width:fit-content; font-size:14px; font-weight:800; color:#dc2626; background:#fef2f2; border:2px solid #ef4444; border-radius:10px; padding:6px 16px; animation:p-gcd-deadlock-blink .8s ease infinite; }
+.p-gcd-deadlock-alarm.p-gcd-deadlock-show { display:block; }
+@keyframes p-gcd-deadlock-blink { 50% { opacity:.35; } }
+.p-gcd-deadlock-legend { margin-top:8px; text-align:center; font-size:12px; color:#64748b; }
+.p-gcd-deadlock-cap { margin-top:10px; text-align:center; font-size:14px; color:#334155; background:#fff; border:1px dashed #b9c8de; border-radius:8px; padding:8px 12px; min-height:22px; }
+</style>
+</head>
+<body data-layer="l2" data-module="concurrency-gcd" data-point="gcd-deadlock">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L2 进阶 · 多线程与 GCD</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>死锁与主线程阻塞</h1>
+    <div class="tag-row">
+      <span class="tag tag-hf">面试高频</span>
+    </div>
+    <p class="kp-meta">多线程与 GCD · 预计 20 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p><strong>死锁</strong> = 两个或多个执行流互相等待、永远无法结束。GCD 里最经典的两种：一是<strong>主线程对主队列调用 sync</strong>（<code>DispatchQueue.main.sync</code>）；二是<strong>串行队列正在执行的任务里，对同一个队列再调用 sync</strong>（自己等自己）。它们的原理一模一样：sync 的新任务按 FIFO 排在当前任务后面，而当前任务又停在 sync 处等新任务完成——「我等队尾，队尾在等我」。</p>
+    <p>为什么必须单独学它？因为死锁<strong>不崩溃、不报错</strong>，表现为界面永久卡死、没有任何 crash 日志，线上极难定位。而它恰恰是上一节「串行 + FIFO + sync 等待」三条规则叠出来的必然结果——是检验四种组合是否真懂的试金石，也是面试最高频的 GCD 题。</p>
+    <p>怎么避免：</p>
+    <ul>
+      <li>主线程上<strong>永远不写</strong> <code>DispatchQueue.main.sync</code>，回主线程一律 async。</li>
+      <li>串行队列的任务内部，不对同一个队列调 sync。</li>
+      <li>子线程对主队列 sync 只会阻塞子线程、不死锁，但一般没必要这么写。</li>
+      <li>触类旁通：<code>group.wait</code>、<code>semaphore.wait</code> 这类「同步等待」放在主线程同样会冻结 UI，只是未必构成循环。</li>
+      <li>记忆方法：主队列像一个单窗口银行网点，你本人正站在窗口前——这时再递单进去并要求死等，就是死锁的全部秘密。</li>
+      <li>疑似卡死时，Xcode 暂停（LLDB）看主线程调用栈，找停在 <code>dispatch_sync</code> 的帧和目标队列，确认「互相等待」的环。</li>
+    </ul>
+    <p>一句话总结规律：<strong>死锁 = 串行队列 + 当前任务没跑完 + sync 死等一个排在后面的任务</strong>。三个条件缺一个都锁不上——并发队列之所以安全，就是它绕开了第二条。循环等待到底怎么形成？看第 3 节动画把三个剧本各演一遍。</p>
+    <p>现场排查三连问：<strong>当前代码跑在哪个线程？目标队列是串行还是并发？提交用的是 sync 还是 async？</strong>三问问完，「会不会死锁」立刻有答案——这比背结论可靠得多。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：单窗口排队自锁</strong><p>你正站在唯一的窗口前办业务 A（主线程正在执行当前代码），办到一半你递进去一张新单 B，并要求「B 办完我才离开窗口」（main.sync）。可柜台的规矩是必须先办完 A 才叫下一位，而 B 恰好排在 A 后面——你等 B、B 等你，永远僵持。主队列串行 + sync 死等 = 循环等待。<em>类比不成立的地方</em>：如果窗口不止一个（并发队列），B 可以被别的柜员拿去办，僵局就形不成——死锁是「串行 + 自等」的专属产物。</p></div>
+    <div class="analogy-card"><strong>类比 2：一人分饰两角的电话</strong><p>你一边占着和客服的通话（主线程是当前唯一资源），一边要求客服「现在马上处理我的新工单并等我确认」——可客服只有在你挂断后才能接新工单。主线程既是等待者，又是被等待的资源。<em>类比不成立的地方</em>：换成别人（子线程）打这个电话，只是那个人干等，通话本身不受影响——阻塞子线程不等于死锁。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-gcd-deadlock-stage">
+        <div class="p-gcd-deadlock-topbar">
+          <span>剧本：</span>
+          <button type="button" class="p-gcd-deadlock-sc p-gcd-deadlock-on" id="p-gcd-deadlock-sc1">主线程 sync（死锁）</button>
+          <button type="button" class="p-gcd-deadlock-sc" id="p-gcd-deadlock-sc2">主线程 async（安全）</button>
+          <button type="button" class="p-gcd-deadlock-sc" id="p-gcd-deadlock-sc3">子线程 sync（阻塞但不死锁）</button>
+        </div>
+        <div class="p-gcd-deadlock-wrap">
+          <div class="p-gcd-deadlock-counter">
+            <div class="p-gcd-deadlock-window">🪟 主队列柜台<small>串行 · 一次只服务一个</small></div>
+            <div class="p-gcd-deadlock-serving">
+              <div class="p-gcd-deadlock-you">🧍 你（主线程）<b>正在办理：viewDidLoad</b>
+                <div class="p-gcd-deadlock-prog"><i id="p-gcd-deadlock-prog"></i></div>
+                <span class="p-gcd-deadlock-mood" id="p-gcd-deadlock-mood"></span>
+              </div>
+              <div class="p-gcd-deadlock-counterbox">🪧<small id="p-gcd-deadlock-counterstate">窗口空闲中</small></div>
+            </div>
+            <div class="p-gcd-deadlock-sign" id="p-gcd-deadlock-sign"></div>
+            <div class="p-gcd-deadlock-queuearea">
+              <span class="p-gcd-deadlock-qlabel">排队区（FIFO 队尾）：</span>
+              <div class="p-gcd-deadlock-tickets" id="p-gcd-deadlock-tickets"></div>
+            </div>
+            <div class="p-gcd-deadlock-arrows" id="p-gcd-deadlock-arrows">
+              <div class="p-gcd-deadlock-arrow">你 ➜「我在等队尾的新任务办完」</div>
+              <div class="p-gcd-deadlock-arrow">队尾的新任务 ➜「我在等你让出窗口」</div>
+            </div>
+          </div>
+          <div class="p-gcd-deadlock-bgtrack" id="p-gcd-deadlock-bgtrack">💻 后台线程轨道：<span class="p-gcd-deadlock-bgworker" id="p-gcd-deadlock-bgworker">👷 子线程工人</span></div>
+        </div>
+        <div class="p-gcd-deadlock-alarm" id="p-gcd-deadlock-alarm">⚠️ 死锁：循环等待</div>
+        <div class="p-gcd-deadlock-legend">🟥 红色闪烁 = 僵持的新单 · 🟦 蓝色 = 安静排队 · 🟩 绿色 ✓ = 顺利办完 · 💻 下方轨道 = 后台线程</div>
+        <div class="p-gcd-deadlock-cap" id="p-gcd-deadlock-cap">选一个剧本，点「▶ 播放」——重点看红色箭头怎样首尾相接</div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-gcd-deadlock-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-gcd-deadlock-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：主线程 sync 剧本里两条红色箭头首尾相接、画面冻结，这就是死锁；async 剧本新单安静排队绿色通过；子线程 sync 剧本只有工人干等，主柜台照常办公。</p>
+      <p class="demo-note">对照记忆：三个剧本唯一的变化是「谁发起、用什么提交」——死锁只认「主线程 + 主队列 + sync」这个组合。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>// 场景 1：主线程对主队列 sync —— 必然死锁
+override func viewDidLoad() {
+    super.viewDidLoad()
+    // 主队列是串行的：viewDidLoad 这个任务还没执行完，
+    // sync 提交的新任务只能排在它后面；
+    // 而主线程又停在 sync 处等新任务完成 —— 「我等队尾，队尾等我」
+    DispatchQueue.main.sync {          // 这里永久卡死
+        print("永远执行不到")
+    }
+}
+
+// 场景 2：串行队列「自己等自己」—— 同样死锁
+let serial = DispatchQueue(label: "com.demo.serial")
+serial.async {
+    print("A")                         // 能打印
+    serial.sync {                      // 新任务排在当前任务后面，当前任务却在等它
+        print("B")                     // 永远执行不到
+    }
+    print("C")                         // 永远执行不到
+}
+
+// 正确姿势 1：回主线程更新 UI 用 async（排队等，不堵路）
+DispatchQueue.main.async { print("安全回到主线程") }
+
+// 正确姿势 2：子线程对主队列 sync 只会阻塞子线程，不死锁（但一般没必要这么写）
+DispatchQueue.global().async {
+    DispatchQueue.main.sync { print("由子线程发起，主线程空闲时执行") }
+}</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "以下代码哪一个会发生死锁？（前三项均在 App 主线程执行，第四项在子线程执行）",
+      "options": [
+        "DispatchQueue.main.sync { print(\"A\") }",
+        "DispatchQueue.main.async { print(\"B\") }",
+        "DispatchQueue.global().sync { print(\"C\") }",
+        "在子线程执行 DispatchQueue.main.sync { print(\"D\") }"
+      ],
+      "answer": 0,
+      "explain": {
+        "0": "对。主线程占着主队列的当前任务却去等主队列的新任务，而新任务排在当前任务后面，循环等待，死锁。",
+        "1": "错。async 只是把任务排进主队列就返回，当前代码继续跑完，任务等主线程空闲时自然执行，不会死锁。",
+        "2": "错。对全局并发队列 sync 只是让主线程等这个轻量任务做完，任务本身能正常执行，不会死锁。",
+        "3": "错。死锁专属于「主线程等主队列」这个组合；子线程发起 main.sync 只是阻塞子线程，主线程空闲时任务正常执行。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「串行队列上正在执行的任务里，对同一个队列调用 sync，必然死锁」。",
+      "answer": true,
+      "explain": {
+        "true": "正确。sync 的新任务按 FIFO 排在当前任务之后，串行队列「前一个不完、后一个不启」，当前任务又在等新任务完成，循环等待无解。",
+        "false": "不对。这正是死锁的必然公式；最常考的对比点是：把「串行」换成并发队列，新任务可被其他线程取走执行，就不必然死锁。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "用一句话解释为什么「主线程调用 DispatchQueue.main.sync」会死锁，并说出两种避免方式。",
+      "keywords": ["串行 FIFO", "循环等待", "用 main.async 替代", "移到子线程或改回调", "sync 等待阻塞当前线程"],
+      "reference": "主队列是串行的，当前代码这个任务还没执行完，sync 提交的新任务只能排在它后面；而主线程又停在 sync 处等新任务完成，形成「我在等队尾、队尾在等我」的循环等待。避免方式：主线程永远用 main.async 回队列；确需同步拿结果时改到子线程调用，或改用回调/通知解耦。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="gcd-sync-async.html">串行/并发与 sync/async</a><span class="rel-why">死锁就是组合规则推出来的一个必然结论，不先学推演就只能死背结论。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="gcd-group-semaphore.html">DispatchGroup 与信号量</a><span class="rel-why">知道单个任务的坑之后，才需要学「一组任务怎么编队管理」这类正向工具。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">「主线程，不 main.sync；串行队列，不自套 sync。」</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（主队列 sync 死锁几乎是必考题，一题能串起串行队列、sync 语义、主队列三个概念）</p>
+      <div class="followup"><strong>可能的追问：</strong>线上 App 界面永久卡死又没有崩溃日志，你怎么定位？</div>
+      <div class="followup"><strong>可能的追问：</strong>操作系统里死锁的四个必要条件还记得吗？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>LLDB 暂停看主线程调用栈，找停在 dispatch_sync 的帧与目标队列，确认是否存在循环等待的环。四个必要条件：互斥、占有且等待、不可剥夺、循环等待——GCD 死锁完全符合这四条，可以借机展示基础功底。</p><p>加分动作：主动对比「子线程发起 main.sync 只是阻塞」与「主线程发起必然死锁」，一句话讲清边界，面试官会记住你。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：main.sync 死锁循环等待三剧本（p_gcd_deadlock_ 前缀） */
+(function () {
+  'use strict';
+  var p_gcd_deadlock_timer = null;
+  var p_gcd_deadlock_running = false;
+  var p_gcd_deadlock_paused = false;
+  var p_gcd_deadlock_idx = 0;
+  var p_gcd_deadlock_sc = 1;
+  var p_gcd_deadlock_steps = [];
+  var $ = function (id) { return document.getElementById('p-gcd-deadlock-' + id); };
+  var p_gcd_deadlock_playBtn = $('play');
+  var p_gcd_deadlock_resetBtn = $('reset');
+  var p_gcd_deadlock_capEl = $('cap');
+  var p_gcd_deadlock_prog = $('prog');
+  var p_gcd_deadlock_mood = $('mood');
+  var p_gcd_deadlock_sign = $('sign');
+  var p_gcd_deadlock_tickets = $('tickets');
+  var p_gcd_deadlock_arrows = $('arrows');
+  var p_gcd_deadlock_alarm = $('alarm');
+  var p_gcd_deadlock_bgtrack = $('bgtrack');
+  var p_gcd_deadlock_bgworker = $('bgworker');
+  var p_gcd_deadlock_counterstate = $('counterstate');
+  var p_gcd_deadlock_defaultCap = '选一个剧本，点「▶ 播放」——重点看红色箭头怎样首尾相接';
+
+  function p_gcd_deadlock_capSet(t) { if (p_gcd_deadlock_capEl) p_gcd_deadlock_capEl.textContent = t; }
+
+  function p_gcd_deadlock_addTicket(cls) {
+    var el = document.createElement('div');
+    el.className = 'p-gcd-deadlock-ticket' + (cls ? ' ' + cls : '');
+    el.textContent = '新任务：main.sync / main.async';
+    p_gcd_deadlock_tickets.appendChild(el);
+    return el;
+  }
+
+  function p_gcd_deadlock_buildSteps() {
+    if (p_gcd_deadlock_sc === 1) {
+      return [
+        { d: 300, f: function () { p_gcd_deadlock_capSet('步骤1：主线程正在柜台前办理「viewDidLoad」业务（进度 30%）'); p_gcd_deadlock_prog.style.width = '30%'; p_gcd_deadlock_counterstate.textContent = '窗口被你占着'; } },
+        { d: 1300, f: function () { p_gcd_deadlock_capSet('步骤2：代码递进新单，并要求 sync——提交后原地等它完成'); p_gcd_deadlock_addTicket(''); p_gcd_deadlock_mood.textContent = '💬「新任务办完我才离开窗口！」'; } },
+        { d: 1400, f: function () { p_gcd_deadlock_capSet('步骤3：主队列提示「办完当前业务才叫下一位」——新单只能贴在队尾'); p_gcd_deadlock_sign.textContent = '📋 柜台规矩：先办完当前业务，才叫下一位（串行 FIFO）'; var t = p_gcd_deadlock_tickets.querySelector('.p-gcd-deadlock-ticket'); if (t) t.classList.add('p-gcd-deadlock-stuck'); } },
+        { d: 1500, f: function () { p_gcd_deadlock_capSet('步骤4：你在等队尾，队尾在等你——两条红色箭头首尾相接，画面冻结'); p_gcd_deadlock_arrows.classList.add('p-gcd-deadlock-show'); p_gcd_deadlock_alarm.classList.add('p-gcd-deadlock-show'); p_gcd_deadlock_mood.textContent = '⏳ 永远等不到……'; } },
+        { d: 1800, f: function () { p_gcd_deadlock_capSet('死锁 = 循环等待：不崩溃、无报错、主线程永久卡死——这就是它线上最难定位的原因'); } }
+      ];
+    }
+    if (p_gcd_deadlock_sc === 2) {
+      return [
+        { d: 300, f: function () { p_gcd_deadlock_capSet('步骤1：主线程正在柜台前办理「viewDidLoad」业务（进度 30%）'); p_gcd_deadlock_prog.style.width = '30%'; p_gcd_deadlock_counterstate.textContent = '窗口被你占着'; } },
+        { d: 1300, f: function () { p_gcd_deadlock_capSet('步骤2：换成 async——新单只是安静排队，当前代码继续往下跑'); p_gcd_deadlock_addTicket('p-gcd-deadlock-calm'); p_gcd_deadlock_mood.textContent = '💬「先排着，我忙完自然轮到它」'; } },
+        { d: 1400, f: function () { p_gcd_deadlock_capSet('步骤3：viewDidLoad 办完（进度 100%），主队列按 FIFO 叫下一位'); p_gcd_deadlock_prog.style.width = '100%'; p_gcd_deadlock_counterstate.textContent = '窗口空闲，叫号中'; p_gcd_deadlock_sign.textContent = '🔔 下一位：新任务'; } },
+        { d: 1400, f: function () { p_gcd_deadlock_capSet('步骤4：新单办理完成——async 排队等，不堵路，绿色通过'); var t = p_gcd_deadlock_tickets.querySelector('.p-gcd-deadlock-ticket'); if (t) { t.classList.remove('p-gcd-deadlock-calm'); t.classList.add('p-gcd-deadlock-done'); } p_gcd_deadlock_sign.textContent = '✅ 正常流转，无死锁'; } }
+      ];
+    }
+    return [
+      { d: 300, f: function () { p_gcd_deadlock_capSet('步骤1：子线程发起 main.sync——后台工人把新单递进主队列，自己在旁边原地等待'); p_gcd_deadlock_bgtrack.classList.add('p-gcd-deadlock-show'); p_gcd_deadlock_bgworker.textContent = '👷 子线程工人：😴 原地等待…'; p_gcd_deadlock_addTicket('p-gcd-deadlock-calm'); p_gcd_deadlock_prog.style.width = '30%'; p_gcd_deadlock_counterstate.textContent = '窗口被主线程占着'; } },
+      { d: 1500, f: function () { p_gcd_deadlock_capSet('步骤2：主柜台照常办公——viewDidLoad 继续办，完全不受影响'); p_gcd_deadlock_prog.style.width = '70%'; } },
+      { d: 1300, f: function () { p_gcd_deadlock_capSet('步骤3：主线程办完（进度 100%），队列执行新单，子工人解除等待'); p_gcd_deadlock_prog.style.width = '100%'; var t = p_gcd_deadlock_tickets.querySelector('.p-gcd-deadlock-ticket'); if (t) t.classList.add('p-gcd-deadlock-done'); p_gcd_deadlock_bgworker.textContent = '👷 子线程工人：😀 等到了！'; p_gcd_deadlock_sign.textContent = '✅ 只是让子线程等了一会儿'; } },
+      { d: 1600, f: function () { p_gcd_deadlock_capSet('结论：子线程等待只是慢，不是死——死锁专属「主线程等主队列」这个组合'); } }
+    ];
+  }
+
+  function p_gcd_deadlock_schedule(i) {
+    if (i >= p_gcd_deadlock_steps.length) {
+      p_gcd_deadlock_running = false;
+      p_gcd_deadlock_paused = false;
+      if (p_gcd_deadlock_playBtn) p_gcd_deadlock_playBtn.textContent = '▶ 再来一遍';
+      return;
+    }
+    p_gcd_deadlock_idx = i;
+    p_gcd_deadlock_timer = setTimeout(function () {
+      if (!p_gcd_deadlock_running) return;
+      p_gcd_deadlock_steps[i].f();
+      p_gcd_deadlock_schedule(i + 1);
+    }, p_gcd_deadlock_steps[i].d);
+  }
+
+  function p_gcd_deadlock_clearVisual() {
+    p_gcd_deadlock_prog.style.width = '0';
+    p_gcd_deadlock_mood.textContent = '';
+    p_gcd_deadlock_sign.textContent = '';
+    p_gcd_deadlock_tickets.innerHTML = '';
+    p_gcd_deadlock_arrows.classList.remove('p-gcd-deadlock-show');
+    p_gcd_deadlock_alarm.classList.remove('p-gcd-deadlock-show');
+    p_gcd_deadlock_bgtrack.classList.remove('p-gcd-deadlock-show');
+    p_gcd_deadlock_bgworker.textContent = '👷 子线程工人';
+    p_gcd_deadlock_counterstate.textContent = '窗口空闲中';
+  }
+
+  function p_gcd_deadlock_applyMode() {
+    [1, 2, 3].forEach(function (n) {
+      var b = $('sc' + n);
+      if (b) b.classList.toggle('p-gcd-deadlock-on', p_gcd_deadlock_sc === n);
+    });
+  }
+
+  function p_gcd_deadlock_reset() {
+    if (p_gcd_deadlock_timer) clearTimeout(p_gcd_deadlock_timer);
+    p_gcd_deadlock_timer = null;
+    p_gcd_deadlock_running = false;
+    p_gcd_deadlock_paused = false;
+    p_gcd_deadlock_idx = 0;
+    p_gcd_deadlock_clearVisual();
+    p_gcd_deadlock_applyMode();
+    p_gcd_deadlock_capSet(p_gcd_deadlock_defaultCap);
+    if (p_gcd_deadlock_playBtn) p_gcd_deadlock_playBtn.textContent = '▶ 播放';
+  }
+
+  if (p_gcd_deadlock_playBtn) {
+    p_gcd_deadlock_playBtn.addEventListener('click', function () {
+      if (p_gcd_deadlock_running) {
+        if (p_gcd_deadlock_timer) clearTimeout(p_gcd_deadlock_timer);
+        p_gcd_deadlock_timer = null;
+        p_gcd_deadlock_paused = true;
+        p_gcd_deadlock_running = false;
+        p_gcd_deadlock_playBtn.textContent = '▶ 继续';
+        return;
+      }
+      if (!p_gcd_deadlock_paused) {
+        p_gcd_deadlock_clearVisual();
+        p_gcd_deadlock_steps = p_gcd_deadlock_buildSteps();
+        p_gcd_deadlock_idx = 0;
+      }
+      p_gcd_deadlock_paused = false;
+      p_gcd_deadlock_running = true;
+      p_gcd_deadlock_playBtn.textContent = '⏸ 暂停';
+      p_gcd_deadlock_schedule(p_gcd_deadlock_idx);
+    });
+  }
+  if (p_gcd_deadlock_resetBtn) p_gcd_deadlock_resetBtn.addEventListener('click', p_gcd_deadlock_reset);
+  [1, 2, 3].forEach(function (n) {
+    var b = $('sc' + n);
+    if (b) b.addEventListener('click', function () { p_gcd_deadlock_sc = n; p_gcd_deadlock_reset(); });
+  });
+})();
+</script>
+</body>
+</html>

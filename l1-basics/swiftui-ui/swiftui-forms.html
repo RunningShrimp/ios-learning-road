@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>表单与用户交互 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-swiftui-forms- */
+.p-swiftui-forms-root { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
+.p-swiftui-forms-top { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
+.p-swiftui-forms-phone {
+  width: 210px; height: 232px; border: 2px solid #cbd5e1; border-radius: 16px; background: #fff;
+  padding: 14px 12px; display: flex; flex-direction: column; gap: 10px; position: relative;
+}
+.p-swiftui-forms-ptitle { font-size: 14px; font-weight: 800; text-align: center; color: #1f2937; }
+.p-swiftui-forms-input {
+  width: 100%; padding: 7px 9px; border: 1.5px solid #e5e9f0; border-radius: 8px;
+  font-size: 13px; font-family: inherit; outline: none;
+}
+.p-swiftui-forms-input:focus { border-color: #0a84ff; }
+.p-swiftui-forms-sign {
+  border: none; border-radius: 9px; background: #0a84ff; color: #fff;
+  padding: 8px 0; font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.p-swiftui-forms-sign:hover { background: #086fd6; }
+.p-swiftui-forms-sign.p-swiftui-forms-shake { animation: p-swiftui-forms-shake .3s ease 2; }
+@keyframes p-swiftui-forms-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.p-swiftui-forms-phint { font-size: 11px; color: #94a3b8; text-align: center; }
+.p-swiftui-forms-alert {
+  position: absolute; left: 50%; top: 50%; z-index: 8; width: 162px; text-align: center;
+  transform: translate(-50%, -50%) scale(.85); opacity: 0; pointer-events: none;
+  transition: all .3s ease; background: #fff; border: 1px solid #e5e9f0; border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(15,23,42,.2); padding: 14px 14px 12px;
+}
+.p-swiftui-forms-alert.on { opacity: 1; transform: translate(-50%, -50%) scale(1); pointer-events: auto; }
+.p-swiftui-forms-atitle { font-size: 13.5px; font-weight: 800; margin-bottom: 4px; }
+.p-swiftui-forms-amsg { font-size: 12px; color: #475569; margin-bottom: 10px; min-height: 32px; }
+.p-swiftui-forms-aok {
+  border: none; border-radius: 8px; background: #0a84ff; color: #fff;
+  padding: 5px 18px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+}
+.p-swiftui-forms-links { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.p-swiftui-forms-link { display: flex; align-items: center; gap: 6px; }
+.p-swiftui-forms-link code { font-size: 12px; color: #475569; font-family: "SF Mono", Menlo, monospace; }
+.p-swiftui-forms-arr {
+  display: inline-flex; width: 36px; height: 24px; align-items: center; justify-content: center;
+  border-radius: 6px; background: #f1f5f9; color: #475569; font-size: 14px;
+}
+.p-swiftui-forms-arr.glow { animation: p-swiftui-forms-glow .7s ease; }
+@keyframes p-swiftui-forms-glow { 0% { transform: scale(1.3); background: #93c5fd; color: #fff; } 100% { transform: none; background: #e3f0ff; color: #0a84ff; } }
+.p-swiftui-forms-flowbtn {
+  font-size: 11.5px; padding: 3px 10px; border-radius: 999px; border: 1px solid #e5e9f0;
+  background: #fff; color: #64748b; cursor: pointer;
+}
+.p-swiftui-forms-blackbox {
+  border: 2px dashed #94a3b8; border-radius: 12px; background: #f8fafc; padding: 12px 14px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 220px;
+}
+.p-swiftui-forms-bbtitle { font-size: 12.5px; font-weight: 700; color: #334155; }
+.p-swiftui-forms-bbcode {
+  font-size: 12px; font-family: "SF Mono", Menlo, Consolas, monospace; background: #eef2f7;
+  padding: 4px 8px; border-radius: 6px; color: #1f2937;
+}
+.p-swiftui-forms-bbcode.flash { animation: p-swiftui-forms-flash .7s ease; }
+@keyframes p-swiftui-forms-flash { from { background: #fde68a; transform: scale(1.07); } to { background: #eef2f7; transform: none; } }
+.p-swiftui-forms-bbnote { font-size: 11.5px; color: #94a3b8; text-align: center; }
+.p-swiftui-forms-caption { font-size: 13px; color: #475569; min-height: 20px; text-align: center; font-weight: 600; }
+.p-swiftui-forms-hidflow .p-swiftui-forms-links { visibility: hidden; }
+</style>
+</head>
+<body data-layer="l1" data-module="swiftui-ui" data-point="swiftui-forms">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L1 入门 · SwiftUI 基础 UI</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>表单与用户交互</h1>
+    <div class="tag-row">
+      <span class="tag tag-adv">进阶</span>
+    </div>
+    <p class="kp-meta">SwiftUI 基础 UI · 预计 20 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>前面的页面只能「看」，这一课让它「能用」。三个主角凑成完整闭环：<strong>Button</strong> 是「点了就执行一段代码」的按钮；<strong>TextField</strong> 是「用户往里打字」的输入框，必须绑一个 @State 字符串才能拿到内容；<strong>.alert</strong> 是「弹出来向用户要个确认」的提示框。</p>
+    <p>为什么需要它？几乎所有 App 的第一需求都是：用户填点东西、点个按钮、系统给个结果或提示。把这课学完，你就具备了拼出一个完整小 App 的全部零件——这也是 L1 的毕业点。</p>
+    <p>怎么用？五步：</p>
+    <ol>
+      <li>声明状态接输入：<code>@State private var name = ""</code>；</li>
+      <li><code>TextField("占位提示", text: $name)</code>——$ 双向绑定，用户每敲一个字都实时写进变量；</li>
+      <li><code>Button("确定") { ... }</code>：在动作闭包里读变量，做校验、保存或提交；</li>
+      <li>再备一个 <code>@State private var showAlert = false</code>；校验不通过时把它设为 true，<code>.alert("提示", isPresented: $showAlert)</code> 就会自动弹出；</li>
+      <li>进阶一句：把输入控件放进 Form 里，会自动获得类似系统设置页的分组卡片样式；用 VStack 排版也完全可以。</li>
+    </ol>
+    <p>第 3 节动画把「输入 → 点按钮 → 弹窗反馈」整条链演了一遍，右侧黑匣子让你看到每一步是哪个变量在变。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：奶茶店点单屏</strong><p>TextField 是点单屏上「手写备注」的区域——你写的每个字实时传进收银系统（$ 双向绑定：输入即数据）；Button 是「下单」键——按一下才触发后续动作（执行闭包）；Alert 是收银台「叮」的一声弹窗——「备注不能为空」或「下单成功」。→ 输入实时进系统、按钮触发流程、弹窗做即时反馈，正好对应交互闭环三步。<strong>类比哪里不成立：</strong>奶茶店下单后要人工备餐，App 里按钮闭包是立刻执行的；Alert 只等用户确认，不会打断程序其他逻辑，弹不弹完全由那个 Bool 状态说了算。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <p>动画分 4 幕：① 模拟打字「小明」，每敲一个字符，右侧 name 同步亮起更新、$name 箭头流光；② 清空输入再点「签到」，按钮轻抖、showAlert 跳为 true，弹窗「昵称不能为空」；③ 重新输入再签到，弹出「欢迎你，小明！」；④ 点「好的」关闭弹窗，showAlert 回到 false。输入框可以真打字，「签到」「好的」都按真实校验逻辑工作。</p>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-swiftui-forms-stage">
+        <div class="p-swiftui-forms-root">
+          <div class="p-swiftui-forms-top">
+            <div class="p-swiftui-forms-phone">
+              <div class="p-swiftui-forms-ptitle">签到台</div>
+              <input type="text" class="p-swiftui-forms-input" id="p-swiftui-forms-input" placeholder="请输入昵称" maxlength="8">
+              <button type="button" class="p-swiftui-forms-sign" id="p-swiftui-forms-sign">签到</button>
+              <div class="p-swiftui-forms-phint">输入 = 双向绑定 · Button 点击 = 执行 { } 里的代码</div>
+              <div class="p-swiftui-forms-alert" id="p-swiftui-forms-alert">
+                <div class="p-swiftui-forms-atitle">提示</div>
+                <div class="p-swiftui-forms-amsg" id="p-swiftui-forms-amsg"></div>
+                <button type="button" class="p-swiftui-forms-aok" id="p-swiftui-forms-ok">好的</button>
+              </div>
+            </div>
+            <div class="p-swiftui-forms-links">
+              <div class="p-swiftui-forms-link"><span class="p-swiftui-forms-arr" id="p-swiftui-forms-arrname">⇄</span><code>$name</code></div>
+              <div class="p-swiftui-forms-link"><span class="p-swiftui-forms-arr" id="p-swiftui-forms-arralert">⇄</span><code>$showAlert</code></div>
+              <button type="button" class="p-swiftui-forms-flowbtn" id="p-swiftui-forms-flow">隐藏绑定箭头</button>
+            </div>
+            <div class="p-swiftui-forms-blackbox">
+              <div class="p-swiftui-forms-bbtitle">变量黑匣子</div>
+              <code class="p-swiftui-forms-bbcode" id="p-swiftui-forms-codename">@State name = <b id="p-swiftui-forms-nameval">""</b></code>
+              <code class="p-swiftui-forms-bbcode" id="p-swiftui-forms-codealert">@State showAlert = <b id="p-swiftui-forms-alertval">false</b></code>
+              <div class="p-swiftui-forms-bbnote">弹窗由 Bool 状态驱动<br>改状态 → UI 自动响应</div>
+            </div>
+          </div>
+          <div class="p-swiftui-forms-caption" id="p-swiftui-forms-caption">点「⌨ 模拟输入」或直接在输入框打字，再点「签到」</div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-swiftui-forms-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-swiftui-forms-reset">↺ 重置</button>
+        <button type="button" class="demo-btn" id="p-swiftui-forms-sim">⌨ 模拟输入</button>
+      </div>
+      <p class="demo-note">动画说明：看两条绑定箭头何时发光——打字时是 $name 在记，弹窗出现和消失时是 $showAlert 在动，闭环三步一目了然。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>import SwiftUI
+
+struct SignInView: View {
+    @State private var name = ""          // 存输入框内容的变量
+    @State private var showAlert = false  // 控制弹窗是否出现
+
+    var body: some View {
+        VStack(spacing: 16) {
+            TextField("请输入昵称", text: $name)   // $ 绑定：打字实时写入 name
+                .textFieldStyle(.roundedBorder)
+                .padding(.horizontal)
+
+            Button {
+                if name.isEmpty {          // 动作闭包里做校验
+                    showAlert = true       // 设为 true → 弹窗自动出现
+                } else {
+                    print("欢迎 \(name)")  // 这里可换成保存/提交等动作
+                }
+            } label: {
+                Text("签到").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+        }
+        .alert("提示", isPresented: $showAlert) {   // isPresented 同样用绑定
+            Button("好的", role: .cancel) { }      // 弹窗上的按钮
+        } message: {
+            Text("昵称不能为空，请先输入～")
+        }
+    }
+}</code></pre>
+    <p>逐行对照动画：TextField 的 $name 对应左侧第一条箭头；动作闭包里的 if 校验对应按钮轻抖与判断；showAlert = true 的瞬间弹窗出现——没有一行「弹出窗口」的命令式代码，弹不弹全由 Bool 说了算。</p>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "TextField 的 text 参数为什么要写成 $name？",
+      "options": [
+        "$ 表示把 name 的当前值拷贝一份给输入框",
+        "$ 把 name 包装成 Binding，输入框与变量双向同步：打字改变量，代码改变量输入框也跟着刷新",
+        "$ 是 Swift 的取地址符，表示传内存地址进去",
+        "$ 只是 TextField 的固定格式，没有实际含义"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错，那只是单向显示，用户打的字进不了变量，输入框会「打不进字」。",
+        "1": "对，这正是「输入绑定」，是拿到用户输入的关键。",
+        "2": "错，那是 C/OC 的思路；SwiftUI 里 $ 是属性包装器的 projectedValue 语法，作用是「取出绑定」。",
+        "3": "错，所有接收 Binding 的参数都用 $，如 Slider 的 value、Toggle 的 isOn、alert 的 isPresented。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "在 SwiftUI 中，把绑定给 .alert 的那个 @State Bool 设为 true，弹窗就会自动弹出。",
+      "answer": true,
+      "explain": {
+        "true": "正确。isPresented 接的就是这个 Bool 的 Binding，值变 true 即触发显示。",
+        "false": "不对。按 UIKit 的习惯去 new 一个 UIAlertController 再手动 present 在 SwiftUI 里行不通——弹窗同样由状态驱动，不需要命令式调用。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "描述「用户在 TextField 输入『学习』、点击 Button、弹出 Alert」的过程中，数据与 UI 各发生了什么？",
+      "keywords": ["双向绑定", "闭包", "showAlert", "body"],
+      "reference": "输入时 $name 双向绑定把每个字符实时写进 @State 变量；点击 Button 执行动作闭包，代码读取 name 做校验，把 showAlert 置为 true；showAlert 变化触发 body 重算，.alert 依据 isPresented 的 Binding 自动弹出。全程都是「改状态 → UI 自动更新」，没有手动刷新。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/swiftui-ui/swiftui-list-nav.html">List 与 NavigationStack</a><span class="rel-why">这些控件常出现在导航推入的页面里，会组织多页面后，交互才有处安放。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l3-architecture/architecture-patterns/mvvm-pattern.html">MVVM 与数据绑定</a><span class="rel-why">L1 毕业点：View+布局+状态+列表导航+交互已凑齐，之后 L3 的 MVVM 会把本模块积累的状态思想升级成架构。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">输入用 $ 绑，按钮放动作，弹窗看 Bool</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-low">低</span>本课是操作层拼装，单独出概念题少；更多作为「现场写一个输入+提交页面」的实操题素材。</p>
+      <div class="followup"><strong>可能的追问：</strong>TextField 怎么做到「每敲一个字就拿到值」？想在用户点「完成」时才统一处理怎么办？</div>
+      <div class="followup"><strong>可能的追问：</strong>Alert 和 sheet 各适合什么场景？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>实时拿到靠 $ 绑定；统一处理用 onSubmit 闭包，在提交时机集中处理，平时绑定只管数据层。Alert 适合简短确认/警告，sheet 适合承载内容的模态页，按信息量与交互复杂度选择。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画：输入 → 点按钮 → 弹窗反馈的完整闭环。前缀 p_swiftui_forms_。 */
+(function () {
+  var p_swiftui_forms_timer = null;
+  var p_swiftui_forms_typeTimer = null;
+  var p_swiftui_forms_step = 0;
+  var p_swiftui_forms_playing = false;
+  var p_swiftui_forms_show = false;
+
+  var p_swiftui_forms_stage = document.getElementById('p-swiftui-forms-stage');
+  var p_swiftui_forms_input = document.getElementById('p-swiftui-forms-input');
+  var p_swiftui_forms_signBtn = document.getElementById('p-swiftui-forms-sign');
+  var p_swiftui_forms_alert = document.getElementById('p-swiftui-forms-alert');
+  var p_swiftui_forms_amsg = document.getElementById('p-swiftui-forms-amsg');
+  var p_swiftui_forms_nameval = document.getElementById('p-swiftui-forms-nameval');
+  var p_swiftui_forms_alertval = document.getElementById('p-swiftui-forms-alertval');
+  var p_swiftui_forms_codename = document.getElementById('p-swiftui-forms-codename');
+  var p_swiftui_forms_codealert = document.getElementById('p-swiftui-forms-codealert');
+  var p_swiftui_forms_arrname = document.getElementById('p-swiftui-forms-arrname');
+  var p_swiftui_forms_arralert = document.getElementById('p-swiftui-forms-arralert');
+  var p_swiftui_forms_caption = document.getElementById('p-swiftui-forms-caption');
+  var p_swiftui_forms_playBtn = document.getElementById('p-swiftui-forms-play');
+  var p_swiftui_forms_resetBtn = document.getElementById('p-swiftui-forms-reset');
+  var p_swiftui_forms_simBtn = document.getElementById('p-swiftui-forms-sim');
+  var p_swiftui_forms_flowBtn = document.getElementById('p-swiftui-forms-flow');
+
+  function p_swiftui_forms_glow(el) {
+    el.classList.remove('glow');
+    void el.offsetWidth;
+    el.classList.add('glow');
+  }
+  function p_swiftui_forms_updateName(glow) {
+    p_swiftui_forms_nameval.textContent = '"' + p_swiftui_forms_input.value + '"';
+    if (glow) p_swiftui_forms_glow(p_swiftui_forms_arrname);
+  }
+  function p_swiftui_forms_setAlert(v, msg) {
+    p_swiftui_forms_show = v;
+    p_swiftui_forms_alertval.textContent = v ? 'true' : 'false';
+    p_swiftui_forms_glow(p_swiftui_forms_arralert);
+    p_swiftui_forms_codealert.classList.remove('flash');
+    void p_swiftui_forms_codealert.offsetWidth;
+    p_swiftui_forms_codealert.classList.add('flash');
+    if (v) {
+      p_swiftui_forms_amsg.textContent = msg;
+      p_swiftui_forms_alert.classList.add('on');
+    } else {
+      p_swiftui_forms_alert.classList.remove('on');
+    }
+  }
+  function p_swiftui_forms_sign() {
+    if (p_swiftui_forms_show) return;
+    var name = p_swiftui_forms_input.value;
+    if (!name) {
+      p_swiftui_forms_signBtn.classList.remove('p-swiftui-forms-shake');
+      void p_swiftui_forms_signBtn.offsetWidth;
+      p_swiftui_forms_signBtn.classList.add('p-swiftui-forms-shake');
+      p_swiftui_forms_setAlert(true, '昵称不能为空，请先输入～');
+      p_swiftui_forms_caption.textContent = 'name 为空 → 校验失败：showAlert = true，弹窗自动弹出';
+    } else {
+      p_swiftui_forms_setAlert(true, '欢迎你，' + name + '！');
+      p_swiftui_forms_caption.textContent = '校验通过：执行 { } 里的代码，弹出欢迎语';
+    }
+  }
+  function p_swiftui_forms_ok() {
+    if (!p_swiftui_forms_show) return;
+    p_swiftui_forms_setAlert(false, '');
+    p_swiftui_forms_caption.textContent = '点「好的」：showAlert 回到 false，弹窗关闭';
+  }
+  function p_swiftui_forms_type(text) {
+    if (p_swiftui_forms_typeTimer) return;
+    p_swiftui_forms_input.value = '';
+    p_swiftui_forms_updateName(false);
+    p_swiftui_forms_input.focus();
+    var i = 0;
+    p_swiftui_forms_typeTimer = setInterval(function () {
+      i++;
+      p_swiftui_forms_input.value = text.slice(0, i);
+      p_swiftui_forms_updateName(true);
+      if (i >= text.length) {
+        clearInterval(p_swiftui_forms_typeTimer);
+        p_swiftui_forms_typeTimer = null;
+      }
+    }, 300);
+  }
+  function p_swiftui_forms_clearTimers() {
+    if (p_swiftui_forms_timer) { clearTimeout(p_swiftui_forms_timer); p_swiftui_forms_timer = null; }
+    if (p_swiftui_forms_typeTimer) { clearInterval(p_swiftui_forms_typeTimer); p_swiftui_forms_typeTimer = null; }
+  }
+  function p_swiftui_forms_clear() {
+    p_swiftui_forms_clearTimers();
+    p_swiftui_forms_input.value = '';
+    p_swiftui_forms_updateName(false);
+    p_swiftui_forms_show = false;
+    p_swiftui_forms_alertval.textContent = 'false';
+    p_swiftui_forms_alert.classList.remove('on');
+    p_swiftui_forms_signBtn.classList.remove('p-swiftui-forms-shake');
+    p_swiftui_forms_caption.textContent = '点「⌨ 模拟输入」或直接在输入框打字，再点「签到」';
+    p_swiftui_forms_step = 0;
+  }
+  var p_swiftui_forms_steps = [
+    function () { p_swiftui_forms_type('小明'); p_swiftui_forms_caption.textContent = '每敲一个字，$name 就记一笔（双向绑定）'; },
+    function () {
+      p_swiftui_forms_input.value = '';
+      p_swiftui_forms_updateName(false);
+      p_swiftui_forms_caption.textContent = '清空输入，直接点「签到」…';
+    },
+    function () { p_swiftui_forms_sign(); },
+    function () { p_swiftui_forms_ok(); },
+    function () { p_swiftui_forms_type('小明'); p_swiftui_forms_caption.textContent = '重新输入，再点「签到」…'; },
+    function () { p_swiftui_forms_sign(); },
+    function () { p_swiftui_forms_ok(); }
+  ];
+  function p_swiftui_forms_run(i) {
+    p_swiftui_forms_steps[i]();
+    p_swiftui_forms_step = i + 1;
+    if (i === p_swiftui_forms_steps.length - 1) {
+      p_swiftui_forms_timer = setTimeout(function () {
+        p_swiftui_forms_clear();
+        if (p_swiftui_forms_playing) p_swiftui_forms_run(0);
+      }, 2200);
+    } else {
+      p_swiftui_forms_timer = setTimeout(function () { p_swiftui_forms_run(i + 1); }, 1900);
+    }
+  }
+  function p_swiftui_forms_play() {
+    if (p_swiftui_forms_playing) return;
+    p_swiftui_forms_playing = true;
+    p_swiftui_forms_playBtn.textContent = '⏸ 暂停';
+    if (p_swiftui_forms_step >= p_swiftui_forms_steps.length) p_swiftui_forms_clear();
+    p_swiftui_forms_run(p_swiftui_forms_step);
+  }
+  function p_swiftui_forms_pause() {
+    p_swiftui_forms_playing = false;
+    p_swiftui_forms_clearTimers();
+    p_swiftui_forms_playBtn.textContent = '▶ 播放';
+  }
+  function p_swiftui_forms_reset() {
+    p_swiftui_forms_clearTimers();
+    p_swiftui_forms_playing = false;
+    p_swiftui_forms_clear();
+    p_swiftui_forms_playBtn.textContent = '▶ 播放';
+  }
+  p_swiftui_forms_playBtn.addEventListener('click', function () {
+    if (p_swiftui_forms_playing) { p_swiftui_forms_pause(); } else { p_swiftui_forms_play(); }
+  });
+  p_swiftui_forms_resetBtn.addEventListener('click', p_swiftui_forms_reset);
+  p_swiftui_forms_simBtn.addEventListener('click', function () { p_swiftui_forms_type('小明'); });
+  p_swiftui_forms_signBtn.addEventListener('click', p_swiftui_forms_sign);
+  document.getElementById('p-swiftui-forms-ok').addEventListener('click', p_swiftui_forms_ok);
+  p_swiftui_forms_flowBtn.addEventListener('click', function () {
+    var hidden = p_swiftui_forms_stage.classList.toggle('p-swiftui-forms-hidflow');
+    p_swiftui_forms_flowBtn.textContent = hidden ? '显示绑定箭头' : '隐藏绑定箭头';
+  });
+  p_swiftui_forms_input.addEventListener('input', function () { p_swiftui_forms_updateName(true); });
+})();
+</script>
+</body>
+</html>

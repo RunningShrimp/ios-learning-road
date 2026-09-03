@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>进程、线程与队列 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-thread-basics- */
+.p-thread-basics-topbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px; font-size:13px; color:#475569; }
+.p-thread-basics-mode { border:1px solid #cbd5e1; background:#fff; border-radius:999px; padding:4px 12px; font-size:12.5px; cursor:pointer; }
+.p-thread-basics-mode.p-thread-basics-on { background:#0a84ff; color:#fff; border-color:#0a84ff; }
+.p-thread-basics-wrap { display:flex; gap:12px; flex-wrap:wrap; }
+.p-thread-basics-lanes { flex:1 1 400px; display:flex; flex-direction:column; gap:10px; }
+.p-thread-basics-lane { border:1px dashed #cbd5e1; border-radius:10px; background:#fff; padding:8px 10px; transition:opacity .4s; }
+.p-thread-basics-lane.p-thread-basics-dim { opacity:.45; }
+.p-thread-basics-lanehead { font-size:12.5px; font-weight:700; color:#334155; margin-bottom:6px; }
+.p-thread-basics-lanehead small { font-weight:400; color:#94a3b8; margin-left:6px; }
+.p-thread-basics-track { display:flex; align-items:center; gap:8px; }
+.p-thread-basics-worker { flex:none; width:46px; text-align:center; font-size:20px; line-height:1.2; }
+.p-thread-basics-worker span { display:block; font-size:10px; color:#64748b; }
+.p-thread-basics-worker.p-thread-basics-busy { animation:p-thread-basics-bob .5s ease-in-out infinite; }
+@keyframes p-thread-basics-bob { 50% { transform:translateY(-3px); } }
+.p-thread-basics-queue { display:flex; gap:6px; flex-wrap:wrap; min-height:40px; align-items:center; flex:1; }
+.p-thread-basics-blk { font-size:11px; border-radius:7px; padding:5px 8px; border:1.5px solid transparent; opacity:0; transition:all .3s; white-space:nowrap; }
+.p-thread-basics-blk.p-thread-basics-show { opacity:1; }
+.p-thread-basics-g { background:#dcfce7; border-color:#86efac; color:#166534; }
+.p-thread-basics-b { background:#dbeafe; border-color:#93c5fd; color:#1e40af; }
+.p-thread-basics-r { background:#fee2e2; border-color:#fca5a5; color:#991b1b; }
+.p-thread-basics-u { background:#ede9fe; border-color:#c4b5fd; color:#5b21b6; }
+.p-thread-basics-blk.p-thread-basics-run { box-shadow:0 0 0 2px #0a84ff; transform:scale(1.06); }
+.p-thread-basics-blk.p-thread-basics-wait { animation:p-thread-basics-pulse 1s ease infinite; }
+@keyframes p-thread-basics-pulse { 50% { box-shadow:0 0 0 3px #f59e0b; } }
+.p-thread-basics-blk.p-thread-basics-done { opacity:.55; }
+.p-thread-basics-blk.p-thread-basics-done::after { content:" ✓"; }
+.p-thread-basics-side { flex:0 0 150px; display:flex; flex-direction:column; gap:8px; align-items:center; justify-content:center; }
+.p-thread-basics-phone { width:92px; height:140px; border:3px solid #334155; border-radius:16px; display:flex; align-items:center; justify-content:center; background:#fff; }
+.p-thread-basics-screen { text-align:center; font-size:12px; color:#64748b; transition:all .4s; }
+.p-thread-basics-screen.p-thread-basics-gray { filter:grayscale(1); opacity:.45; }
+.p-thread-basics-fps { font-size:12.5px; color:#475569; text-align:center; }
+.p-thread-basics-fps b { font-size:20px; color:#16a34a; }
+.p-thread-basics-fps.p-thread-basics-low b { color:#dc2626; }
+.p-thread-basics-fpsbar { width:110px; height:8px; background:#eef1f6; border-radius:99px; margin-top:4px; overflow:hidden; }
+.p-thread-basics-fpsbar i { display:block; height:100%; width:100%; background:#16a34a; transition:width .4s, background .4s; }
+.p-thread-basics-legend { margin-top:8px; text-align:center; font-size:12px; color:#64748b; }
+.p-thread-basics-cap { margin-top:10px; text-align:center; font-size:14px; color:#334155; background:#fff; border:1px dashed #b9c8de; border-radius:8px; padding:8px 12px; min-height:22px; }
+</style>
+</head>
+<body data-layer="l2" data-module="concurrency-gcd" data-point="thread-basics">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L2 进阶 · 多线程与 GCD</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>进程、线程与队列</h1>
+    <div class="tag-row">
+      <span class="tag tag-adv">进阶</span>
+    </div>
+    <p class="kp-meta">多线程与 GCD · 预计 15 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p><strong>进程</strong>是正在运行的 App，拥有自己独立的一块内存空间；<strong>线程</strong>是进程里真正干活的执行单元，是 CPU 调度的基本单位；<strong>队列</strong>是任务排队的「管理规则」，决定任务按什么顺序执行、同一时刻能执行几个。三者关系一句话：<strong>队列管排队，线程管干活</strong>——队列不是线程，它只是规则，活儿终究要线程来做。</p>
+    <p>为什么第一课先讲它？因为 iOS 的<strong>主线程</strong>默认包揽所有 UI 渲染和触摸响应。一旦把网络请求、大图解码这类耗时活塞给它，排在后面的渲染帧、点击事件全部排队干等，App 就表现为卡顿、掉帧；阻塞过久甚至会被系统 watchdog 直接杀掉。这个「队列 vs 线程」模型是整个 GCD 系列的地基，建不牢后面全塌。</p>
+    <p>怎么用：</p>
+    <ul>
+      <li><strong>耗时操作</strong>（网络、磁盘 IO、大图解码）提交到后台队列，绝不放主线程同步执行。</li>
+      <li><strong>所有 UI 更新回主队列</strong>执行——UIKit 不是线程安全的。</li>
+      <li>想让任务严格有序 → 用<strong>串行队列</strong>；想提升吞吐 → 用<strong>并发队列</strong>。</li>
+      <li>调试时用 <code>Thread.isMainThread</code>、<code>Thread.current</code> 和 Xcode 断点的线程栈，确认代码到底跑在哪个线程。</li>
+    </ul>
+    <p>本模块所有「执行顺序」的推演都默认：代码在 App 主线程调用，主队列由 RunLoop 正常驱动。耗时任务到底怎么卡死 UI？看第 3 节动画。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：餐厅厨房</strong><p>一家餐厅（进程）有独立的后厨场地（内存空间），厨师（线程）才是真正炒菜的人；主厨（主线程）专门守着出餐口，负责传菜和应答顾客（渲染 UI、响应触摸）。如果让主厨亲自去后院洗一小时的菜（耗时任务放主线程），出餐口没人管，顾客只能干等（卡 UI）。<em>类比不成立的地方</em>：真实餐厅可以临时加雇厨师，但 GCD 的线程池有上限，线程开太多反而因切换开销变慢——不是人越多越快。</p></div>
+    <div class="analogy-card"><strong>类比 2：单窗口 vs 多窗口银行网点</strong><p>串行队列像只有 1 个柜台的网点，按取号顺序一个一个办，顺序有绝对保证；并发队列像开 5 个柜台的网点，可同时服务 5 位客户，谁先办完不一定。串行/并发是「队列的属性」，决定同一时刻执行几个任务。<em>类比不成立的地方</em>：并发网点的「开始办理」顺序仍大致按取号，但「完成顺序」没有任何保证——别把「先来先办」套到完成时间上。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-thread-basics-stage">
+        <div class="p-thread-basics-topbar">
+          <span>场景切换：</span>
+          <button type="button" class="p-thread-basics-mode p-thread-basics-on" id="p-thread-basics-mode-main">在主线程执行</button>
+          <button type="button" class="p-thread-basics-mode" id="p-thread-basics-mode-bg">放到后台执行</button>
+        </div>
+        <div class="p-thread-basics-wrap">
+          <div class="p-thread-basics-lanes">
+            <div class="p-thread-basics-lane" id="p-thread-basics-lane-main">
+              <div class="p-thread-basics-lanehead">主队列（串行 · 主线程）<small>一次只能干一件事</small></div>
+              <div class="p-thread-basics-track">
+                <div class="p-thread-basics-worker" id="p-thread-basics-worker-main">🧑‍🍳<span>工人1</span></div>
+                <div class="p-thread-basics-queue">
+                  <span class="p-thread-basics-blk g p-thread-basics-show" data-blk="m1">渲染帧</span>
+                  <span class="p-thread-basics-blk g p-thread-basics-show" data-blk="m2">渲染帧</span>
+                  <span class="p-thread-basics-blk b p-thread-basics-show" data-blk="m3">触摸</span>
+                  <span class="p-thread-basics-blk r" data-blk="m4">图片解码 500ms</span>
+                  <span class="p-thread-basics-blk b" data-blk="m5">触摸</span>
+                  <span class="p-thread-basics-blk g" data-blk="m6">渲染帧</span>
+                  <span class="p-thread-basics-blk g" data-blk="m7">渲染帧</span>
+                  <span class="p-thread-basics-blk u" data-blk="m8">更新 UI</span>
+                </div>
+              </div>
+            </div>
+            <div class="p-thread-basics-lane p-thread-basics-dim" id="p-thread-basics-lane-bg">
+              <div class="p-thread-basics-lanehead">后台并发队列<small>工人2 在这里干活</small></div>
+              <div class="p-thread-basics-track">
+                <div class="p-thread-basics-worker" id="p-thread-basics-worker-bg">🧑‍🏭<span>工人2</span></div>
+                <div class="p-thread-basics-queue">
+                  <span class="p-thread-basics-blk r" data-blk="b1">图片解码 500ms</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="p-thread-basics-side">
+            <div class="p-thread-basics-phone"><div class="p-thread-basics-screen" id="p-thread-basics-screen">🖼️<br>App 屏幕</div></div>
+            <div class="p-thread-basics-fps" id="p-thread-basics-fps">帧率 <b id="p-thread-basics-fpsnum">60</b> fps
+              <div class="p-thread-basics-fpsbar"><i id="p-thread-basics-fpsfill"></i></div>
+            </div>
+          </div>
+        </div>
+        <div class="p-thread-basics-legend">🟩 渲染帧 · 🟦 触摸事件 · 🟥 耗时解码 · 🟪 UI 更新（回主队列）</div>
+        <div class="p-thread-basics-cap" id="p-thread-basics-cap">选好场景后点「▶ 播放」：看同一张图片的解码放在不同队列，界面会发生什么</div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-thread-basics-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-thread-basics-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：上轨主队列一次只能干一件事——红块插进去，后面所有任务堆积、帧率从 60 跌到 10；切到「放到后台」重播，红块由工人 2 搬运，主队列全程流畅，最后「更新 UI」小块跳回上轨收尾。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>import UIKit
+
+class ProfileViewController: UIViewController {
+    @IBOutlet weak var avatarView: UIImageView!
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        loadAvatar()
+    }
+
+    private func loadAvatar() {
+        // 1. 耗时任务放进后台并发队列，不占主线程
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let url = URL(string: "https://example.com/avatar.png")!
+            let data = try? Data(contentsOf: url)          // 网络读取，可能要几百毫秒
+            let image = data.flatMap(UIImage.init)         // 解码也在这条后台线程上
+
+            // 2. UI 更新必须回主队列（UIKit 非线程安全）
+            DispatchQueue.main.async {
+                self?.avatarView.image = image
+                print("更新 UI 的线程是主线程吗：", Thread.isMainThread) // true
+            }
+        }
+    }
+}</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "把一张 5MB 图片的解码操作直接放在主线程同步执行，最直接的后果是？",
+      "options": [
+        "解码一定失败，图片显示不出来",
+        "解码期间主线程被占用，无法处理渲染与触摸事件，界面掉帧、点击无响应",
+        "App 会立刻崩溃，因为主线程不允许做耗时操作",
+        "GCD 会检测到这是耗时操作，自动把它挪到后台线程执行"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错。功能上能成功，只是慢；耗时操作放主线程不会导致任务本身失败。",
+        "1": "对。主队列一次只能执行一个任务，解码做多久，后面的渲染帧和触摸事件就等多久。",
+        "2": "错。系统不会因为你把耗时代码写在主线程就崩溃，只会卡顿；长期阻塞过久才可能被 watchdog 杀掉。",
+        "3": "错。代码写在哪条线程上同步执行就在哪执行，GCD 不会自动迁移；必须开发者主动用队列提交。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「创建一个 DispatchQueue，GCD 就会立刻为它分配一条专属线程」。",
+      "answer": false,
+      "explain": {
+        "true": "不对。队列只是任务的容器与调度规则，不是线程本身；队列数可以远多于线程数。",
+        "false": "正确。GCD 维护一个线程池，任务真正要执行时才按需取线程，用完归还复用——把「队列」和「线程」划等号是本页最常见的误解。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "用几句话向新人解释：主队列、主线程、串行队列、并发队列分别是什么？它们是什么关系？",
+      "keywords": ["主队列唯一且绑定主线程", "串行=同时一个", "并发=同时多个", "队列不等于线程", "UI 必须回主线程"],
+      "reference": "主线程是系统为主 App 保留的、负责 UI 与事件响应的线程；主队列是全局唯一、绑定主线程的串行队列，它的任务一定在主线程执行。串行/并发是任意队列的调度属性：串行同一时刻只执行一个任务（有顺序保证），并发可以同时执行多个（完成顺序不定）。队列是排队规则，线程是执行者，两者不是一回事。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/xcode-essentials/xcode-debug.html">断点与调试入门</a><span class="rel-why">会用断点看线程栈，才能亲眼「看见」主线程卡在哪一行，本页结论都可以自己动手验证。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="gcd-sync-async.html">串行/并发与 sync/async</a><span class="rel-why">先把「队列」模型建牢，下一节 sync/async 四种组合的执行顺序推演才有依托。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">「队列管排队，线程管干活；主队列专管 UI。」</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（进程/线程区别、为什么卡 UI、串行并发区别，几乎是每场 iOS 面试的暖场必问，答不好直接定基调）</p>
+      <div class="followup"><strong>可能的追问：</strong>串行队列上的任务一定在同一个线程执行吗？</div>
+      <div class="followup"><strong>可能的追问：</strong>主队列和主线程是什么关系？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>串行保证的是「顺序」不是「线程」，GCD 线程池可能换一条线程继续执行该队列的下一个任务。主队列全局唯一且串行，其任务只在主线程执行；但主线程不只执行主队列——你直接写在主线程的代码同样占着它。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：耗时任务「主线程 vs 后台」对比（p_thread_basics_ 前缀） */
+(function () {
+  'use strict';
+  var p_thread_basics_timer = null;
+  var p_thread_basics_running = false;
+  var p_thread_basics_paused = false;
+  var p_thread_basics_idx = 0;
+  var p_thread_basics_mode = 'main';
+  var p_thread_basics_steps = [];
+  var p_thread_basics_playBtn = document.getElementById('p-thread-basics-play');
+  var p_thread_basics_resetBtn = document.getElementById('p-thread-basics-reset');
+  var p_thread_basics_cap = document.getElementById('p-thread-basics-cap');
+  var p_thread_basics_fpsNum = document.getElementById('p-thread-basics-fpsnum');
+  var p_thread_basics_fpsFill = document.getElementById('p-thread-basics-fpsfill');
+  var p_thread_basics_fpsBox = document.getElementById('p-thread-basics-fps');
+  var p_thread_basics_screen = document.getElementById('p-thread-basics-screen');
+  var p_thread_basics_laneMain = document.getElementById('p-thread-basics-lane-main');
+  var p_thread_basics_laneBg = document.getElementById('p-thread-basics-lane-bg');
+  var p_thread_basics_workerMain = document.getElementById('p-thread-basics-worker-main');
+  var p_thread_basics_workerBg = document.getElementById('p-thread-basics-worker-bg');
+  var p_thread_basics_modeMain = document.getElementById('p-thread-basics-mode-main');
+  var p_thread_basics_modeBg = document.getElementById('p-thread-basics-mode-bg');
+  var p_thread_basics_blks = {};
+  Array.prototype.slice.call(document.querySelectorAll('.p-thread-basics-blk')).forEach(function (el) {
+    p_thread_basics_blks[el.getAttribute('data-blk')] = el;
+  });
+  var p_thread_basics_defaultCap = '选好场景后点「▶ 播放」：看同一张图片的解码放在不同队列，界面会发生什么';
+
+  function p_thread_basics_blk(id, state) {
+    var el = p_thread_basics_blks[id];
+    if (!el) return;
+    el.classList.remove('p-thread-basics-run', 'p-thread-basics-wait', 'p-thread-basics-done');
+    el.classList.add('p-thread-basics-show');
+    if (state) el.classList.add('p-thread-basics-' + state);
+  }
+
+  function p_thread_basics_setFps(n) {
+    p_thread_basics_fpsNum.textContent = n;
+    p_thread_basics_fpsFill.style.width = (n / 60 * 100) + '%';
+    p_thread_basics_fpsFill.style.background = n >= 50 ? '#16a34a' : '#dc2626';
+    p_thread_basics_fpsBox.classList.toggle('p-thread-basics-low', n < 50);
+  }
+
+  function p_thread_basics_capSet(t) { if (p_thread_basics_cap) p_thread_basics_cap.textContent = t; }
+
+  function p_thread_basics_buildSteps() {
+    if (p_thread_basics_mode === 'main') {
+      return [
+        { d: 300, f: function () { p_thread_basics_capSet('步骤1：主队列工人快速逐个搬运任务，帧率 60，一切流畅'); p_thread_basics_blk('m1', 'run'); p_thread_basics_workerMain.classList.add('p-thread-basics-busy'); } },
+        { d: 800, f: function () { p_thread_basics_blk('m1', 'done'); p_thread_basics_blk('m2', 'run'); } },
+        { d: 700, f: function () { p_thread_basics_blk('m2', 'done'); p_thread_basics_blk('m3', 'run'); } },
+        { d: 700, f: function () { p_thread_basics_blk('m3', 'done'); } },
+        { d: 600, f: function () { p_thread_basics_capSet('步骤2：红色大块「图片解码 500ms」插进主队列，工人搬不动，开始计时'); p_thread_basics_blk('m4', 'run'); p_thread_basics_setFps(30); } },
+        { d: 800, f: function () { p_thread_basics_setFps(15); } },
+        { d: 700, f: function () { p_thread_basics_capSet('步骤3：后面的触摸、渲染帧全部堆积在红块后面——主队列一次只能干一件事'); ['m5', 'm6', 'm7'].forEach(function (id) { p_thread_basics_blk(id, 'wait'); }); p_thread_basics_setFps(10); p_thread_basics_screen.classList.add('p-thread-basics-gray'); } },
+        { d: 1400, f: function () { p_thread_basics_capSet('步骤4：解码完成 → UI 更新回主队列收尾。这种任务一多，App 就卡成幻灯片'); p_thread_basics_blk('m4', 'done'); p_thread_basics_blk('m8', 'run'); } },
+        { d: 800, f: function () { ['m5', 'm6', 'm7'].forEach(function (id) { p_thread_basics_blk(id, 'done'); }); p_thread_basics_blk('m8', 'done'); p_thread_basics_setFps(60); p_thread_basics_screen.classList.remove('p-thread-basics-gray'); } },
+        { d: 900, f: function () { p_thread_basics_capSet('小结：耗时任务放主线程 = 它做多久，UI 就卡多久（帧率 60→10→60，掉了一堆帧）'); p_thread_basics_workerMain.classList.remove('p-thread-basics-busy'); } }
+      ];
+    }
+    return [
+      { d: 300, f: function () { p_thread_basics_capSet('步骤1：主队列照常流畅，逐个搬运渲染帧'); p_thread_basics_blk('m1', 'run'); p_thread_basics_workerMain.classList.add('p-thread-basics-busy'); } },
+      { d: 800, f: function () { p_thread_basics_blk('m1', 'done'); p_thread_basics_blk('m2', 'run'); } },
+      { d: 700, f: function () { p_thread_basics_blk('m2', 'done'); p_thread_basics_blk('m3', 'run'); } },
+      { d: 700, f: function () { p_thread_basics_blk('m3', 'done'); } },
+      { d: 600, f: function () { p_thread_basics_capSet('步骤2：解码任务用 async 提交到后台并发队列——主队列继续流畅'); p_thread_basics_blk('b1', 'run'); p_thread_basics_workerBg.classList.add('p-thread-basics-busy'); p_thread_basics_setFps(60); } },
+      { d: 800, f: function () { p_thread_basics_capSet('步骤3：解码在后台慢慢跑，主队列的触摸、渲染帧照常处理，帧率不掉'); p_thread_basics_blk('m5', 'run'); } },
+      { d: 700, f: function () { p_thread_basics_blk('m5', 'done'); p_thread_basics_blk('m6', 'run'); } },
+      { d: 700, f: function () { p_thread_basics_blk('m6', 'done'); p_thread_basics_blk('m7', 'run'); } },
+      { d: 700, f: function () { p_thread_basics_blk('m7', 'done'); } },
+      { d: 600, f: function () { p_thread_basics_capSet('步骤4：解码完成 → 「更新 UI」小块跳回主队列收尾，全程帧率不掉'); p_thread_basics_blk('b1', 'done'); p_thread_basics_blk('m8', 'run'); p_thread_basics_workerBg.classList.remove('p-thread-basics-busy'); } },
+      { d: 800, f: function () { p_thread_basics_blk('m8', 'done'); } },
+      { d: 900, f: function () { p_thread_basics_capSet('小结：耗时放后台，UI 更新回主队列——流畅与正确两全其美'); p_thread_basics_workerMain.classList.remove('p-thread-basics-busy'); } }
+    ];
+  }
+
+  function p_thread_basics_schedule(i) {
+    if (i >= p_thread_basics_steps.length) {
+      p_thread_basics_running = false;
+      p_thread_basics_paused = false;
+      if (p_thread_basics_playBtn) p_thread_basics_playBtn.textContent = '▶ 再来一遍';
+      return;
+    }
+    p_thread_basics_idx = i;
+    p_thread_basics_timer = setTimeout(function () {
+      if (!p_thread_basics_running) return;
+      p_thread_basics_steps[i].f();
+      p_thread_basics_schedule(i + 1);
+    }, p_thread_basics_steps[i].d);
+  }
+
+  function p_thread_basics_clearVisual() {
+    Object.keys(p_thread_basics_blks).forEach(function (k) {
+      var el = p_thread_basics_blks[k];
+      el.classList.remove('p-thread-basics-run', 'p-thread-basics-wait', 'p-thread-basics-done', 'p-thread-basics-show');
+    });
+    ['m1', 'm2', 'm3'].forEach(function (id) { p_thread_basics_blks[id].classList.add('p-thread-basics-show'); });
+    p_thread_basics_workerMain.classList.remove('p-thread-basics-busy');
+    p_thread_basics_workerBg.classList.remove('p-thread-basics-busy');
+    p_thread_basics_setFps(60);
+    p_thread_basics_screen.classList.remove('p-thread-basics-gray');
+  }
+
+  function p_thread_basics_applyMode() {
+    p_thread_basics_modeMain.classList.toggle('p-thread-basics-on', p_thread_basics_mode === 'main');
+    p_thread_basics_modeBg.classList.toggle('p-thread-basics-on', p_thread_basics_mode === 'bg');
+    p_thread_basics_laneBg.classList.toggle('p-thread-basics-dim', p_thread_basics_mode === 'main');
+  }
+
+  function p_thread_basics_reset() {
+    if (p_thread_basics_timer) clearTimeout(p_thread_basics_timer);
+    p_thread_basics_timer = null;
+    p_thread_basics_running = false;
+    p_thread_basics_paused = false;
+    p_thread_basics_idx = 0;
+    p_thread_basics_clearVisual();
+    p_thread_basics_applyMode();
+    p_thread_basics_capSet(p_thread_basics_defaultCap);
+    if (p_thread_basics_playBtn) p_thread_basics_playBtn.textContent = '▶ 播放';
+  }
+
+  if (p_thread_basics_playBtn) {
+    p_thread_basics_playBtn.addEventListener('click', function () {
+      if (p_thread_basics_running) {
+        /* 播放中再点 = 暂停：当前分镜还没执行，恢复时会重走这个分镜 */
+        if (p_thread_basics_timer) clearTimeout(p_thread_basics_timer);
+        p_thread_basics_timer = null;
+        p_thread_basics_paused = true;
+        p_thread_basics_playBtn.textContent = '▶ 继续';
+        return;
+      }
+      if (!p_thread_basics_paused) {
+        p_thread_basics_clearVisual();
+        p_thread_basics_applyMode();
+        p_thread_basics_steps = p_thread_basics_buildSteps();
+        p_thread_basics_idx = 0;
+      }
+      p_thread_basics_paused = false;
+      p_thread_basics_running = true;
+      p_thread_basics_playBtn.textContent = '⏸ 暂停';
+      p_thread_basics_schedule(p_thread_basics_idx);
+    });
+  }
+  if (p_thread_basics_resetBtn) p_thread_basics_resetBtn.addEventListener('click', p_thread_basics_reset);
+  if (p_thread_basics_modeMain) p_thread_basics_modeMain.addEventListener('click', function () { p_thread_basics_mode = 'main'; p_thread_basics_reset(); });
+  if (p_thread_basics_modeBg) p_thread_basics_modeBg.addEventListener('click', function () { p_thread_basics_mode = 'bg'; p_thread_basics_reset(); });
+})();
+</script>
+</body>
+</html>

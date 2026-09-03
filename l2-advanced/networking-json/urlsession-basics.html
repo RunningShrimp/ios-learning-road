@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTTP 与 URLSession · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：slug 为 urlsession-basics，类名统一用短前缀 p-ub- */
+.p-ub-scene { border: 1px solid #dbe4f0; border-radius: 12px; background: #f8fbff; padding: 10px; }
+.p-ub-caption { text-align: center; font-weight: 700; color: #0a84ff; min-height: 22px; font-size: 13.5px; }
+.p-ub-world { position: relative; height: 248px; margin-top: 4px; }
+.p-ub-phone { position: absolute; left: 0; top: 10px; width: 31%; min-width: 150px; border: 2px solid #94a3b8; border-radius: 14px; background: #fff; padding: 8px; }
+.p-ub-screen { border: 1.5px solid #dbe4f0; border-radius: 8px; background: #eef6ff; height: 42px; display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 700; color: #475569; transition: background .4s, color .4s; }
+.p-ub-screen.p-ub-ok { background: #ecfdf3; color: #15803d; }
+.p-ub-screen.p-ub-fail { background: #fef2f2; color: #b91c1c; }
+.p-ub-errchip { display: none; margin-top: 6px; text-align: center; font-size: 11px; font-weight: 700; color: #64748b; background: #e2e8f0; border-radius: 6px; padding: 3px 4px; }
+.p-ub-errchip.p-ub-show { display: block; }
+.p-ub-rooms { display: flex; gap: 6px; margin-top: 8px; position: relative; height: 44px; }
+.p-ub-room { flex: 1; border: 1.5px dashed #cbd5e1; border-radius: 8px; text-align: center; font-size: 11px; color: #64748b; padding-top: 5px; background: #fbfdff; }
+.p-ub-ball { position: absolute; left: 16%; bottom: -11px; font-size: 10.5px; font-weight: 700; background: #f59e0b; color: #fff; border-radius: 999px; padding: 2px 9px; opacity: 0; transition: left .9s ease, opacity .3s; white-space: nowrap; z-index: 4; }
+.p-ub-ball.p-ub-show { opacity: 1; }
+.p-ub-route { position: absolute; left: 34%; right: 29%; top: 44px; border-top: 2.5px dashed #94a3b8; }
+.p-ub-packet { position: absolute; top: 24px; left: 34%; font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; font-weight: 700; color: #fff; border-radius: 8px; padding: 6px 8px; opacity: 0; transition: left 1s linear, opacity .3s; white-space: nowrap; z-index: 3; }
+.p-ub-req { background: #16a34a; }
+.p-ub-resok { background: #0a84ff; top: 60px; }
+.p-ub-resbad { background: #dc2626; top: 60px; }
+.p-ub-server { position: absolute; right: 0; top: 10px; width: 26%; min-width: 120px; border: 2px solid #64748b; border-radius: 10px; background: #fff; text-align: center; padding: 8px 4px; }
+.p-ub-light { width: 12px; height: 12px; border-radius: 50%; background: #e2e8f0; margin: 0 auto 6px; transition: background .3s, box-shadow .3s; }
+.p-ub-light.p-ub-on { background: #f59e0b; box-shadow: 0 0 0 5px rgba(245,158,11,.3); }
+.p-ub-servercap { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; font-weight: 700; color: #475569; }
+.p-ub-servermsg { font-size: 10.5px; color: #94a3b8; min-height: 14px; margin-top: 4px; }
+.p-ub-slogans { margin-top: 10px; font-size: 12px; color: #b45309; font-weight: 700; text-align: center; }
+.p-ub-phonecap { text-align: center; font-size: 11.5px; color: #64748b; font-weight: 700; margin-top: 8px; }
+.p-ub-modes { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+.p-ub-modebtn { border: 1.5px solid #cbd5e1; background: #fff; color: #64748b; border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.p-ub-modebtn.p-ub-on { border-color: #0a84ff; color: #0a84ff; background: #e3f0ff; }
+@media (max-width: 640px) { .p-ub-world { height: 300px; } }
+</style>
+</head>
+<body data-layer="l2" data-module="networking-json" data-point="urlsession-basics">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L2 进阶 · 网络请求与 JSON</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>HTTP 与 URLSession</h1>
+    <div class="tag-row">
+      <span class="tag tag-hf">面试高频</span>
+    </div>
+    <p class="kp-meta">网络请求与 JSON · 预计 25 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>HTTP 是 App 和服务器之间「一问一答」的通信规则：你发一个请求（Request），服务器回一个响应（Response），响应里还带一个状态码，告诉你结果是成是败。URLSession 则是 iOS 系统自带的网络请求工具，相当于系统替你养好的「快递车队」——你把地址和方式告诉它，它负责发出去、等回来，再把结果交到你手里。</p>
+    <p>为什么需要它？App 的数据几乎都不在手机里：列表、详情、登录态都要联网拿。如果每个开发者都自己去和底层 socket 打交道，成本高到无法想象；URLSession 把连接管理、协议细节全封装好，你只需几行代码。而「回调线程」是它最大的坑：拿到数据的地方不在主线程，直接改界面会出各种诡异问题。</p>
+    <p>记住本模块的一条暗线：拿到 JSON → 解析成模型 → 失败要接住 → 收拢成一个网络层——本节负责第一步「拿到 JSON」。</p>
+    <p>怎么用？固定五步：</p>
+    <ol>
+      <li>把接口地址变成 <code>URL</code>（需要参数时拼 query，如 <code>?id=1</code>）；</li>
+      <li>用 <code>URLSession.shared.dataTask(with:completionHandler:)</code> 创建任务，在 completion 闭包里接收 <code>data</code>（响应体字节）、<code>response</code>（响应元信息）、<code>error</code>（传输层失败）；</li>
+      <li>检查顺序固定：先查 <code>error</code> → 再把 <code>response</code> 转成 <code>HTTPURLResponse</code> 查状态码（200~299 才算成功）→ 最后处理 <code>data</code>；</li>
+      <li>调用 <code>task.resume()</code> 任务才会真正发出（创建后默认挂起，忘写它请求就不会发）；</li>
+      <li>要更新 UI 时，把代码包进 <code>DispatchQueue.main.async</code> 切回主队列——completion 回调发生在 URLSession 内部的后台队列，不在主线程。</li>
+    </ol>
+    <p>常见状态码先认四个脸：</p>
+    <ul>
+      <li><code>200~299</code>：成功区间，才算「菜端上来了」；</li>
+      <li><code>404</code>：没这道菜——请求路径或参数不对；</li>
+      <li><code>500</code>：后厨着火了——服务器自己出了问题；</li>
+      <li><code>408</code>：等太久超时——与其原地干等，不如先去干别的（这正是异步回调的意义）。</li>
+    </ul>
+    <p>新手三个高频坑，提前打预防针：</p>
+    <ul>
+      <li>建完 task 忘写 <code>resume()</code>，请求压根没发出去，还以为是自己代码逻辑错了；</li>
+      <li>只在 completion 里处理 <code>data</code>，不查 <code>error</code> 也不查状态码，404 也当成功解析；</li>
+      <li>在 completion 里直接改 UI，触发 Main Thread Checker 警告，刷新时灵时不灵。</li>
+    </ul>
+    <p>第 3 节动画会完整演一遍「请求包飞去、响应包飞回」，并特别标出回调小球从「后台队列屋」出发、必须走进「主队列屋」才能改 UI。学完本节你手里只有「一坨字节」，别急——下一节 Codable 就负责把它们变成对象。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：餐厅点菜</strong><p>菜单 = 接口文档（写清楚有什么菜、怎么点）；下单 = 请求（「糖醋排骨，不要辣」= URL + 方法 + 参数）；后厨 = 服务器；上菜 = 响应（200 OK，端上来一盘热菜）；退菜单 = 错误状态码（404 没这道菜、500 后厨着火了、408 等太久超时）。→ 不像的地方：点菜时服务员就在你身边跑腿，而 HTTP 请求要走网络来回，等待时间不可控——所以才需要异步回调，而不是原地干等；另外服务器「上完菜」扭头就走，不会主动来找你，想再要必须再下单——HTTP 是一问一答、无状态的。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-urlsession-basics-stage">
+        <div class="p-ub-scene">
+          <div class="p-ub-caption" id="p-ub-caption">点击「▶ 播放」，看一次 HTTP 请求的完整往返</div>
+          <div class="p-ub-world">
+            <div class="p-ub-phone">
+              <div class="p-ub-screen" id="p-ub-screen"><span id="p-ub-label">等待数据…</span></div>
+              <div class="p-ub-errchip" id="p-ub-errchip">error：似乎已断开</div>
+              <div class="p-ub-rooms">
+                <div class="p-ub-room">后台队列屋</div>
+                <div class="p-ub-room">主队列屋</div>
+                <div class="p-ub-ball" id="p-ub-ball">回调小球</div>
+              </div>
+              <div class="p-ub-phonecap">📱 手机（App）</div>
+            </div>
+            <div class="p-ub-route"></div>
+            <div class="p-ub-packet p-ub-req" id="p-ub-req">GET /api/user?id=1</div>
+            <div class="p-ub-packet p-ub-resok" id="p-ub-resok">200 OK + JSON</div>
+            <div class="p-ub-packet p-ub-resbad" id="p-ub-resbad">404 Not Found</div>
+            <div class="p-ub-server">
+              <div class="p-ub-light" id="p-ub-light"></div>
+              <div class="p-ub-servercap">🗄 example.com</div>
+              <div class="p-ub-servermsg" id="p-ub-servermsg"></div>
+            </div>
+          </div>
+          <div class="p-ub-slogans">固定台词：① completion 回调在后台队列执行 ② UIKit 只能在主线程更新，先 DispatchQueue.main.async</div>
+          <div class="p-ub-modes">
+            <button type="button" class="p-ub-modebtn p-ub-on" id="p-ub-mode-ok">成功请求（200）</button>
+            <button type="button" class="p-ub-modebtn" id="p-ub-mode-nf">失败请求（404）</button>
+            <button type="button" class="p-ub-modebtn" id="p-ub-mode-err">无网络（error）</button>
+          </div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-ub-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-ub-pause">⏸ 暂停</button>
+        <button type="button" class="demo-btn" id="p-ub-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：看请求包飞去、响应包飞回的完整往返；重点盯回调小球——它从「后台队列屋」冒出来，必须走进「主队列屋」，界面才敢刷新。用分支按钮切换成功 / 404 / 无网络三种结局。</p>
+      <p class="demo-note">对号入座：绿色请求包 = dataTask 发出的请求；回调小球从后台队列屋冒出 = completion 被调用；小球走进主队列屋 = DispatchQueue.main.async 之后才敢碰 UI。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>import UIKit
+
+class ProfileViewController: UIViewController {
+    @IBOutlet weak var nameLabel: UILabel!
+
+    func loadUser() {
+        let url = URL(string: "https://example.com/api/user?id=1")!
+
+        // dataTask：把请求发出去，收到响应后在「后台队列」调用这个闭包
+        URLSession.shared.dataTask(with: url) { data, response, error in
+            if let error = error {                        // ① 没走到服务器（断网/超时）
+                print("请求失败：\(error.localizedDescription)")
+                return
+            }
+            if let http = response as? HTTPURLResponse,
+               !(200...299).contains(http.statusCode) {   // ② 到了服务器但状态码不对
+                print("状态码异常：\(http.statusCode)")
+                return
+            }
+            print("拿到 \(data?.count ?? 0) 字节")         // ③ 成功：data 就是响应体
+
+            // 关键一步：更新 UI 必须切回主队列
+            DispatchQueue.main.async {
+                self.nameLabel.text = "加载完成"
+            }
+        }.resume()   // 任务默认挂起，resume 才真正发车
+    }
+}</code></pre>
+    <p style="font-size:14px; color:#475569;">检查顺序背下来：先 error → 再查状态码 → 最后才是 data。三件事各有分工：</p>
+    <ul style="font-size:14px; color:#475569;">
+      <li><code>error</code> 有值 = 传输层失败（断网/超时），请求压根没到服务器；</li>
+      <li><code>error</code> 为 nil 不代表成功——404/500 也是「收到了响应」，必须查 <code>HTTPURLResponse.statusCode</code>，用 <code>(200...299).contains(code)</code> 这类范围判断；</li>
+      <li><code>resume()</code> 忘写 = 请求不发车，这是「请求怎么没反应」的第一排查项；</li>
+      <li>在 completion 里直接改 UI，Xcode 会报 Main Thread Checker 警告——它就是在提醒「回调不在主线程」。</li>
+    </ul>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "关于 URLSession.shared.dataTask(with:completionHandler:) 的 completion 闭包在哪个线程执行，说法正确的是？",
+      "options": [
+        "一定在主线程执行，所以可以直接在里面改 label.text",
+        "在主线程之外的后台队列执行，更新 UI 前要先用 DispatchQueue.main.async 切回主队列",
+        "哪个线程回调取决于网速，网速快就在主线程",
+        "用 URLSession.shared 就在主线程，只有自建 session 才在后台"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错，这是最常见的误解。闭包由 URLSession 内部的后台队列调用，直接改 UI 有线程安全隐患，而且往往「偶尔才出问题」，更隐蔽。",
+        "1": "对。URLSession 用自己的内部后台队列回调 completion，而 UIKit 只保证主线程操作安全，所以更新 UI 前要先切回主队列。",
+        "2": "错。回调线程由 URLSession 内部机制决定，与网速快慢无关。",
+        "3": "错。shared 和自建 session 的 completion 同样都在内部后台队列回调。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「dataTask 创建完成后请求就已经发出去了，不需要再调用其他方法。」",
+      "answer": false,
+      "explain": {
+        "true": "选「正确」不对：任务创建后默认处于挂起状态，请求并没有真正发出去。",
+        "false": "正确。错在漏了 resume()——必须调用 task.resume() 请求才会真正发出；「忘写 resume 导致请求没发出去」是新手高频 bug。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "点击按钮后请求用户数据并刷新 label。同学 A 在 completion 里直接写 nameLabel.text = ...，控制台报了 Main Thread Checker 警告，界面刷新也时灵时不灵。请指出问题并给出修复思路。",
+      "keywords": ["后台队列", "主线程", "DispatchQueue.main.async", "resume"],
+      "reference": "completion 回调发生在 URLSession 的后台队列，不在主线程；而 UIKit（UILabel 等）只应在主线程操作，跨线程改 UI 会触发警告、偶发不生效甚至崩溃。修复：把更新 UI 的代码包进 DispatchQueue.main.async 切回主队列；同时顺带检查 resume() 是否已调用。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/swift-basics/swift-closures.html">闭包</a><span class="rel-why">dataTask 的核心参数就是一个 completion 闭包——不懂闭包和尾随写法，就读不懂这两行签名。</span></div>
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/swift-basics/swift-optionals.html">可选类型与安全解包</a><span class="rel-why">回调里的 data、response 全是可选值，不会安全解包就写不出固定检查顺序。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l2-advanced/networking-json/codable-json.html">Codable 与 JSON 解析</a><span class="rel-why">本节结束你手里只有「一坨 JSON 字节」，下一节教你怎么把它变成能用的 Swift 对象。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">一去一回，后台回调，切主更新</p>
+      <p style="margin-top:10px; font-size:14px; color:#475569;">配套记忆卡：task 建好要 resume ／ 先查 error 再查状态码 ／ 改 UI 先回主队列。</p>
+      <p style="margin-top:10px; font-size:14px; color:#475569;">对照动画：请求包飞去 → 服务器处理 → 响应包飞回 → 后台队列屋冒出回调小球 → 走进主队列屋才改界面。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（「发个请求并刷新 UI」是 iOS 日常也是面试常客，回调线程切换几乎是必问细节）</p>
+      <div class="followup"><strong>可能的追问：</strong>dataTask 的 completion 在哪个线程回调？为什么更新 UI 要切主队列？</div>
+      <div class="followup"><strong>可能的追问：</strong>请求返回 404 时，completion 里的 data 一定是 nil 吗？error 有值吗？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>completion 在 URLSession 内部的后台队列回调；UIKit 只保证主线程操作安全，跨线程操作偶发异常且难排查，所以要先 DispatchQueue.main.async。404 属于「收到了响应」：error 为 nil、data 也可能带响应体内容，必须自己检查 HTTPURLResponse.statusCode 判断成败。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：函数与变量名加 p_ub_ 前缀（slug: urlsession-basics）。
+   无 console 报错；重置恢复初始状态；重放前清理定时器。 */
+(function () {
+  'use strict';
+  var p_ub_timers = [];
+  var p_ub_cursor = 0;
+  var p_ub_playing = false;
+  var p_ub_mode = 'ok';
+  function p_ub_get(id) { return document.getElementById(id); }
+  function p_ub_clear() {
+    for (var i = 0; i < p_ub_timers.length; i++) clearTimeout(p_ub_timers[i]);
+    p_ub_timers = [];
+  }
+  function p_ub_caption(t) { p_ub_get('p-ub-caption').textContent = t; }
+  function p_ub_setMode(m) {
+    p_ub_mode = m;
+    var map = { ok: 'p-ub-mode-ok', nf: 'p-ub-mode-nf', err: 'p-ub-mode-err' };
+    for (var k in map) p_ub_get(map[k]).classList.toggle('p-ub-on', k === m);
+  }
+  /* 瞬移：关掉过渡摆好起点，再恢复过渡 */
+  function p_ub_jump(el, pos) {
+    el.style.transition = 'none';
+    el.style.left = pos;
+    void el.offsetWidth;
+    el.style.transition = '';
+  }
+  function p_ub_idle() {
+    p_ub_get('p-ub-screen').className = 'p-ub-screen';
+    p_ub_get('p-ub-label').textContent = '等待数据…';
+    p_ub_get('p-ub-errchip').classList.remove('p-ub-show');
+    p_ub_get('p-ub-light').classList.remove('p-ub-on');
+    p_ub_get('p-ub-servermsg').textContent = '';
+    var req = p_ub_get('p-ub-req');
+    var ok = p_ub_get('p-ub-resok');
+    var bad = p_ub_get('p-ub-resbad');
+    req.style.opacity = '0'; ok.style.opacity = '0'; bad.style.opacity = '0';
+    p_ub_jump(req, '34%'); p_ub_jump(ok, '70%'); p_ub_jump(bad, '70%');
+    var ball = p_ub_get('p-ub-ball');
+    ball.classList.remove('p-ub-show');
+    ball.style.transition = 'none';
+    ball.style.left = '16%';
+    void ball.offsetWidth;
+    ball.style.transition = '';
+  }
+  var p_ub_steps = [
+    /* 分镜：0 就位 → 1 发请求 → 2 服务器处理 → 3 响应返回 → 4 后台回调 → 5 切主队列改 UI */
+    { d: 900, f: function () { p_ub_idle(); p_ub_caption('准备发车：请求 = URL + 方法 + 参数'); } },
+    { d: 1200, f: function () {
+        var req = p_ub_get('p-ub-req');
+        req.style.opacity = '1';
+        p_ub_timers.push(setTimeout(function () { req.style.left = '69%'; }, 40));
+        p_ub_caption('① 手机发出请求包：GET /api/user?id=1');
+      } },
+    { d: 1000, f: function () {
+        p_ub_get('p-ub-light').classList.add('p-ub-on');
+        p_ub_get('p-ub-servermsg').textContent = '收到，查库中…';
+        p_ub_caption('② 服务器处理需要时间，所以整个过程是异步的');
+      } },
+    { d: 1300, f: function () {
+        p_ub_get('p-ub-light').classList.remove('p-ub-on');
+        p_ub_get('p-ub-servermsg').textContent = '';
+        if (p_ub_mode === 'err') {
+          p_ub_get('p-ub-errchip').classList.add('p-ub-show');
+          p_ub_caption('③ 传输层失败：error 有值，请求没走到服务器');
+          return;
+        }
+        var el = p_ub_get(p_ub_mode === 'ok' ? 'p-ub-resok' : 'p-ub-resbad');
+        el.style.opacity = '1';
+        p_ub_timers.push(setTimeout(function () { el.style.left = '33%'; }, 40));
+        p_ub_caption(p_ub_mode === 'ok' ? '③ 响应包飞回：200 OK，携带 JSON 字节'
+                                        : '③ 响应包飞回：404 也是「收到了响应」，error 为 nil');
+      } },
+    { d: 1100, f: function () {
+        p_ub_get('p-ub-ball').classList.add('p-ub-show');
+        p_ub_caption('⚠️ completion 回调在后台队列执行，不在主线程！');
+      } },
+    { d: 1500, f: function () {
+        p_ub_get('p-ub-ball').style.left = '60%';
+        var screen = p_ub_get('p-ub-screen');
+        if (p_ub_mode === 'ok') {
+          screen.classList.add('p-ub-ok');
+          p_ub_get('p-ub-label').textContent = '加载完成';
+        } else {
+          screen.classList.add('p-ub-fail');
+          p_ub_get('p-ub-label').textContent = '请求失败';
+        }
+        p_ub_caption('④ 更新 UI 前必须切回主队列：DispatchQueue.main.async');
+      } }
+  ];
+  /* 播放 = 从当前分镜继续循环推进；暂停 = 冻结画面；重置 = 清定时器并回到初始画面 */
+  function p_ub_tick() {
+    if (!p_ub_playing) return;
+    var step = p_ub_steps[p_ub_cursor];
+    step.f();
+    p_ub_cursor = (p_ub_cursor + 1) % p_ub_steps.length;
+    p_ub_timers.push(setTimeout(p_ub_tick, step.d));
+  }
+  function p_ub_play() {
+    if (p_ub_playing) return;
+    p_ub_playing = true;
+    p_ub_tick();
+  }
+  function p_ub_pause() {
+    p_ub_playing = false;
+    p_ub_clear();
+  }
+  function p_ub_reset() {
+    p_ub_pause();
+    p_ub_cursor = 0;
+    p_ub_idle();
+    p_ub_caption('点击「▶ 播放」，看一次 HTTP 请求的完整往返');
+  }
+  p_ub_get('p-ub-play').addEventListener('click', p_ub_play);
+  p_ub_get('p-ub-pause').addEventListener('click', p_ub_pause);
+  p_ub_get('p-ub-reset').addEventListener('click', p_ub_reset);
+  p_ub_get('p-ub-mode-ok').addEventListener('click', function () { p_ub_setMode('ok'); });
+  p_ub_get('p-ub-mode-nf').addEventListener('click', function () { p_ub_setMode('nf'); });
+  p_ub_get('p-ub-mode-err').addEventListener('click', function () { p_ub_setMode('err'); });
+  p_ub_reset();
+})();
+</script>
+</body>
+</html>

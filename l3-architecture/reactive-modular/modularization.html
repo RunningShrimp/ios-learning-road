@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模块化与组件化 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-modularization- */
+.p-modularization-panels { display:flex; gap:14px; flex-wrap:wrap; }
+.p-modularization-panel { flex:1 1 260px; border:1px dashed #cbd5e1; border-radius:10px; background:#fff; padding:10px 12px; position:relative; }
+.p-modularization-panel > b { display:block; font-size:12.5px; color:#334155; margin-bottom:2px; }
+.p-modularization-note { display:block; font-size:11px; color:#94a3b8; margin-bottom:8px; }
+.p-modularization-chaosbox { position:relative; height:172px; display:flex; align-items:center; justify-content:center; }
+.p-modularization-godball { width:142px; height:142px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #cbd5e1, #64748b); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13.5px; text-align:center; position:relative; z-index:2; transition:transform .8s, opacity .8s; }
+.p-modularization-godball.p-modularization-split { transform:scale(.55); opacity:.3; }
+.p-modularization-rline { position:absolute; left:50%; top:50%; width:132px; border-top:2px dashed #ef4444; opacity:0; transition:opacity .5s; z-index:1; }
+.p-modularization-chaos-on .p-modularization-rline { opacity:.85; animation:p-modularization-blink 1s ease infinite; }
+@keyframes p-modularization-blink { 50% { opacity:.25; } }
+.p-modularization-stack { display:flex; flex-direction:column; gap:5px; }
+.p-modularization-blk { border:2px solid #cbd5e1; border-radius:8px; background:#f8fafc; text-align:center; font-size:12.5px; padding:6px 4px; color:#475569; opacity:.22; transform:translateY(6px); transition:opacity .5s, transform .5s, border-color .3s, background .3s, box-shadow .3s; cursor:default; }
+.p-modularization-blk.p-modularization-show { opacity:1; transform:none; }
+.p-modularization-blk.p-modularization-hit { border-color:#16a34a; background:#f0fdf4; box-shadow:0 0 0 2px rgba(22,163,74,.25); }
+.p-modularization-bizrow { display:flex; gap:6px; }
+.p-modularization-bizrow .p-modularization-blk { flex:1; cursor:pointer; }
+.p-modularization-bizrow .p-modularization-blk:hover { border-color:#0a84ff; }
+.p-modularization-darr { text-align:center; font-size:12px; color:#16a34a; opacity:0; transition:opacity .5s; }
+.p-modularization-darr.p-modularization-show { opacity:1; }
+.p-modularization-redup { border:1.5px solid #ef4444; border-radius:8px; background:#fef2f2; color:#b91c1c; text-align:center; font-size:12px; padding:5px 4px; opacity:0; transition:opacity .4s; }
+.p-modularization-redup.p-modularization-show { opacity:1; animation:p-modularization-shake .5s ease 2; }
+@keyframes p-modularization-shake { 0%,100% { transform:translateX(0); } 25% { transform:translateX(-5px); } 75% { transform:translateX(5px); } }
+.p-modularization-meter { display:flex; align-items:center; gap:8px; font-size:12px; color:#475569; margin-top:8px; }
+.p-modularization-gbar { flex:1; height:12px; background:#eef1f6; border-radius:99px; overflow:hidden; }
+.p-modularization-gbar i { display:block; height:100%; width:0; background:#dc2626; transition:width .8s linear, background .6s; }
+.p-modularization-impact { margin-top:6px; font-size:12px; color:#475569; min-height:18px; }
+.p-modularization-cap { margin-top:10px; text-align:center; font-size:13px; color:#334155; background:#fff; border:1px dashed #b9c8de; border-radius:8px; padding:8px 12px; min-height:22px; }
+</style>
+</head>
+<body data-layer="l3" data-module="reactive-modular" data-point="modularization">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L3 架构 · 响应式与组件化</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>模块化与组件化</h1>
+    <div class="tag-row">
+      <span class="tag tag-arch">架构必会</span>
+    </div>
+    <p class="kp-meta">响应式与组件化 · 预计 25 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p><strong>模块化</strong>就是把一个几百万行的巨型 App，按业务或功能切成一块块能<strong>独立开发、独立编译、独立测试</strong>的“积木”，最后由主工程（壳工程）组装起来。“组件化”常与“模块化”混用，本课不纠结用词，重点是“拆 + 各自独立”。</p>
+    <p>为什么需要它？单体 App 的痛：改一行代码全量重编要十几分钟；任何人都能 import 任何文件，改一个公共类牵一发动全身；十几个人挤一个仓库，git 冲突天天有；想把登录功能复用到另一个 App，只能整段复制粘贴。</p>
+    <p>怎么用（五步）：</p>
+    <ul>
+      <li><strong>先分层再拆块</strong>：底层是基础层（网络、存储、工具、UI 组件），中层是公共层，上层按业务竖切（首页、订单、我的……），最顶上是壳工程负责组装。</li>
+      <li><strong>依赖方向必须单向</strong>：上层可以依赖下层，下层绝不反向依赖上层；同层业务模块之间尽量不直接依赖。</li>
+      <li><strong>公共层下沉</strong>：多个模块都要用的常量、协议、基础组件，统一下沉到公共层，避免“你依赖我、我依赖你”打架。</li>
+      <li><strong>每个模块定好对外接口</strong>：暴露哪些协议/API 写清楚，内部实现对外隐藏。</li>
+      <li><strong>留一个钩子</strong>：拆开之后模块之间不能 import 了，那怎么说话？→ 下一节「组件间通信与路由」。</li>
+    </ul>
+    <p>大泥球拆成积木后到底长什么样、依赖箭头为什么只能朝下？看第 3 节动画左右对比。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：大公司拆事业部</strong><p>创业初期几十人挤一间办公室（单体 App），谁都能找谁，人少效率高；人一多就乱成一锅粥。公司做大后拆成事业部（各业务模块）+ 职能中台（公共层：财务、法务、IT），事业部之间不直接插手对方，有事走公司规定的沟通渠道（模块间通信）。<em>类比不成立的地方</em>：公司里还能“顺手喊一嗓子”，模块拆完是物理隔离，必须走协议/路由这类正式渠道——这正是下一节的内容。</p></div>
+    <div class="analogy-card"><strong>类比 2：乐高积木</strong><p>每块积木独立成型、接口标准、可拼可拆，坏一块换一块，不用重买整套。模块化追求的正是这种“块块独立、接口标准”。<em>类比不成立的地方</em>：乐高块之间靠卡扣直接“咬死”，而模块化恰恰要避免模块之间咬死，所以才需要松耦合的通信机制。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-modularization-stage">
+        <div class="p-modularization-panels">
+          <div class="p-modularization-panel">
+            <b>拆分前：单体大泥球</b>
+            <span class="p-modularization-note">拆分前：改一行，全项目重编</span>
+            <div class="p-modularization-chaosbox" id="p-modularization-chaosbox">
+              <span class="p-modularization-rline" style="transform:translate(-50%,-50%) rotate(24deg);"></span>
+              <span class="p-modularization-rline" style="transform:translate(-50%,-50%) rotate(-38deg);"></span>
+              <span class="p-modularization-rline" style="transform:translate(-50%,-50%) rotate(76deg);"></span>
+              <span class="p-modularization-rline" style="transform:translate(-50%,-50%) rotate(-80deg);"></span>
+              <div class="p-modularization-godball" id="p-modularization-godball">God 工程<br>谁都能 import 谁</div>
+            </div>
+            <div class="p-modularization-meter"><span>编译时间</span><div class="p-modularization-gbar"><i id="p-modularization-bar"></i></div><span id="p-modularization-barlabel">待命</span></div>
+            <div class="p-modularization-impact" id="p-modularization-impact">改动影响范围：待演示</div>
+          </div>
+          <div class="p-modularization-panel">
+            <b>拆分后：分层 + 单向依赖</b>
+            <span class="p-modularization-note">拆分后：改订单，只编订单 · 上层依赖下层，单向</span>
+            <div class="p-modularization-stack">
+              <div class="p-modularization-blk" data-name="壳工程">🏗 壳工程（组装 App）</div>
+              <div class="p-modularization-darr">⬇ 单向依赖 ⬇</div>
+              <div class="p-modularization-bizrow">
+                <div class="p-modularization-blk p-modularization-biz" data-name="首页">🏠 首页</div>
+                <div class="p-modularization-blk p-modularization-biz" data-name="订单">📦 订单</div>
+                <div class="p-modularization-blk p-modularization-biz" data-name="我的">👤 我的</div>
+              </div>
+              <div class="p-modularization-redup" id="p-modularization-redup">⬆ 反向依赖（公共层 → 业务层）：✕ 拒绝！</div>
+              <div class="p-modularization-darr">⬇ 单向依赖 ⬇</div>
+              <div class="p-modularization-blk" data-name="公共层">🧰 公共层（协议 / 常量一律下沉）</div>
+              <div class="p-modularization-darr">⬇ 单向依赖 ⬇</div>
+              <div class="p-modularization-blk" data-name="基础组件库">🧱 基础组件库（网络 / 存储 / 工具）</div>
+            </div>
+          </div>
+        </div>
+        <div class="p-modularization-cap" id="p-modularization-cap">点「▶ 播放」：看“God 工程”如何拆成分层积木，并理解依赖方向为什么必须单向</div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-modularization-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-modularization-swap">⇄ 单体 / 拆分后</button>
+        <button type="button" class="demo-btn" id="p-modularization-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：左侧大泥球红色乱线闪烁、编译进度条走得极慢；点播放后积木逐层落位到右侧，绿色箭头“订单→公共层”亮起、影响范围缩成一小块；随后一条红色反向箭头被抖动拒绝。播完可点任意业务积木，高亮它“允许依赖”的下方模块。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>// ===== 基础层模块 NetworkKit：被所有人依赖，不依赖任何业务 =====
+public final class NetworkClient {
+    public static let shared = NetworkClient()   // 公共能力下沉到基础层
+}
+
+// ===== 公共层模块 CommonKit：只放协议（能力契约）=====
+public protocol UserServiceProtocol {            // 模块间只认契约，不认实现
+    func fetchUserName() async -&gt; String
+}
+
+// ===== 业务层模块 OrderModule：只能向下依赖 CommonKit / NetworkKit =====
+public final class OrderService {
+    private let userService: UserServiceProtocol // 依赖抽象，不依赖具体实现
+    public init(userService: UserServiceProtocol) {
+        self.userService = userService           // 具体对象由壳工程注入（DI，见 M8）
+    }
+    public func loadOrderTitle() async -&gt; String {
+        let name = await userService.fetchUserName() // 沿契约向下取能力
+        return "订单 - \(name)"
+    }
+}
+// 红线：CommonKit / NetworkKit 里绝不能 import 任何业务模块 —— 单向依赖</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "拆分后，“订单模块”需要登录能力，而登录由“我的模块”负责。按分层原则，哪种做法符合“依赖方向单向”？",
+      "options": [
+        "订单模块直接 import 我的模块调用登录代码",
+        "把登录代码复制一份进订单模块",
+        "把登录协议定义放进公共层，订单模块依赖公共层协议，具体实现由壳工程注入",
+        "让公共层 import 我的模块，替订单模块转发调用"
+      ],
+      "answer": 2,
+      "explain": {
+        "0": "错。同层业务模块互相依赖，依赖网重新织密，等于白拆。",
+        "1": "错。复制代码等于双份维护，改 bug 必漏改，是模块化大忌。",
+        "2": "对。依赖抽象（协议）且方向向下，同层之间零直接依赖，具体实现由壳工程注入。",
+        "3": "错。公共层反向依赖业务层，破坏单向原则，公共层迟早被业务拖垮。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「模块化就是画一张分层架构图、把文件夹改改名，不需要对代码做实际改造。」",
+      "answer": false,
+      "explain": {
+        "true": "如果选“正确”就中了“只改目录不改依赖”的圈套：图上是分层，编译时仍是一锅粥。",
+        "false": "对。真正的模块化要物理拆成可独立编译的单元，并真的剪断反向依赖与环状依赖、把公共能力下沉成独立模块，否则不叫模块化。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "你们 App 编译一次 15 分钟，任何改动都波及大量文件。请按“为什么拆 → 按什么拆 → 拆完靠什么约束”三步，说明你会怎么推进模块化。",
+      "keywords": ["编译慢", "按业务+按功能分层", "依赖单向", "公共层下沉", "对外只暴露协议"],
+      "reference": "为什么拆——编译慢、代码互相污染、多人协作冲突、能力难复用；按什么拆——横向按功能分基础层/公共层，纵向按业务切模块，壳工程负责组装；靠什么约束——依赖方向单向（上层依赖下层、公共层不依赖业务）、模块对外只暴露协议接口、物理独立成库让违规依赖直接编译失败，再配 CI/评审长期守护。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l3-architecture/architecture-patterns/what-is-architecture.html">为什么需要架构</a><span class="rel-why">先建立“架构 = 组织 + 约束”的视角，才明白模块化就是把这种组织物理落地。</span></div>
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l3-architecture/architecture-patterns/dependency-injection.html">依赖注入与协议解耦</a><span class="rel-why">拆分后模块靠“注入”拿到别家实现，不懂 DI 就剪不断依赖。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="module-communication.html">组件间通信与路由</a><span class="rel-why">本节的钩子——拆开之后模块之间怎么说话？路由与协议注册正是续集。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="package-management.html">依赖管理 SPM 与 CocoaPods</a><span class="rel-why">拆出来的每个模块以什么形式管理、版本怎么锁，靠依赖管理工具落地。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">拆：按业务竖切，按功能横分；向：依赖只许向下，不许回头；沉：公共能力下沉，接口对外只露契约。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（中高级 iOS 面试的架构必问题；有组件化经历的几乎必被追问“怎么拆的、依赖怎么管”，没经历也常给场景题）</p>
+      <div class="followup"><strong>可能的追问：</strong>模块拆分后，两个业务模块互相需要对方的功能怎么办？</div>
+      <div class="followup"><strong>可能的追问：</strong>怎么防止模块化“腐化”，有人偷偷加反向依赖？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>绝不直接依赖：要么契约下沉到公共层由壳工程注入，要么走路由/协议注册——顺势引出下一节。防腐化任举其一即可：物理拆成独立库让违规直接编译失败、CI 检查依赖方向、代码评审卡口。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：大泥球拆分 → 分层积木 → 单向依赖约束（p_modularization_ 前缀） */
+(function () {
+  'use strict';
+  var p_modularization_timers = [];
+  var p_modularization_running = false;
+  var p_modularization_paused = false;
+  var p_modularization_steps = [];
+  var p_modularization_idx = 0;
+  var $ = function (id) { return document.getElementById('p-modularization-' + id); };
+  var p_modularization_playBtn = $('play');
+  var p_modularization_resetBtn = $('reset');
+  var p_modularization_swapBtn = $('swap');
+  var p_modularization_cap = $('cap');
+  var p_modularization_ball = $('godball');
+  var p_modularization_chaos = $('chaosbox');
+  var p_modularization_bar = $('bar');
+  var p_modularization_barLabel = $('barlabel');
+  var p_modularization_impact = $('impact');
+  var p_modularization_redUp = $('redup');
+  var p_modularization_defaultCap = '点「▶ 播放」：看“God 工程”如何拆成分层积木，并理解依赖方向为什么必须单向';
+
+  function p_modularization_after(d, fn) { p_modularization_timers.push(setTimeout(fn, d)); }
+  function p_modularization_capSet(t) { if (p_modularization_cap) p_modularization_cap.textContent = t; }
+
+  function p_modularization_blocks() {
+    return Array.prototype.slice.call(document.querySelectorAll('.p-modularization-blk'));
+  }
+  function p_modularization_arrows() {
+    return Array.prototype.slice.call(document.querySelectorAll('.p-modularization-darr'));
+  }
+  function p_modularization_setSplit(on) {
+    if (p_modularization_ball) p_modularization_ball.classList.toggle('p-modularization-split', on);
+    p_modularization_blocks().forEach(function (b) { b.classList.toggle('p-modularization-show', on); });
+    p_modularization_arrows().forEach(function (a) { a.classList.toggle('p-modularization-show', on); });
+  }
+  function p_modularization_setChaos(on) {
+    if (p_modularization_chaos) p_modularization_chaos.classList.toggle('p-modularization-chaos-on', on);
+  }
+  function p_modularization_setBar(pct, color, label) {
+    if (p_modularization_bar) {
+      p_modularization_bar.style.transition = 'width .8s linear, background .6s';
+      p_modularization_bar.style.width = pct + '%';
+      p_modularization_bar.style.background = color;
+    }
+    if (p_modularization_barLabel) p_modularization_barLabel.textContent = label;
+  }
+  function p_modularization_clearHits() {
+    Array.prototype.slice.call(document.querySelectorAll('.p-modularization-hit')).forEach(function (el) {
+      el.classList.remove('p-modularization-hit');
+    });
+  }
+  function p_modularization_hitNames(names) {
+    p_modularization_blocks().forEach(function (b) {
+      if (names.indexOf(b.getAttribute('data-name')) >= 0) b.classList.add('p-modularization-hit');
+    });
+  }
+
+  function p_modularization_buildSteps() {
+    return [
+      { d: 300, f: function () {
+          p_modularization_setChaos(true);
+          p_modularization_capSet('步骤1：拆分前——谁都能依赖谁，红线乱成一团，牵一发动全身');
+          if (p_modularization_bar) p_modularization_bar.style.transition = 'width 2.4s linear, background .6s';
+          p_modularization_setBar(88, '#dc2626', '全量重编：约 15 分钟…');
+          if (p_modularization_impact) p_modularization_impact.textContent = '改动影响范围：几乎整个工程';
+      } },
+      { d: 3000, f: function () {
+          p_modularization_setChaos(false);
+          p_modularization_setSplit(true);
+          p_modularization_setBar(12, '#16a34a', '只编改动模块：秒级');
+          p_modularization_capSet('步骤2：大球碎成积木，逐层落位——独立开发、独立编译、独立测试');
+      } },
+      { d: 2400, f: function () {
+          p_modularization_clearHits();
+          p_modularization_hitNames(['订单', '公共层', '基础组件库']);
+          if (p_modularization_impact) p_modularization_impact.textContent = '改动影响范围：一小块';
+          p_modularization_capSet('步骤3：订单模块要发网络请求——绿色箭头只向下找公共层和基础层，改订单只影响一小块');
+      } },
+      { d: 2800, f: function () {
+          if (p_modularization_redUp) p_modularization_redUp.classList.add('p-modularization-show');
+          p_modularization_capSet('步骤4：公共层想反过来依赖业务层？拒绝！依赖方向必须单向（上层 → 下层）');
+      } },
+      { d: 2800, f: function () {
+          if (p_modularization_redUp) p_modularization_redUp.classList.remove('p-modularization-show');
+          p_modularization_hitNames(['订单', '公共层', '基础组件库']);
+          p_modularization_capSet('小结：公共能力一律下沉，接口对外只露契约——拆、向、沉三个字记牢');
+      } },
+      { d: 2600, f: function () {
+          p_modularization_running = false;
+          if (p_modularization_playBtn) p_modularization_playBtn.textContent = '▶ 再来一遍';
+          p_modularization_capSet('动画结束。点任意业务积木，看它“允许依赖”谁；或用「⇄」按钮来回对比单体与拆分后');
+      } }
+    ];
+  }
+
+  function p_modularization_schedule(i) {
+    if (i >= p_modularization_steps.length) return;
+    p_modularization_idx = i;
+    p_modularization_after(p_modularization_steps[i].d, function () {
+      if (!p_modularization_running) return;
+      p_modularization_steps[i].f();
+      p_modularization_schedule(i + 1);
+    });
+  }
+
+  function p_modularization_clearTransient() {
+    p_modularization_clearHits();
+    if (p_modularization_redUp) p_modularization_redUp.classList.remove('p-modularization-show');
+  }
+
+  function p_modularization_reset() {
+    p_modularization_timers.forEach(function (t) { clearTimeout(t); });
+    p_modularization_timers = [];
+    p_modularization_running = false;
+    p_modularization_paused = false;
+    p_modularization_idx = 0;
+    p_modularization_setChaos(false);
+    p_modularization_setSplit(false);
+    p_modularization_clearTransient();
+    p_modularization_setBar(0, '#dc2626', '待命');
+    if (p_modularization_impact) p_modularization_impact.textContent = '改动影响范围：待演示';
+    p_modularization_capSet(p_modularization_defaultCap);
+    if (p_modularization_playBtn) p_modularization_playBtn.textContent = '▶ 播放';
+  }
+
+  if (p_modularization_playBtn) p_modularization_playBtn.addEventListener('click', function () {
+    if (p_modularization_running) {
+      p_modularization_timers.forEach(function (t) { clearTimeout(t); });
+      p_modularization_timers = [];
+      p_modularization_running = false;
+      p_modularization_paused = true;
+      p_modularization_playBtn.textContent = '▶ 继续';
+      return;
+    }
+    if (!p_modularization_paused) {
+      p_modularization_setChaos(false);
+      p_modularization_setSplit(false);
+      p_modularization_clearTransient();
+      p_modularization_setBar(0, '#dc2626', '待命');
+      p_modularization_steps = p_modularization_buildSteps();
+      p_modularization_idx = 0;
+    }
+    p_modularization_paused = false;
+    p_modularization_running = true;
+    p_modularization_playBtn.textContent = '⏸ 暂停';
+    p_modularization_schedule(p_modularization_idx);
+  });
+  if (p_modularization_resetBtn) p_modularization_resetBtn.addEventListener('click', p_modularization_reset);
+  if (p_modularization_swapBtn) p_modularization_swapBtn.addEventListener('click', function () {
+    p_modularization_timers.forEach(function (t) { clearTimeout(t); });
+    p_modularization_timers = [];
+    p_modularization_running = false;
+    p_modularization_paused = false;
+    var toSplit = !p_modularization_ball || !p_modularization_ball.classList.contains('p-modularization-split');
+    p_modularization_setChaos(!toSplit);
+    p_modularization_setSplit(toSplit);
+    p_modularization_clearTransient();
+    if (toSplit) {
+      p_modularization_setBar(12, '#16a34a', '只编改动模块：秒级');
+      if (p_modularization_impact) p_modularization_impact.textContent = '改动影响范围：一小块';
+      p_modularization_capSet('拆分后视图：分层积木 + 单向依赖。点任意业务积木看它允许依赖谁');
+    } else {
+      p_modularization_setBar(88, '#dc2626', '全量重编：约 15 分钟…');
+      if (p_modularization_impact) p_modularization_impact.textContent = '改动影响范围：几乎整个工程';
+      p_modularization_capSet('单体视图：红色乱线 = 谁都能 import 谁，改一行全项目重编');
+    }
+    if (p_modularization_playBtn) p_modularization_playBtn.textContent = '▶ 播放';
+  });
+  Array.prototype.slice.call(document.querySelectorAll('.p-modularization-biz')).forEach(function (b) {
+    b.addEventListener('click', function () {
+      p_modularization_clearHits();
+      p_modularization_hitNames([b.getAttribute('data-name'), '公共层', '基础组件库']);
+      p_modularization_capSet('「' + b.getAttribute('data-name') + '」模块允许依赖：公共层、基础组件库——同层业务之间不直接依赖');
+    });
+  });
+  p_modularization_setSplit(false);
+})();
+</script>
+</body>
+</html>

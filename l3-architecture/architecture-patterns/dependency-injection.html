@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>依赖注入与协议解耦 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：slug 为 dependency-injection，类名前缀 p-dependency-injection- */
+.p-dependency-injection-scene { border: 1px solid #dbe4f0; border-radius: 12px; background: #f8fbff; padding: 10px; }
+.p-dependency-injection-caption { text-align: center; font-weight: 700; color: #0a84ff; min-height: 22px; font-size: 13.5px; }
+.p-dependency-injection-world { position: relative; display: flex; gap: 12px; margin-top: 4px; min-height: 320px; }
+.p-dependency-injection-col { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.p-dependency-injection-coltitle { font-size: 12.5px; font-weight: 800; text-align: center; padding: 5px; border-radius: 8px; }
+.p-dependency-injection-coltitle.p-dependency-injection-bad { background: #fef2f2; color: #b91c1c; border: 1.5px solid #fca5a5; }
+.p-dependency-injection-coltitle.p-dependency-injection-good { background: #f0fdf4; color: #15803d; border: 1.5px solid #86efac; }
+.p-dependency-injection-vm { border: 2.5px solid #94a3b8; border-radius: 12px; background: #fff; text-align: center; padding: 10px 8px; transition: box-shadow .4s, border-color .4s; }
+.p-dependency-injection-vmtitle { font-size: 12.5px; font-weight: 800; color: #334155; }
+.p-dependency-injection-vmsub { font-size: 10.5px; font-weight: 700; color: #94a3b8; margin-top: 2px; }
+.p-dependency-injection-vm.p-dependency-injection-deny { border-color: #dc2626; animation: p-dependency-injection-shake .4s ease 3; }
+@keyframes p-dependency-injection-shake { 0%,100% { transform: translateX(0); } 30% { transform: translateX(-5px); } 70% { transform: translateX(5px); } }
+.p-dependency-injection-brick { margin: 10px auto 4px; width: 72%; background: #fee2e2; border: 2px solid #dc2626; border-radius: 8px; color: #b91c1c; font-size: 12px; font-weight: 800; padding: 8px 4px; position: relative; }
+.p-dependency-injection-spark { position: absolute; right: -8px; top: -10px; font-size: 14px; animation: p-dependency-injection-sparkblink .7s ease infinite; }
+@keyframes p-dependency-injection-sparkblink { 50% { opacity: .15; transform: scale(1.3); } }
+.p-dependency-injection-socket { margin: 0 auto; width: 88%; border: 2.5px dashed #9333ea; border-radius: 10px; background: #faf5ff; color: #9333ea; font-size: 12px; font-weight: 800; padding: 9px 4px; text-align: center; transition: box-shadow .4s; }
+.p-dependency-injection-socket.p-dependency-injection-flash { box-shadow: 0 0 0 8px rgba(147,51,234,.18); animation: p-dependency-injection-sockflash .7s ease 2; }
+@keyframes p-dependency-injection-sockflash { 50% { background: #f3e8ff; } }
+.p-dependency-injection-lamp { text-align: center; font-size: 11.5px; font-weight: 800; color: #94a3b8; background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 5px; transition: all .4s; }
+.p-dependency-injection-lamp.p-dependency-injection-blue { color: #0a84ff; border-color: #93c5fd; background: #e3f0ff; }
+.p-dependency-injection-lamp.p-dependency-injection-green { color: #16a34a; border-color: #86efac; background: #f0fdf4; }
+.p-dependency-injection-deaderr { font-size: 11.5px; font-weight: 700; color: #b91c1c; background: #fef2f2; border: 1.5px solid #fca5a5; border-radius: 8px; padding: 6px; min-height: 46px; opacity: 0; transition: opacity .5s; }
+.p-dependency-injection-deaderr.p-dependency-injection-show { opacity: 1; }
+.p-dependency-injection-mocknote { font-size: 11.5px; font-weight: 700; color: #15803d; background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 8px; padding: 6px; min-height: 46px; opacity: 0; transition: opacity .5s; }
+.p-dependency-injection-mocknote.p-dependency-injection-show { opacity: 1; }
+.p-dependency-injection-plug { position: absolute; z-index: 9; font-size: 11.5px; font-weight: 800; border-radius: 8px; padding: 5px 9px; opacity: 0; transition: left 1s ease, top 1s ease, opacity .4s, background .3s; white-space: nowrap; }
+.p-dependency-injection-real { background: #e3f0ff; border: 2px solid #0a84ff; color: #0a84ff; }
+.p-dependency-injection-mock { background: #f0fdf4; border: 2px solid #16a34a; color: #16a34a; }
+.p-dependency-injection-plug.p-dependency-injection-show { opacity: 1; }
+.p-dependency-injection-plug.p-dependency-injection-reject { background: #fee2e2; border-color: #dc2626; color: #b91c1c; }
+.p-dependency-injection-marquee { margin-top: 8px; overflow: hidden; border: 1.5px solid #f59e0b; background: #fffbeb; border-radius: 8px; padding: 5px 0; }
+.p-dependency-injection-marqtext { display: inline-block; white-space: nowrap; font-size: 11.5px; font-weight: 800; color: #b45309; }
+.p-dependency-injection-marqtext.p-dependency-injection-running { animation: p-dependency-injection-marq 10s linear infinite; }
+@keyframes p-dependency-injection-marq { from { transform: translateX(70%); } to { transform: translateX(-100%); } }
+.p-dependency-injection-modes { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+.p-dependency-injection-modebtn { border: 1.5px solid #cbd5e1; background: #fff; color: #64748b; border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.p-dependency-injection-modebtn.p-dependency-injection-on { border-color: #0a84ff; color: #0a84ff; background: #e3f0ff; }
+</style>
+</head>
+<body data-layer="l3" data-module="architecture-patterns" data-point="dependency-injection">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L3 架构 · 架构模式</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>依赖注入与协议解耦</h1>
+    <div class="tag-row">
+      <span class="tag tag-arch">架构必会</span>
+      <span class="tag tag-adv">进阶</span>
+    </div>
+    <p class="kp-meta">架构模式 · 预计 25 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>依赖注入（Dependency Injection, DI）只回答一个问题：<strong>对象需要的依赖，由谁来提供？</strong>答案是不在类内部写死 <code>RealUserAPI()</code>，而是从外面（构造函数/属性）递进来，并且依赖尽量声明为协议类型。<strong>协议定义「能干什么」，注入决定「由谁来干」。</strong></p>
+    <p>为什么需要它？依赖写死 = 测试换不掉（单测只能打真网络）、模块焊死（换实现要改对方源码）。协议 + 注入让「依赖可替换」：Mock 测试、多环境切换、组件化通信，全都踩在这块地基上。</p>
+    <p>怎么用？五步：</p>
+    <ol>
+      <li>先面向协议：为依赖定义协议（如 <code>UserAPIProtocol</code>），真实实现类遵循它；</li>
+      <li>构造函数注入（首选）：依赖经 <code>init</code> 传入、用 <code>let</code> 持有——来源明确、不可变、不会忘；</li>
+      <li>属性注入（次要）：可变的/带默认值的依赖用 <code>var</code> 注入，注意时序与可空性；</li>
+      <li>用 Mock 做单元测试：传一个遵循同一协议的替身（记录调用、返回假数据），断言行为而不打真网络；</li>
+      <li>进阶认知：DI 容器（如 Swinject 一类第三方库）统一注册与解析依赖，知道概念即可。</li>
+    </ol>
+    <p>第 3 节动画把这件事演成「插座与插头」：写死的依赖像焊死在盒子里的积木，Mock 插头根本插不进去；面向协议的盒子只认插座形状——生产插蓝插头，测试插绿插头，盒子一行代码不改。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：不自己买发电机，插墙上电网插座</strong><p>电器（使用者）不关心电从哪来，只声明「我需要 220V 插座」（协议），插上就能用；国家电网（注入者）决定给你火电还是水电（真实实现或 Mock）。→ 映射：换电源来源，电器一行代码不改——这就是「依赖可替换」。类比的边界：现实插座不挑电器，代码里协议定义得越精确（接口隔离），用得越安全；「测试用发电车」对应单测里临时接上的 Mock 替身。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-dependency-injection-stage">
+        <div class="p-dependency-injection-scene">
+          <div class="p-dependency-injection-caption" id="p-dependency-injection-caption">选择模式后点「▶ 播放」，看「写死」与「注入」在替换实现时的差别</div>
+          <div class="p-dependency-injection-world">
+            <div class="p-dependency-injection-col">
+              <div class="p-dependency-injection-coltitle p-dependency-injection-bad">写死模式 · 依赖焊死在肚子里</div>
+              <div class="p-dependency-injection-vm" id="p-dependency-injection-deadvm">
+                <div class="p-dependency-injection-vmtitle">ViewModel（写死版）</div>
+                <div class="p-dependency-injection-vmsub">内部写死 let api = RealUserAPI()</div>
+                <div class="p-dependency-injection-brick">🧱 RealAPI（焊死）<span class="p-dependency-injection-spark">⚡</span></div>
+              </div>
+              <div class="p-dependency-injection-deaderr" id="p-dependency-injection-deaderr">❌ 写死：无法替换，单测只能打真网络</div>
+            </div>
+            <div class="p-dependency-injection-col">
+              <div class="p-dependency-injection-coltitle p-dependency-injection-good">注入模式 · 面向协议 + 构造注入</div>
+              <div class="p-dependency-injection-lamp" id="p-dependency-injection-lamp">指示灯：未接电</div>
+              <div class="p-dependency-injection-socket" id="p-dependency-injection-socket">🔌 协议插槽 UserAPIProtocol</div>
+              <div class="p-dependency-injection-vm">
+                <div class="p-dependency-injection-vmtitle">ViewModel（注入版）</div>
+                <div class="p-dependency-injection-vmsub">private let api: UserAPIProtocol（init 传入）</div>
+              </div>
+              <div class="p-dependency-injection-mocknote" id="p-dependency-injection-mocknote">Mock：返回假数据，不碰真网络</div>
+            </div>
+            <div class="p-dependency-injection-plug p-dependency-injection-real" id="p-dependency-injection-realplug">🔵 RealAPI 插头</div>
+            <div class="p-dependency-injection-plug p-dependency-injection-mock" id="p-dependency-injection-mockplug">🟢 MockAPI 插头（测试替身）</div>
+          </div>
+          <div class="p-dependency-injection-marquee">
+            <span class="p-dependency-injection-marqtext" id="p-dependency-injection-marqtext">构造注入：出生时就接好线（init），中途不用改一根线 —— 协议定形，注入供电</span>
+          </div>
+          <div class="p-dependency-injection-modes">
+            <button type="button" class="p-dependency-injection-modebtn p-dependency-injection-on" id="p-dependency-injection-mode-dead">写死模式</button>
+            <button type="button" class="p-dependency-injection-modebtn" id="p-dependency-injection-mode-inject">注入模式</button>
+            <button type="button" class="p-dependency-injection-modebtn" id="p-dependency-injection-swapbtn">🔀 换插头</button>
+          </div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-dependency-injection-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-dependency-injection-pause">⏸ 暂停</button>
+        <button type="button" class="demo-btn" id="p-dependency-injection-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：写死模式看 Mock 绿插头被焊死的盒子弹回、报错「单测只能打真网络」；注入模式看蓝插头插进协议插槽亮「生产模式」，点「换插头」变绿插头进「测试模式」——盒子一行不改。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>// 0. 假设已有 struct User { let nickname: String; let level: Int }
+
+// 1. 面向协议：只声明「能干什么」，不关心「谁来做」
+protocol UserAPIProtocol {
+    func fetchUser(id: String) async throws -&gt; User
+}
+
+// 2. 同一协议的两种实现：真实网络 + 测试替身
+final class RealUserAPI: UserAPIProtocol {
+    func fetchUser(id: String) async throws -&gt; User { /* 真实请求 */ User(nickname: "小明", level: 3) }
+}
+final class MockUserAPI: UserAPIProtocol {                // Mock：记录调用、返回假数据
+    var stubbedUser = User(nickname: "假数据", level: 0)
+    func fetchUser(id: String) async throws -&gt; User { return stubbedUser }
+}
+
+// 3. 构造函数注入：出生时就接好线，只认协议
+final class UserViewModel {
+    private let api: UserAPIProtocol                      // 依赖抽象而非具体类
+    init(api: UserAPIProtocol) { self.api = api }         // 实现的选择权交给外部
+    func nickname() async -&gt; String {
+        (try? await api.fetchUser(id: "1"))?.nickname ?? "--"
+    }
+}
+
+// 4. 单元测试：注入 Mock，不打真网络
+func testNickname() async {
+    let vm = UserViewModel(api: MockUserAPI())            // 换上替身
+    let name = await vm.nickname()
+    assert(name == "假数据")                              // 示意断言，真实项目用 XCTest
+}</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "下面哪种写法体现了「构造函数注入 + 面向协议」？",
+      "options": [
+        "在 ViewModel 属性声明处直接写 let api = RealUserAPI()",
+        "private let api: UserAPIProtocol，并经 init(api: UserAPIProtocol) 传入",
+        "var api: UserAPIProtocol?，用到时再从全局单例取值赋上",
+        "ViewModel 里 import UIKit 用 UIApplication.shared 判断网络状态"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错。内部写死依赖，测试换不掉，是本课的反面教材。",
+        "1": "对。依赖声明为协议类型、构造注入、let 不可变，三条全中。",
+        "2": "错。可空属性 + 单例定位，依赖来源不明确、时序易错，不算规范的构造注入。",
+        "3": "错。既不是注入也不是协议，反而把纯逻辑焊死在 UIKit 上。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「只要给依赖定义了协议，就算实现了依赖注入。」",
+      "answer": false,
+      "explain": {
+        "true": "选「正确」不对：协议只完成「面向抽象」这一半，实现的选择权没交出去就不算注入。",
+        "false": "正确。协议只完成「面向抽象」这一半；还差「由外部创建并把实现递进来」这关键一步——如果协议对象仍在类内部自行实例化（如 var api: UserAPIProtocol = RealUserAPI()），替换权没交出去，注入并未发生。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "为什么说「依赖注入是组件化/模块间通信的地基」？请结合 Mock 单元测试说明。",
+      "keywords": ["协议", "组装", "解耦", "Mock", "注入"],
+      "reference": "组件化后各模块通过协议对外暴露能力，调用方只依赖协议，具体实现由注入点在组装期（如 App 启动/路由注册时）提供，模块之间可以独立编译与开发。单测时把远端模块换成 Mock，就能在没有真实依赖的情况下验证调用方的行为——「协议定形状 + 注入定实现」正是模块间通信的基础设施。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="viper-pattern.html">VIPER 与分层</a><span class="rel-why">VIPER 五角色全靠协议连线，但协议实例从哪来、怎么换 Mock，正是本课要回答的。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l3-architecture/reactive-modular/module-communication.html">组件间通信与路由</a><span class="rel-why">组件化的模块间通信，基础设施就是「协议 + 注入/服务定位」，本课铺平了路。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">不造电，插插座：协议定形，注入供电</p>
+      <p style="margin-top:10px; font-size:14px; color:#475569;">配套记忆卡：构造注入首选（init + let）；属性注入次要（var + 时序）；Mock = 遵循同一协议的测试替身。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（可测试性与组件化都绕不开它，架构轮和工程能力轮几乎必问）</p>
+      <div class="followup"><strong>可能的追问：</strong>构造注入和属性注入各适合什么场景？</div>
+      <div class="followup"><strong>可能的追问：</strong>除了手写注入，还有哪些统一管理依赖的方式？各有什么代价？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>必需且不可变的依赖用构造注入；可选/可替换的依赖用属性注入，SwiftUI 的 Environment 是框架化的属性注入变体。DI 容器统一注册/解析换来集中管理，但增加理解成本与运行时查找；要提醒「全局单例」不是注入，是另一种写死。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：slug 为 dependency-injection，JS 名前缀 p_dependency_injection_。
+   无 console 报错；重置恢复初始状态；重放前清理定时器。 */
+(function () {
+  'use strict';
+  var p_dependency_injection_timers = [];
+  var p_dependency_injection_cursor = 0;
+  var p_dependency_injection_playing = false;
+  var p_dependency_injection_mode = 'dead';
+  var p_dependency_injection_inSlot = null; /* 'real' | 'mock' | null */
+  function p_dependency_injection_get(id) { return document.getElementById(id); }
+  function p_dependency_injection_clear() {
+    for (var i = 0; i < p_dependency_injection_timers.length; i++) clearTimeout(p_dependency_injection_timers[i]);
+    p_dependency_injection_timers = [];
+  }
+  function p_dependency_injection_caption(t) { p_dependency_injection_get('p-dependency-injection-caption').textContent = t; }
+  function p_dependency_injection_jump(el, x, y) {
+    el.style.transition = 'none';
+    el.style.left = x; el.style.top = y;
+    void el.offsetWidth;
+    el.style.transition = '';
+  }
+  function p_dependency_injection_move(el, x, y) { el.style.left = x; el.style.top = y; }
+  function p_dependency_injection_setLamp(kind) {
+    var lamp = p_dependency_injection_get('p-dependency-injection-lamp');
+    lamp.classList.remove('p-dependency-injection-blue');
+    lamp.classList.remove('p-dependency-injection-green');
+    if (kind === 'real') { lamp.classList.add('p-dependency-injection-blue'); lamp.textContent = '指示灯：生产模式（RealAPI 供电）'; }
+    else if (kind === 'mock') { lamp.classList.add('p-dependency-injection-green'); lamp.textContent = '指示灯：测试模式（Mock 供电）'; }
+    else { lamp.textContent = '指示灯：未接电'; }
+  }
+  function p_dependency_injection_insert(plug, animate) {
+    var real = p_dependency_injection_get('p-dependency-injection-realplug');
+    var mock = p_dependency_injection_get('p-dependency-injection-mockplug');
+    var socket = p_dependency_injection_get('p-dependency-injection-socket');
+    p_dependency_injection_inSlot = plug;
+    if (plug === 'real') {
+      if (animate) { p_dependency_injection_move(real, '63%', '20%'); } else { p_dependency_injection_jump(real, '63%', '20%'); }
+      p_dependency_injection_move(mock, '40%', '88%');
+      p_dependency_injection_setLamp('real');
+      p_dependency_injection_get('p-dependency-injection-mocknote').classList.remove('p-dependency-injection-show');
+      socket.classList.remove('p-dependency-injection-flash');
+      void socket.offsetWidth;
+      socket.classList.add('p-dependency-injection-flash');
+    } else if (plug === 'mock') {
+      if (animate) { p_dependency_injection_move(mock, '63%', '20%'); } else { p_dependency_injection_jump(mock, '63%', '20%'); }
+      p_dependency_injection_move(real, '40%', '88%');
+      p_dependency_injection_setLamp('mock');
+      p_dependency_injection_get('p-dependency-injection-mocknote').classList.add('p-dependency-injection-show');
+    }
+  }
+  function p_dependency_injection_resetVisuals() {
+    var real = p_dependency_injection_get('p-dependency-injection-realplug');
+    var mock = p_dependency_injection_get('p-dependency-injection-mockplug');
+    p_dependency_injection_inSlot = null;
+    real.classList.remove('p-dependency-injection-show');
+    real.classList.remove('p-dependency-injection-reject');
+    mock.classList.remove('p-dependency-injection-show');
+    mock.classList.remove('p-dependency-injection-reject');
+    p_dependency_injection_jump(real, '40%', '88%');
+    p_dependency_injection_jump(mock, '2%', '88%');
+    p_dependency_injection_setLamp(null);
+    p_dependency_injection_get('p-dependency-injection-deadvm').classList.remove('p-dependency-injection-deny');
+    p_dependency_injection_get('p-dependency-injection-deaderr').classList.remove('p-dependency-injection-show');
+    p_dependency_injection_get('p-dependency-injection-socket').classList.remove('p-dependency-injection-flash');
+    p_dependency_injection_get('p-dependency-injection-mocknote').classList.remove('p-dependency-injection-show');
+    p_dependency_injection_get('p-dependency-injection-marqtext').classList.remove('p-dependency-injection-running');
+  }
+  var p_dependency_injection_deadSteps = [
+    { d: 1200, f: function () {
+        p_dependency_injection_resetVisuals();
+        var mock = p_dependency_injection_get('p-dependency-injection-mockplug');
+        mock.classList.add('p-dependency-injection-show');
+        mock.style.opacity = '1';
+        p_dependency_injection_caption('写死模式：测试员拿着 MockAPI 绿插头走过来');
+      } },
+    { d: 1400, f: function () {
+        var mock = p_dependency_injection_get('p-dependency-injection-mockplug');
+        p_dependency_injection_move(mock, '16%', '34%');
+        p_dependency_injection_caption('往 ViewModel 盒子上一插——');
+      } },
+    { d: 1400, f: function () {
+        p_dependency_injection_get('p-dependency-injection-deadvm').classList.add('p-dependency-injection-deny');
+        p_dependency_injection_get('p-dependency-injection-mockplug').classList.add('p-dependency-injection-reject');
+        p_dependency_injection_get('p-dependency-injection-deaderr').classList.add('p-dependency-injection-show');
+        p_dependency_injection_caption('❌ 插不进去：RealAPI 写死在肚子里，焊点冒火花');
+      } },
+    { d: 1600, f: function () {
+        p_dependency_injection_caption('依赖换不掉 = 单测只能打真网络：慢、不稳、还依赖后端心情');
+      } }
+  ];
+  var p_dependency_injection_injectSteps = [
+    { d: 1200, f: function () {
+        p_dependency_injection_resetVisuals();
+        var real = p_dependency_injection_get('p-dependency-injection-realplug');
+        real.classList.add('p-dependency-injection-show');
+        real.style.opacity = '1';
+        p_dependency_injection_caption('注入模式：依赖声明为协议 UserAPIProtocol——盒子只认插座形状');
+      } },
+    { d: 1400, f: function () {
+        p_dependency_injection_insert('real', true);
+        p_dependency_injection_caption('构造注入：init 时接好线——生产环境插上 RealAPI 蓝插头');
+      } },
+    { d: 1500, f: function () {
+        p_dependency_injection_caption('面向协议：盒子不关心插头是谁，只关心形状对不对');
+      } },
+    { d: 1600, f: function () {
+        p_dependency_injection_insert('mock', true);
+        var mock = p_dependency_injection_get('p-dependency-injection-mockplug');
+        mock.classList.add('p-dependency-injection-show');
+        mock.style.opacity = '1';
+        p_dependency_injection_caption('换插头：MockAPI 绿插头插入，指示灯变绿——测试模式');
+      } },
+    { d: 1500, f: function () {
+        p_dependency_injection_get('p-dependency-injection-marqtext').classList.add('p-dependency-injection-running');
+        p_dependency_injection_caption('构造注入：出生时就接好线，中途不用改一根线');
+      } }
+  ];
+  function p_dependency_injection_steps() {
+    return p_dependency_injection_mode === 'dead' ? p_dependency_injection_deadSteps : p_dependency_injection_injectSteps;
+  }
+  function p_dependency_injection_tick() {
+    if (!p_dependency_injection_playing) return;
+    var steps = p_dependency_injection_steps();
+    var step = steps[p_dependency_injection_cursor];
+    step.f();
+    p_dependency_injection_cursor = (p_dependency_injection_cursor + 1) % steps.length;
+    p_dependency_injection_timers.push(setTimeout(p_dependency_injection_tick, step.d));
+  }
+  function p_dependency_injection_play() {
+    if (p_dependency_injection_playing) return;
+    p_dependency_injection_playing = true;
+    p_dependency_injection_tick();
+  }
+  function p_dependency_injection_pause() {
+    p_dependency_injection_playing = false;
+    p_dependency_injection_clear();
+  }
+  function p_dependency_injection_reset() {
+    p_dependency_injection_pause();
+    p_dependency_injection_cursor = 0;
+    p_dependency_injection_resetVisuals();
+    p_dependency_injection_caption('选择模式后点「▶ 播放」，看「写死」与「注入」在替换实现时的差别');
+  }
+  function p_dependency_injection_setMode(m) {
+    p_dependency_injection_mode = m;
+    p_dependency_injection_get('p-dependency-injection-mode-dead').classList.toggle('p-dependency-injection-on', m === 'dead');
+    p_dependency_injection_get('p-dependency-injection-mode-inject').classList.toggle('p-dependency-injection-on', m === 'inject');
+    p_dependency_injection_reset();
+    p_dependency_injection_play();
+  }
+  function p_dependency_injection_swap() {
+    p_dependency_injection_pause();
+    p_dependency_injection_mode = 'inject';
+    p_dependency_injection_get('p-dependency-injection-mode-dead').classList.remove('p-dependency-injection-on');
+    p_dependency_injection_get('p-dependency-injection-mode-inject').classList.add('p-dependency-injection-on');
+    if (p_dependency_injection_inSlot === 'mock') {
+      p_dependency_injection_insert('real', true);
+      p_dependency_injection_caption('换插头：换回 RealAPI——盒子一行代码没改');
+    } else {
+      p_dependency_injection_insert('mock', true);
+      var mock = p_dependency_injection_get('p-dependency-injection-mockplug');
+      mock.classList.add('p-dependency-injection-show');
+      mock.style.opacity = '1';
+      var real = p_dependency_injection_get('p-dependency-injection-realplug');
+      real.classList.add('p-dependency-injection-show');
+      real.style.opacity = '1';
+      p_dependency_injection_caption('换插头：MockAPI 上位，指示灯变绿——返回假数据，不碰真网络');
+    }
+  }
+  p_dependency_injection_get('p-dependency-injection-play').addEventListener('click', p_dependency_injection_play);
+  p_dependency_injection_get('p-dependency-injection-pause').addEventListener('click', p_dependency_injection_pause);
+  p_dependency_injection_get('p-dependency-injection-reset').addEventListener('click', p_dependency_injection_reset);
+  p_dependency_injection_get('p-dependency-injection-mode-dead').addEventListener('click', function () { p_dependency_injection_setMode('dead'); });
+  p_dependency_injection_get('p-dependency-injection-mode-inject').addEventListener('click', function () { p_dependency_injection_setMode('inject'); });
+  p_dependency_injection_get('p-dependency-injection-swapbtn').addEventListener('click', p_dependency_injection_swap);
+  p_dependency_injection_reset();
+})();
+</script>
+</body>
+</html>

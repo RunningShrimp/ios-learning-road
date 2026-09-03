@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>错误处理与 Result · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：slug 为 error-handling，类名统一用短前缀 p-eh- */
+.p-eh-scene { border: 1px solid #dbe4f0; border-radius: 12px; background: #f8fbff; padding: 10px; }
+.p-eh-caption { text-align: center; font-weight: 700; color: #0a84ff; min-height: 22px; font-size: 13.5px; }
+.p-eh-world { position: relative; height: 252px; margin-top: 4px; }
+.p-eh-belt { position: absolute; left: 0; right: 0; top: 92px; height: 44px; background: #eef2f7; border-top: 2px solid #cbd5e1; border-bottom: 4px solid #cbd5e1; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 8px; }
+.p-eh-node { font-size: 11px; font-weight: 700; color: #475569; background: #fff; border: 1.5px solid #dbe4f0; border-radius: 8px; padding: 4px 6px; transition: opacity .4s; white-space: nowrap; }
+.p-eh-node.p-eh-skip { opacity: .3; text-decoration: line-through; }
+.p-eh-gate { font-size: 11.5px; font-weight: 800; color: #92400e; background: #fffbeb; border: 2px solid #f59e0b; border-radius: 8px; padding: 4px 8px; position: relative; transition: border-color .3s, background .3s; white-space: nowrap; }
+.p-eh-gate.p-eh-alarm { border-color: #dc2626; background: #fef2f2; color: #b91c1c; }
+.p-eh-tag { display: none; position: absolute; left: 50%; top: -20px; transform: translateX(-50%); font-size: 10.5px; font-weight: 800; color: #15803d; background: #ecfdf3; border: 1.5px solid #16a34a; border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+.p-eh-tag.p-eh-show { display: block; }
+.p-eh-exit { position: absolute; font-size: 11.5px; font-weight: 800; border-radius: 8px; padding: 6px 8px; border: 2px dashed #cbd5e1; color: #64748b; background: #fff; transition: border-color .3s, box-shadow .3s, color .3s; }
+.p-eh-exit.p-eh-glow { border-color: #16a34a; color: #15803d; box-shadow: 0 0 0 5px rgba(22,163,74,.18); }
+.p-eh-exitok { right: 1%; top: 148px; }
+.p-eh-catchexit { right: 14%; top: 196px; border-style: solid; }
+.p-eh-catchexit.p-eh-glow { border-color: #dc2626; color: #b91c1c; box-shadow: 0 0 0 5px rgba(220,38,38,.15); }
+.p-eh-slide { position: absolute; left: 44%; top: 30px; width: 40%; border-top: 3px dashed #dc2626; transform: rotate(24deg); transform-origin: left center; }
+.p-eh-slide span { position: absolute; left: 22%; top: -20px; font-size: 11px; font-weight: 800; color: #dc2626; white-space: nowrap; }
+.p-eh-ball { position: absolute; left: 3%; top: 100px; z-index: 5; font-size: 11px; font-weight: 800; background: #0a84ff; color: #fff; border-radius: 999px; padding: 5px 10px; white-space: nowrap; transition: left .9s ease, top .9s ease, opacity .3s; }
+.p-eh-ball.p-eh-hide { opacity: 0; }
+.p-eh-ball.p-eh-shake { animation: p-eh-tremble .35s ease 3; }
+@keyframes p-eh-tremble { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.p-eh-nilcard { position: absolute; left: 44%; top: 100px; z-index: 5; font-size: 11px; font-weight: 800; color: #64748b; background: rgba(226,232,240,.85); border: 1.5px dashed #94a3b8; border-radius: 8px; padding: 5px 10px; opacity: 0; transition: left .9s ease, opacity .4s; white-space: nowrap; }
+.p-eh-nilcard.p-eh-show { opacity: 1; }
+.p-eh-crash { display: none; position: absolute; left: 50%; top: 40px; transform: translateX(-50%); z-index: 6; font-size: 13px; font-weight: 800; color: #fff; background: #1e2430; border-radius: 10px; padding: 10px 14px; white-space: nowrap; }
+.p-eh-crash.p-eh-show { display: block; animation: p-eh-slam .4s ease; }
+@keyframes p-eh-slam { from { transform: translateX(-50%) scale(1.6); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+.p-eh-sign { margin-top: 8px; font-size: 12px; color: #b45309; font-weight: 700; text-align: center; }
+.p-eh-modes { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+.p-eh-modebtn { border: 1.5px solid #cbd5e1; background: #fff; color: #64748b; border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.p-eh-modebtn.p-eh-on { border-color: #0a84ff; color: #0a84ff; background: #e3f0ff; }
+</style>
+</head>
+<body data-layer="l2" data-module="networking-json" data-point="error-handling">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L2 进阶 · 网络请求与 JSON</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>错误处理与 Result</h1>
+    <div class="tag-row">
+      <span class="tag tag-adv">进阶</span>
+    </div>
+    <p class="kp-meta">网络请求与 JSON · 预计 20 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>Swift 的错误处理是一套「上报—接住」机制：函数用 <code>throws</code> 声明「我可能出错」，出错时用 <code>throw</code> 抛出一个遵循 Error 协议的值（最常用枚举），调用方用 <code>do-catch</code> 接住并逐个处理。<code>Result&lt;Success, Failure&gt;</code> 则把「成功值或错误值」装进同一个盒子，天然适合异步回调场景。</p>
+    <p>为什么需要它？上一节 JSONDecoder 解码会失败，网络请求也会失败：断网、404、超时。如果不管错误，App 要么崩溃要么「假死」；如果只用「返回 nil 了事」，调用方又不知道到底错在哪、该提示什么。正经的错误处理让失败「可感知、可区分、可处理」。</p>
+    <p>本模块的暗线走到这里：解析会失败（上一节）、传输会失败（上上节），本节就是那双「接住失败的手」。</p>
+    <p>怎么用？五条要点：</p>
+    <ol>
+      <li>定义错误枚举：遵循 <code>Error</code> 协议，用关联值携带细节（比如出错的状态码）；</li>
+      <li>函数签名加 <code>throws</code>，遇到问题就 <code>throw</code>，把它上交给调用方；throw 后当前函数剩余代码不再执行；</li>
+      <li>调用时用 <code>do { try ... } catch { ... }</code> 接住，catch 逐个匹配错误 case，最后必须留一个兜底 catch；</li>
+      <li>不想处理的小场景用 <code>try?</code>（失败变 nil，结果变可选值）；业务代码里永远别用 <code>try!</code>（失败直接崩溃）；</li>
+      <li>异步回调场景用 <code>Result</code> 传递双态结果，调用方 switch 穷举 success / failure。</li>
+    </ol>
+    <p>新手三个高频坑，提前打预防针：</p>
+    <ul>
+      <li>图省事在业务代码里写 <code>try!</code>——一旦真出错就是线上崩溃，没有任何回旋余地；</li>
+      <li>到处用 <code>try?</code> 把失败压成 nil——错误信息全丢，出问题时排查抓瞎；</li>
+      <li>catch 只写了自己认识的几个 case、漏掉兜底——遇到没料到的错误照样没人接住。</li>
+    </ul>
+    <p>第 3 节动画是一条传送带：看「代码执行小球」如何被 try 检查站放行或弹上红色滑道，也看 try? 和 try! 的两种偷懒下场。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：体检报告</strong><p>你去体检（调用函数），拿到的必然是两种结局之一：正常报告（success，各项数据齐全）或异常清单（failure，具体写明哪项超标、超标多少）。异常清单不是「没有结果」，而是一份结构化的「哪里出了问题」。→ 不像的地方：体检报告可能「正常项 + 异常项」混在同一份里；Result 是严格二选一——整盒要么全是成功值、要么只有一个错误值，绝不含糊。另外 <code>try!</code> 相当于拍胸脯说「这人肯定没病」，一旦有病当场晕倒（崩溃），而 <code>try?</code> 相当于「有问题就当没体检过」（拿回一张空白报告 nil）。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-error-handling-stage">
+        <div class="p-eh-scene">
+          <div class="p-eh-caption" id="p-eh-caption">点击「▶ 播放」，看一次调用的两条出路</div>
+          <div class="p-eh-world">
+            <div class="p-eh-belt">
+              <div class="p-eh-node">📦 调用 fetchUserName</div>
+              <div class="p-eh-gate" id="p-eh-gate">🚸 try 检查站<span class="p-eh-tag" id="p-eh-tag">结果：小王</span></div>
+              <div class="p-eh-node" id="p-eh-n2">🖨 print("成功")</div>
+              <div class="p-eh-node">…</div>
+            </div>
+            <div class="p-eh-slide"><span>红色滑道（throw 通道）</span></div>
+            <div class="p-eh-exit p-eh-exitok" id="p-eh-exitok">✅ 成功出口</div>
+            <div class="p-eh-exit p-eh-catchexit" id="p-eh-exitcatch">🧷 catch 出口</div>
+            <div class="p-eh-ball" id="p-eh-ball">⚙️ 代码执行小球</div>
+            <div class="p-eh-nilcard" id="p-eh-nilcard">📄 nil 卡片</div>
+            <div class="p-eh-crash" id="p-eh-crash">💥 App 崩溃：fatal error</div>
+          </div>
+          <div class="p-eh-sign">牌子：try（出错上交）· try?（出错变 nil）· try!（硬闯，失败必崩）</div>
+          <div class="p-eh-modes">
+            <button type="button" class="p-eh-modebtn p-eh-on" id="p-eh-mode-ok">do-catch 成功</button>
+            <button type="button" class="p-eh-modebtn" id="p-eh-mode-fail">do-catch 失败</button>
+            <button type="button" class="p-eh-modebtn" id="p-eh-mode-tryq">try?</button>
+            <button type="button" class="p-eh-modebtn" id="p-eh-mode-tryb">try!</button>
+          </div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-eh-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-eh-pause">⏸ 暂停</button>
+        <button type="button" class="demo-btn" id="p-eh-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：看小球沿主传送带走到 try 检查站后被分派——成功盖章走到底、失败被 throw 弹上红色滑道直落 catch 出口（print("成功") 被跳过）；再切换 try?（变 nil 继续）与 try!（硬闯崩溃）两种下场。</p>
+      <p class="demo-note">对号入座：检查站 = 代码里的 <code>try</code>；红色滑道 = <code>throw</code> 把控制权直接抛给调用方；catch 出口 = <code>do-catch</code> 里的 catch 块，成功出口 = do 块剩余代码正常走完。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>import Foundation
+
+// 1. 自定义错误：枚举最常用，还能带附加信息
+enum NetworkError: Error {
+    case badURL
+    case serverError(code: Int)    // 关联值让错误原因更具体
+    case emptyData
+}
+
+// 2. throws 函数：遇到问题用 throw 把它「上交」给调用方
+func fetchUserName(from urlString: String) throws -&gt; String {
+    guard let url = URL(string: urlString) else {
+        throw NetworkError.badURL
+    }
+    let data = try Data(contentsOf: url)   // 系统函数也会抛错，继续上交（演示用同步接口）
+    guard !data.isEmpty else { throw NetworkError.emptyData }
+    return String(decoding: data, as: UTF8.self)
+}
+
+// 3. 调用方：do-catch 逐个接住错误
+do {
+    let name = try fetchUserName(from: "https://example.com/api/name")
+    print("成功：\(name)")
+} catch NetworkError.badURL {
+    print("URL 不合法")
+} catch NetworkError.serverError(let code) {   // 解构关联值
+    print("服务器错误，状态码 \(code)")
+} catch {                                       // 兜底分支，必须要有
+    print("其他错误：\(error)")
+}
+
+// 4. 不想操心时：try? 失败返回 nil（结果变可选值）
+let name = try? fetchUserName(from: "https://example.com/api/name")</code></pre>
+    <p style="font-size:14px; color:#475569;">对照记忆：<code>try</code> 是规规矩矩走 do-catch；<code>try?</code> 把失败压成 nil，错误信息就丢了；<code>try!</code> 是赌「绝不出错」，赌输直接闪退——业务代码禁用。两个实用补充：</p>
+    <ul style="font-size:14px; color:#475569;">
+      <li>Result 和 throws 能互转：<code>result.get()</code> 把 Result 转回 throws 风格，<code>Result(catching:)</code> 把 throwing 闭包转成 Result；</li>
+      <li>Result 的 Failure 泛型可以填自定义的 <code>NetworkError</code>，让「错误类型明确」从约定变成编译器可查的签名。</li>
+    </ul>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "关于 try、try?、try! 的区别，说法正确的是？",
+      "options": [
+        "try? 遇到错误时程序会崩溃",
+        "try? 遇到错误返回 nil，表达式结果因此变成可选类型",
+        "try! 表示「这个函数绝不会失败」，所以比 try? 更安全",
+        "throw 之后当前函数剩余代码会继续执行完，再通知调用方"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错，崩溃的是 try!；try? 失败只会返回 nil，是安全的。",
+        "1": "对。try? foo() 的类型就是 foo 返回值的 Optional 包装，失败时值为 nil。",
+        "2": "错，try! 只是程序员的一厢情愿——赌输时直接运行时崩溃，是最不安全的写法。",
+        "3": "错，throw 会立即中断当前函数，剩余代码不再执行，控制权直接跳到调用方的 catch。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「枚举只要遵循了 Error 协议，就能作为错误值抛出，还能用关联值携带出错细节。」",
+      "answer": true,
+      "explain": {
+        "true": "正确。Error 是个空协议，任何枚举/结构体遵循后即可 throw；带关联值的枚举能把状态码、原因等细节一起带给 catch 方，是 Swift 处理错误的标准姿势。",
+        "false": "选「错误」不对：这正是 Swift 的设计——Error 是空协议没有门槛，关联值枚举则是携带错误细节的标准做法。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "为什么异步网络回调常用 Result<Data, Error>，而不是传两个可选值 (Data?, Error?)？",
+      "keywords": ["歧义", "互斥", "switch", "穷举"],
+      "reference": "双可选值存在歧义态——「都是 nil」和「都有值」都可能出现，调用方只能写一堆 if-let 去猜调用者意图。Result 严格二选一：success 和 failure 互斥且完备，可以 switch 穷举，编译器保证「要么有结果、要么有原因」，错误类型还能自定义，语义清晰得多。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l2-advanced/networking-json/codable-json.html">Codable 与 JSON 解析</a><span class="rel-why">JSONDecoder 解码失败会抛 DecodingError，这是学 throws / do-catch 最直接、最真实的动机。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l2-advanced/networking-json/api-client-design.html">网络层封装</a><span class="rel-why">只有先把错误类型统一成 Error 枚举 + Result 双态，才有资格谈「统一网络层的错误约定」。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">try 会抛，try? 变 nil，try! 会炸</p>
+      <p style="margin-top:10px; font-size:14px; color:#475569;">配套记忆卡：throw = 立即中断上交 ／ do-catch 必须有兜底 ／ 异步双态用 Result。</p>
+      <p style="margin-top:10px; font-size:14px; color:#475569;">对照动画：小球到检查站 = 执行到 try；被弹上滑道 = throw 中断；滑进 catch 出口 = 调用方的 catch 接住处理。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（语法本身简单，单独出题较浅，实际常与 Codable、网络层设计结合成综合题）</p>
+      <div class="followup"><strong>可能的追问：</strong>try? 会把错误信息弄丢，什么场景下可以接受？</div>
+      <div class="followup"><strong>可能的追问：</strong>Result 和 throws 各适合什么场景？它们能互转吗？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>try? 适合「失败时 nil 就够定位、且有兜底默认值」的场景，重要业务路径不要用，否则排查问题抓瞎。同步调用链 throws 更顺，异步回调里 Result 更合适；两者可互转：Result 的 get() 转回 throws 风格，Result(catching:) 可把 throwing 闭包转成 Result。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：函数与变量名加 p_eh_ 前缀（slug: error-handling）。
+   无 console 报错；重置恢复初始状态；重放前清理定时器。 */
+(function () {
+  'use strict';
+  var p_eh_timers = [];
+  var p_eh_cursor = 0;
+  var p_eh_playing = false;
+  var p_eh_mode = 'ok';
+  function p_eh_get(id) { return document.getElementById(id); }
+  function p_eh_clear() {
+    for (var i = 0; i < p_eh_timers.length; i++) clearTimeout(p_eh_timers[i]);
+    p_eh_timers = [];
+  }
+  function p_eh_caption(t) { p_eh_get('p-eh-caption').textContent = t; }
+  function p_eh_setMode(m) {
+    p_eh_mode = m;
+    var map = { ok: 'p-eh-mode-ok', fail: 'p-eh-mode-fail', tryq: 'p-eh-mode-tryq', tryb: 'p-eh-mode-tryb' };
+    for (var k in map) p_eh_get(map[k]).classList.toggle('p-eh-on', k === m);
+  }
+  function p_eh_jump(el, x, y) {
+    el.style.transition = 'none';
+    el.style.left = x;
+    el.style.top = y;
+    void el.offsetWidth;
+    el.style.transition = '';
+  }
+  function p_eh_idle() {
+    var ball = p_eh_get('p-eh-ball');
+    ball.classList.remove('p-eh-hide');
+    ball.classList.remove('p-eh-shake');
+    p_eh_jump(ball, '3%', '100px');
+    var nil = p_eh_get('p-eh-nilcard');
+    nil.classList.remove('p-eh-show');
+    p_eh_jump(nil, '44%', '100px');
+    p_eh_get('p-eh-crash').classList.remove('p-eh-show');
+    p_eh_get('p-eh-gate').classList.remove('p-eh-alarm');
+    p_eh_get('p-eh-tag').classList.remove('p-eh-show');
+    p_eh_get('p-eh-n2').classList.remove('p-eh-skip');
+    p_eh_get('p-eh-exitok').classList.remove('p-eh-glow');
+    p_eh_get('p-eh-exitcatch').classList.remove('p-eh-glow');
+  }
+  var p_eh_steps = [
+    /* 分镜：0 就位 → 1 走到检查站 → 2 按模式分派（成功/失败/try?/try!）→ 3 收尾点题 */
+    { d: 900, f: function () { p_eh_idle(); p_eh_caption('一次调用，两条出路：成功出口 or catch 出口'); } },
+    { d: 1200, f: function () {
+        p_eh_get('p-eh-ball').style.left = '41%';
+        p_eh_caption('① 正常执行流：小球沿传送带前进，到达 try 检查站');
+      } },
+    { d: 2000, f: function () {
+        if (p_eh_mode === 'ok') {
+          p_eh_get('p-eh-tag').classList.add('p-eh-show');
+          p_eh_get('p-eh-ball').style.left = '88%';
+          p_eh_get('p-eh-exitok').classList.add('p-eh-glow');
+          p_eh_caption('② 成功：盖章放行，do 块里 try 之后的代码正常执行');
+          return;
+        }
+        if (p_eh_mode === 'fail') {
+          p_eh_get('p-eh-gate').classList.add('p-eh-alarm');
+          p_eh_get('p-eh-n2').classList.add('p-eh-skip');
+          var ball = p_eh_get('p-eh-ball');
+          ball.style.left = '47%';
+          ball.style.top = '24px';
+          p_eh_timers.push(setTimeout(function () {
+            ball.style.left = '76%';
+            ball.style.top = '186px';
+          }, 900));
+          p_eh_timers.push(setTimeout(function () {
+            ball.classList.add('p-eh-hide');
+            p_eh_get('p-eh-exitcatch').classList.add('p-eh-glow');
+          }, 1800));
+          p_eh_caption('② throw！小球被弹上红色滑道——当前函数立即中断，print("成功") 被跳过');
+          return;
+        }
+        if (p_eh_mode === 'tryq') {
+          p_eh_get('p-eh-ball').classList.add('p-eh-hide');
+          var nil = p_eh_get('p-eh-nilcard');
+          nil.classList.add('p-eh-show');
+          p_eh_timers.push(setTimeout(function () { nil.style.left = '88%'; }, 200));
+          p_eh_caption('② try?：小球变成半透明 nil 卡片，继续沿主带前进，错误信息丢失');
+          return;
+        }
+        var b = p_eh_get('p-eh-ball');
+        b.classList.add('p-eh-shake');
+        p_eh_timers.push(setTimeout(function () {
+          p_eh_get('p-eh-crash').classList.add('p-eh-show');
+        }, 900));
+        p_eh_caption('② try!：硬闯闸机，赌输当场崩溃——业务代码禁止使用');
+      } },
+    { d: 1700, f: function () {
+        if (p_eh_mode === 'ok') {
+          p_eh_caption('③ 调用方在 do-catch 里拿到结果，皆大欢喜');
+        } else if (p_eh_mode === 'fail') {
+          p_eh_caption('③ catch 逐个匹配错误 case，最后必须留一个兜底 catch');
+        } else if (p_eh_mode === 'tryq') {
+          p_eh_caption('③ 拿到的是 Optional，调用方还得自己解包');
+        } else {
+          p_eh_caption('③ fatal error 无法被 do-catch 接住，App 直接闪退');
+        }
+      } }
+  ];
+  function p_eh_tick() {
+    if (!p_eh_playing) return;
+    var step = p_eh_steps[p_eh_cursor];
+    step.f();
+    p_eh_cursor = (p_eh_cursor + 1) % p_eh_steps.length;
+    p_eh_timers.push(setTimeout(p_eh_tick, step.d));
+  }
+  function p_eh_play() {
+    if (p_eh_playing) return;
+    p_eh_playing = true;
+    p_eh_tick();
+  }
+  function p_eh_pause() {
+    p_eh_playing = false;
+    p_eh_clear();
+  }
+  function p_eh_reset() {
+    p_eh_pause();
+    p_eh_cursor = 0;
+    p_eh_idle();
+    p_eh_caption('点击「▶ 播放」，看一次调用的两条出路');
+  }
+  p_eh_get('p-eh-play').addEventListener('click', p_eh_play);
+  p_eh_get('p-eh-pause').addEventListener('click', p_eh_pause);
+  p_eh_get('p-eh-reset').addEventListener('click', p_eh_reset);
+  p_eh_get('p-eh-mode-ok').addEventListener('click', function () { p_eh_setMode('ok'); });
+  p_eh_get('p-eh-mode-fail').addEventListener('click', function () { p_eh_setMode('fail'); });
+  p_eh_get('p-eh-mode-tryq').addEventListener('click', function () { p_eh_setMode('tryq'); });
+  p_eh_get('p-eh-mode-tryb').addEventListener('click', function () { p_eh_setMode('tryb'); });
+  p_eh_reset();
+})();
+</script>
+</body>
+</html>

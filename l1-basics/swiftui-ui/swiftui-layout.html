@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>布局：Stack 与 Frame · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-swiftui-layout- */
+.p-swiftui-layout-wrap { display: flex; gap: 18px; width: 100%; justify-content: center; align-items: flex-start; flex-wrap: wrap; }
+.p-swiftui-layout-col { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.p-swiftui-layout-shelftitle, .p-swiftui-layout-coltitle { font-size: 13px; font-weight: 700; color: #334155; }
+.p-swiftui-layout-shelf { display: flex; gap: 8px; }
+.p-swiftui-layout-chip {
+  font-size: 12px; font-weight: 700; color: #fff; border-radius: 8px; padding: 3px 12px;
+}
+.p-swiftui-layout-chip.ca { background: #ff6b6b; }
+.p-swiftui-layout-chip.cb { background: #0a84ff; }
+.p-swiftui-layout-chip.cc { background: #34c759; }
+.p-swiftui-layout-caption { font-size: 12.5px; color: #0a84ff; font-weight: 600; min-height: 18px; text-align: center; }
+.p-swiftui-layout-canvas {
+  position: relative; width: 300px; height: 300px; background: #fbfdff;
+  border: 1px solid #dbe6f5; border-radius: 14px; overflow: hidden;
+}
+.p-swiftui-layout-block {
+  position: absolute; height: 44px; border-radius: 9px; color: #fff; font-weight: 800; font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+  transition: left .55s ease, top .55s ease, width .3s ease;
+  box-shadow: 0 2px 6px rgba(15,23,42,.18);
+}
+.p-swiftui-layout-block.a { background: #ff6b6b; }
+.p-swiftui-layout-block.b { background: #0a84ff; }
+.p-swiftui-layout-block.c { background: #34c759; }
+.p-swiftui-layout-spring {
+  position: absolute; display: none; align-items: center; justify-content: center;
+  border: 2px dashed #f59e0b; border-radius: 8px; background: #fffbeb;
+  color: #b45309; font-size: 10px; font-weight: 700; transition: all .4s ease; z-index: 4;
+}
+.p-swiftui-layout-panel {
+  display: flex; flex-direction: column; gap: 8px; border: 1px solid #e5e9f0;
+  border-radius: 12px; background: #fff; padding: 12px 14px; min-width: 260px;
+}
+.p-swiftui-layout-prow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+.p-swiftui-layout-plabel { flex: none; width: 74px; color: #64748b; font-size: 12.5px; }
+.p-swiftui-layout-mbtn {
+  font-size: 12px; padding: 3px 10px; border-radius: 7px; border: 1px solid #e5e9f0;
+  background: #fff; color: #475569; cursor: pointer;
+}
+.p-swiftui-layout-mbtn.on { border-color: #0a84ff; background: #e3f0ff; color: #0a84ff; font-weight: 700; }
+.p-swiftui-layout-mbtn:hover { border-color: #bcd8fb; }
+.p-swiftui-layout-pval { font-size: 12px; color: #0a84ff; font-weight: 700; min-width: 44px; }
+.p-swiftui-layout-tips { font-size: 12px; color: #94a3b8; }
+.p-swiftui-layout-panel input[type="range"] { flex: 1; min-width: 90px; }
+</style>
+</head>
+<body data-layer="l1" data-module="swiftui-ui" data-point="swiftui-layout">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L1 入门 · SwiftUI 基础 UI</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>布局：Stack 与 Frame</h1>
+    <div class="tag-row">
+      <span class="tag tag-adv">进阶</span>
+    </div>
+    <p class="kp-meta">SwiftUI 基础 UI · 预计 20 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>上一课认识了单块积木，这一课学<strong>把积木摆整齐</strong>。SwiftUI 给了三只「排列积木的盒子」：<strong>VStack 竖着排</strong>、<strong>HStack 横着排</strong>、<strong>ZStack 叠着放</strong>（先写的在下面）；再加两个配角：<strong>Spacer</strong> 是自动吃掉所有多余空隙的「弹簧」，<strong>frame</strong> 是给某个 View 套一个明确尺寸的「框」。</p>
+    <p>为什么需要它们？真实页面从来不是只有一个控件——「头像+名字」要横着一行、表单要竖着一列、背景图上要叠文字。没有容器，你只能像 UIKit 那样手算每个控件的坐标；有了 Stack，一句话说清「谁挨着谁、谁压在谁上面」，屏幕转个方向系统还自动重排。</p>
+    <p>怎么用？五条就够：</p>
+    <ol>
+      <li>把子 View 写进 VStack / HStack / ZStack 的花括号里，按书写顺序排列或叠加；</li>
+      <li>用 <code>alignment</code> 参数控制组内对齐（<code>.leading</code> / <code>.center</code> / <code>.trailing</code>），用 <code>spacing</code> 控制相邻间距；</li>
+      <li>在子 View 中间插一个 <code>Spacer()</code>，它会把剩余空间全占住，把两边的内容推向边缘；</li>
+      <li>用 <code>.frame(width:height:)</code> 固定尺寸，用 <code>.frame(maxWidth: .infinity)</code> 让控件尽量占满一行；</li>
+      <li>复杂界面靠嵌套：竖排里套横排、横排里再套竖排，像搭积木一样层层拼。</li>
+    </ol>
+    <p>第 3 节的动画是个可以动手玩的「布局实验台」：切容器、调对齐、拉滑杆，三块积木实时重排，比看文字快得多。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：文具收纳三件套</strong><p>VStack 像竖着的抽屉，一格叠一格；HStack 像笔袋，横着一排插笔；ZStack 像透明文件袋，几页纸叠在一起，上面那页盖住下面的。三者都是「按顺序组织内容」，书写顺序就是摆放顺序。<strong>类比哪里不成立：</strong>真实抽屉不会自动把每格内容居中对齐，而 Stack 会按 alignment 排列，还会随内容伸缩。</p></div>
+    <div class="analogy-card"><strong>类比 2：相框与弹簧</strong><p>frame 像给照片配相框——相框尺寸定死，照片在里面如何摆放由参数决定（所以 <code>.frame(alignment:)</code> 才有意义）；Spacer 像塞在两件家具中间的充气枕头，它不占「内容」名额，专门把空隙撑满、把家具推向两边。<strong>类比哪里不成立：</strong>相框只是「套在外面」，不会把照片拉伸变形，frame 也是同理——它包住原 View 再摆放，这是理解它行为的钥匙。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <p>动画会自动走一遍分镜：VStack 竖排队 → HStack 横排队 → ZStack 叠罗汉 → 打开 Spacer 弹簧 → 拖动 frame 滑杆看蓝块变宽。播放过程中和播放结束后，右侧面板的每个按钮、滑杆你都可以直接动手玩。</p>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-swiftui-layout-stage">
+        <div class="p-swiftui-layout-wrap">
+          <div class="p-swiftui-layout-col">
+            <div class="p-swiftui-layout-coltitle">积木仓库：A 红 · B 蓝 · C 绿</div>
+            <div class="p-swiftui-layout-caption" id="p-swiftui-layout-caption">VStack = 竖排队</div>
+            <div class="p-swiftui-layout-canvas" id="p-swiftui-layout-canvas">
+              <div class="p-swiftui-layout-block a" id="p-swiftui-layout-ba">A</div>
+              <div class="p-swiftui-layout-block b" id="p-swiftui-layout-bb">B</div>
+              <div class="p-swiftui-layout-block c" id="p-swiftui-layout-bc">C</div>
+              <div class="p-swiftui-layout-spring" id="p-swiftui-layout-spring">⇕ Spacer</div>
+            </div>
+          </div>
+          <div class="p-swiftui-layout-panel">
+            <div class="p-swiftui-layout-prow">
+              <span class="p-swiftui-layout-plabel">容器</span>
+              <button type="button" class="p-swiftui-layout-mbtn on" id="p-swiftui-layout-mv">VStack</button>
+              <button type="button" class="p-swiftui-layout-mbtn" id="p-swiftui-layout-mh">HStack</button>
+              <button type="button" class="p-swiftui-layout-mbtn" id="p-swiftui-layout-mz">ZStack</button>
+            </div>
+            <div class="p-swiftui-layout-prow">
+              <span class="p-swiftui-layout-plabel">对齐</span>
+              <button type="button" class="p-swiftui-layout-mbtn" id="p-swiftui-layout-al">leading</button>
+              <button type="button" class="p-swiftui-layout-mbtn on" id="p-swiftui-layout-ac">center</button>
+              <button type="button" class="p-swiftui-layout-mbtn" id="p-swiftui-layout-ar">trailing</button>
+            </div>
+            <div class="p-swiftui-layout-prow">
+              <span class="p-swiftui-layout-plabel">间距 spacing</span>
+              <input type="range" id="p-swiftui-layout-gap" min="4" max="24" step="2" value="12">
+              <span class="p-swiftui-layout-pval" id="p-swiftui-layout-gapval">12</span>
+            </div>
+            <div class="p-swiftui-layout-prow">
+              <span class="p-swiftui-layout-plabel">Spacer 弹簧</span>
+              <button type="button" class="p-swiftui-layout-mbtn" id="p-swiftui-layout-spacer">关</button>
+            </div>
+            <div class="p-swiftui-layout-prow">
+              <span class="p-swiftui-layout-plabel">frame 蓝块</span>
+              <input type="range" id="p-swiftui-layout-frame" min="40" max="110" step="2" value="64">
+              <span class="p-swiftui-layout-pval" id="p-swiftui-layout-frameval">64pt</span>
+            </div>
+            <div class="p-swiftui-layout-tips">对齐方向跟随容器：竖排管左右，横排管上下；ZStack 先写的在下面。</div>
+          </div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-swiftui-layout-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-swiftui-layout-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：看三只「盒子」如何摆布同一组积木，以及 Spacer 和 frame 谁在改变布局——容器一句话，坐标全免算。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>import SwiftUI
+
+struct ProfileCardView: View {
+    var body: some View {
+        ZStack {                       // 底层：铺满的灰色背景
+            Color(.systemGray6)        // ZStack 先写的在下层
+            VStack(spacing: 12) {      // 上层内容：竖排
+                HStack(spacing: 12) {  // 名片头：横排
+                    Image(systemName: "person.crop.circle.fill")
+                        .font(.system(size: 44))
+                    VStack(alignment: .leading) {   // 名字+签名：竖排左对齐
+                        Text("小明").font(.headline)
+                        Text("iOS 学习中")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()           // 把头像和名字推到最左边
+                }
+                .padding(8)
+                .background(.white, in: RoundedRectangle(cornerRadius: 12))
+                Text("简介：正在从零开始学 SwiftUI…")
+                    .frame(maxWidth: .infinity, alignment: .leading) // 占满整行
+            }
+            .padding()
+        }
+    }
+}</code></pre>
+    <p>一张个人名片就把 ZStack / VStack / HStack / Spacer / frame 全用上了：ZStack 铺背景，VStack 竖排内容，HStack 排头像和名字，Spacer 顶开右侧空白，frame 让简介占满整行。建议逐行删掉某个容器再跑一遍，看布局怎么垮，理解会比看十遍文章都深。</p>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "想做出「底部一行两个按钮：『取消』贴左、『确定』贴右」，最直接的做法是？",
+      "options": [
+        "HStack 里只放两个按钮，中间不放别的",
+        "HStack 里放：Button(\"取消\")、Spacer()、Button(\"确定\")",
+        "VStack 里放两个按钮再调 alignment",
+        "ZStack 里叠两个按钮"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错，两个按钮会紧挨着排在中间，多余空间不会自动分配。",
+        "1": "对，Spacer 占满中间所有剩余空间，把两个按钮推向两端。",
+        "2": "错，VStack 是竖排，方向就不对；且 alignment 只管对齐不管撑开。",
+        "3": "错，ZStack 会让两个按钮叠在同一位置，是覆盖关系不是左右关系。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "ZStack 中写在后面的子 View，显示在更上层。",
+      "answer": true,
+      "explain": {
+        "true": "正确。ZStack 按书写顺序从下往上叠，像摞扑克牌，后放的在最上面。",
+        "false": "不对。「先写的在上」是画画的直觉，实际规律与摞牌一致：后写的盖住先写的。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "说明 VStack 的 spacing 与 alignment 参数各管什么，并各举一个使用场景。",
+      "keywords": ["间距", "对齐", "leading", "center"],
+      "reference": "spacing 管相邻子 View 之间的间距数值；alignment 管这一列内部各子 View 的对齐方式（如 .leading 左对齐、.center 居中）。例如做聊天记录页时用 VStack(alignment: .leading, spacing: 8)，让每条消息左对齐、行间空 8pt。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/swiftui-ui/swiftui-view.html">第一个 SwiftUI 页面</a><span class="rel-why">先认识「单个 View 长什么样」，才有资格谈「多个怎么排」。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l1-basics/swiftui-ui/swiftui-state.html">@State 与 @Binding</a><span class="rel-why">布局摆好后，下一课让界面「动起来」——状态一变 body 重算，这套布局会被重新描述。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">V 竖 H 横 Z 叠，Spacer 吃空隙</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>初级岗常考「三种 Stack 区别」「如何实现两端对齐」，偏实操、不深挖原理。</p>
+      <div class="followup"><strong>可能的追问：</strong>HStack 里几个 Text 宽度之和超过屏幕宽度会怎样？怎么控制谁优先显示完整？</div>
+      <div class="followup"><strong>可能的追问：</strong>.frame(width: 200) 是「把控件改小」还是「加了一层容器」？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>SwiftUI 向子 View 提议尺寸、子 View 按需返回；空间不够时 Text 会截断或压缩，可用 layoutPriority 或 fixedSize 影响分配。frame 则是修饰符返回一个包住原 View 的新 View，按参数摆放它——理解成「套框」才能解释 alignment 等参数的行为。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画：布局实验台（容器/对齐/间距/Spacer/frame 全可交互）。前缀 p_swiftui_layout_。 */
+(function () {
+  var p_swiftui_layout_timer = null;
+  var p_swiftui_layout_animTimer = null;
+  var p_swiftui_layout_step = 0;
+  var p_swiftui_layout_playing = false;
+  var p_swiftui_layout_s = { mode: 'v', align: 'center', gap: 12, spacer: false, bw: 64 };
+  var CW = 300, CH = 300, M = 16, BH = 44;
+
+  var p_swiftui_layout_bA = document.getElementById('p-swiftui-layout-ba');
+  var p_swiftui_layout_bB = document.getElementById('p-swiftui-layout-bb');
+  var p_swiftui_layout_bC = document.getElementById('p-swiftui-layout-bc');
+  var p_swiftui_layout_spring = document.getElementById('p-swiftui-layout-spring');
+  var p_swiftui_layout_caption = document.getElementById('p-swiftui-layout-caption');
+  var p_swiftui_layout_playBtn = document.getElementById('p-swiftui-layout-play');
+  var p_swiftui_layout_resetBtn = document.getElementById('p-swiftui-layout-reset');
+
+  function p_swiftui_layout_move(el, x, y, w, z) {
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.style.width = w + 'px';
+    el.style.zIndex = z;
+  }
+  function p_swiftui_layout_alignX(w) {
+    var a = p_swiftui_layout_s.align;
+    if (a === 'leading') return M;
+    if (a === 'trailing') return CW - M - w;
+    return (CW - w) / 2;
+  }
+  function p_swiftui_layout_alignY() {
+    var a = p_swiftui_layout_s.align;
+    if (a === 'leading') return M;
+    if (a === 'trailing') return CH - M - BH;
+    return (CH - BH) / 2;
+  }
+  function p_swiftui_layout_showSpringH(x1, x2, y) {
+    var w = x2 - x1;
+    if (w < 12) return;
+    var sp = p_swiftui_layout_spring;
+    sp.style.display = 'flex';
+    sp.className = 'p-swiftui-layout-spring';
+    sp.textContent = '⇔ Spacer';
+    sp.style.left = x1 + 'px'; sp.style.top = y + 'px';
+    sp.style.width = w + 'px'; sp.style.height = '26px';
+  }
+  function p_swiftui_layout_showSpringV(y1, y2, x) {
+    var h = y2 - y1;
+    if (h < 12) return;
+    var sp = p_swiftui_layout_spring;
+    sp.style.display = 'flex';
+    sp.className = 'p-swiftui-layout-spring';
+    sp.textContent = '⇕';
+    sp.style.left = x + 'px'; sp.style.top = y1 + 'px';
+    sp.style.width = '26px'; sp.style.height = h + 'px';
+  }
+  function p_swiftui_layout_render() {
+    var s = p_swiftui_layout_s, g = s.gap;
+    p_swiftui_layout_spring.style.display = 'none';
+    if (s.mode === 'v') {
+      var yA = M, yB = M + BH + g, yC = s.spacer ? CH - M - BH : M + 2 * (BH + g);
+      p_swiftui_layout_move(p_swiftui_layout_bA, p_swiftui_layout_alignX(64), yA, 64, 1);
+      p_swiftui_layout_move(p_swiftui_layout_bB, p_swiftui_layout_alignX(s.bw), yB, s.bw, 2);
+      p_swiftui_layout_move(p_swiftui_layout_bC, p_swiftui_layout_alignX(64), yC, 64, 3);
+      if (s.spacer) p_swiftui_layout_showSpringV(yB + BH + 4, yC - 4, CW / 2 - 13);
+    } else if (s.mode === 'h') {
+      var y = p_swiftui_layout_alignY();
+      var xA = M, xB = xA + 64 + g, xC = s.spacer ? CW - M - 64 : xB + s.bw + g;
+      p_swiftui_layout_move(p_swiftui_layout_bA, xA, y, 64, 1);
+      p_swiftui_layout_move(p_swiftui_layout_bB, xB, y, s.bw, 2);
+      p_swiftui_layout_move(p_swiftui_layout_bC, xC, y, 64, 3);
+      if (s.spacer) p_swiftui_layout_showSpringH(xB + s.bw + 4, xC - 4, y + BH / 2 - 13);
+    } else {
+      p_swiftui_layout_move(p_swiftui_layout_bA, (CW - 64) / 2, (CH - BH) / 2, 64, 1);
+      p_swiftui_layout_move(p_swiftui_layout_bB, (CW - s.bw) / 2 + 16, (CH - BH) / 2 + 16, s.bw, 2);
+      p_swiftui_layout_move(p_swiftui_layout_bC, (CW - 64) / 2 + 32, (CH - BH) / 2 + 32, 64, 3);
+    }
+    var t = s.mode === 'v' ? 'VStack = 竖排队' : (s.mode === 'h' ? 'HStack = 横排队' : 'ZStack = 叠罗汉，先写的在下面');
+    if (s.spacer && s.mode !== 'z') t += ' · Spacer 把空隙全吃掉';
+    t += ' · 蓝块 frame = ' + s.bw + 'pt';
+    p_swiftui_layout_caption.textContent = t;
+  }
+  function p_swiftui_layout_syncControls() {
+    var s = p_swiftui_layout_s;
+    document.getElementById('p-swiftui-layout-mv').classList.toggle('on', s.mode === 'v');
+    document.getElementById('p-swiftui-layout-mh').classList.toggle('on', s.mode === 'h');
+    document.getElementById('p-swiftui-layout-mz').classList.toggle('on', s.mode === 'z');
+    document.getElementById('p-swiftui-layout-al').classList.toggle('on', s.align === 'leading');
+    document.getElementById('p-swiftui-layout-ac').classList.toggle('on', s.align === 'center');
+    document.getElementById('p-swiftui-layout-ar').classList.toggle('on', s.align === 'trailing');
+    var spBtn = document.getElementById('p-swiftui-layout-spacer');
+    spBtn.classList.toggle('on', s.spacer);
+    spBtn.textContent = s.spacer ? '开' : '关';
+    document.getElementById('p-swiftui-layout-gap').value = s.gap;
+    document.getElementById('p-swiftui-layout-gapval').textContent = s.gap;
+    document.getElementById('p-swiftui-layout-frame').value = s.bw;
+    document.getElementById('p-swiftui-layout-frameval').textContent = s.bw + 'pt';
+  }
+  function p_swiftui_layout_clearTimers() {
+    if (p_swiftui_layout_timer) { clearTimeout(p_swiftui_layout_timer); p_swiftui_layout_timer = null; }
+    if (p_swiftui_layout_animTimer) { clearInterval(p_swiftui_layout_animTimer); p_swiftui_layout_animTimer = null; }
+  }
+  function p_swiftui_layout_clear() {
+    p_swiftui_layout_clearTimers();
+    p_swiftui_layout_s = { mode: 'v', align: 'center', gap: 12, spacer: false, bw: 64 };
+    p_swiftui_layout_syncControls();
+    p_swiftui_layout_render();
+    p_swiftui_layout_step = 0;
+  }
+  var p_swiftui_layout_steps = [
+    function () { p_swiftui_layout_s.mode = 'v'; p_swiftui_layout_syncControls(); p_swiftui_layout_render(); },
+    function () { p_swiftui_layout_s.mode = 'h'; p_swiftui_layout_syncControls(); p_swiftui_layout_render(); },
+    function () { p_swiftui_layout_s.mode = 'z'; p_swiftui_layout_syncControls(); p_swiftui_layout_render(); },
+    function () {
+      if (p_swiftui_layout_s.mode === 'z') p_swiftui_layout_s.mode = 'h';
+      p_swiftui_layout_s.spacer = true;
+      p_swiftui_layout_syncControls(); p_swiftui_layout_render();
+    },
+    function () {
+      if (p_swiftui_layout_animTimer) clearInterval(p_swiftui_layout_animTimer);
+      p_swiftui_layout_animTimer = setInterval(function () {
+        p_swiftui_layout_s.bw += 2;
+        if (p_swiftui_layout_s.bw >= 108) p_swiftui_layout_s.bw = 108;
+        p_swiftui_layout_syncControls(); p_swiftui_layout_render();
+        if (p_swiftui_layout_s.bw >= 108) { clearInterval(p_swiftui_layout_animTimer); p_swiftui_layout_animTimer = null; }
+      }, 40);
+    }
+  ];
+  function p_swiftui_layout_run(i) {
+    p_swiftui_layout_steps[i]();
+    p_swiftui_layout_step = i + 1;
+    if (i === p_swiftui_layout_steps.length - 1) {
+      p_swiftui_layout_timer = setTimeout(function () {
+        p_swiftui_layout_clear();
+        if (p_swiftui_layout_playing) p_swiftui_layout_run(0);
+      }, 2400);
+    } else {
+      p_swiftui_layout_timer = setTimeout(function () { p_swiftui_layout_run(i + 1); }, 1500);
+    }
+  }
+  function p_swiftui_layout_play() {
+    if (p_swiftui_layout_playing) return;
+    p_swiftui_layout_playing = true;
+    p_swiftui_layout_playBtn.textContent = '⏸ 暂停';
+    if (p_swiftui_layout_step >= p_swiftui_layout_steps.length) p_swiftui_layout_clear();
+    p_swiftui_layout_run(p_swiftui_layout_step);
+  }
+  function p_swiftui_layout_pause() {
+    p_swiftui_layout_playing = false;
+    p_swiftui_layout_clearTimers();
+    p_swiftui_layout_playBtn.textContent = '▶ 播放';
+  }
+  function p_swiftui_layout_reset() {
+    p_swiftui_layout_clearTimers();
+    p_swiftui_layout_playing = false;
+    p_swiftui_layout_clear();
+    p_swiftui_layout_playBtn.textContent = '▶ 播放';
+  }
+  p_swiftui_layout_playBtn.addEventListener('click', function () {
+    if (p_swiftui_layout_playing) { p_swiftui_layout_pause(); } else { p_swiftui_layout_play(); }
+  });
+  p_swiftui_layout_resetBtn.addEventListener('click', p_swiftui_layout_reset);
+  document.getElementById('p-swiftui-layout-mv').addEventListener('click', function () { p_swiftui_layout_s.mode = 'v'; p_swiftui_layout_syncControls(); p_swiftui_layout_render(); });
+  document.getElementById('p-swiftui-layout-mh').addEventListener('click', function () { p_swiftui_layout_s.mode = 'h'; p_swiftui_layout_syncControls(); p_swiftui_layout_render(); });
+  document.getElementById('p-swiftui-layout-mz').addEventListener('click', function () { p_swiftui_layout_s.mode = 'z'; p_swiftui_layout_syncControls(); p_swiftui_layout_render(); });
+  document.getElementById('p-swiftui-layout-al').addEventListener('click', function () { p_swiftui_layout_s.align = 'leading'; p_swiftui_layout_syncControls(); p_swiftui_layout_render(); });
+  document.getElementById('p-swiftui-layout-ac').addEventListener('click', function () { p_swiftui_layout_s.align = 'center'; p_swiftui_layout_syncControls(); p_swiftui_layout_render(); });
+  document.getElementById('p-swiftui-layout-ar').addEventListener('click', function () { p_swiftui_layout_s.align = 'trailing'; p_swiftui_layout_syncControls(); p_swiftui_layout_render(); });
+  document.getElementById('p-swiftui-layout-spacer').addEventListener('click', function () { p_swiftui_layout_s.spacer = !p_swiftui_layout_s.spacer; p_swiftui_layout_syncControls(); p_swiftui_layout_render(); });
+  document.getElementById('p-swiftui-layout-gap').addEventListener('input', function (e) {
+    p_swiftui_layout_s.gap = +e.target.value; p_swiftui_layout_syncControls(); p_swiftui_layout_render();
+  });
+  document.getElementById('p-swiftui-layout-frame').addEventListener('input', function (e) {
+    p_swiftui_layout_s.bw = +e.target.value; p_swiftui_layout_syncControls(); p_swiftui_layout_render();
+  });
+  p_swiftui_layout_render();
+})();
+</script>
+</body>
+</html>

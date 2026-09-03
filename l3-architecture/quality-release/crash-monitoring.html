@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>崩溃监控与稳定性 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：slug 为 crash-monitoring，类名前缀 p-crash-monitoring- */
+.p-crash-monitoring-scene { border: 1px solid #dbe4f0; border-radius: 12px; background: #f8fbff; padding: 10px; }
+.p-crash-monitoring-caption { text-align: center; font-weight: 700; color: #0a84ff; min-height: 22px; font-size: 13.5px; }
+.p-crash-monitoring-flow { position: relative; height: 200px; margin-top: 6px; }
+.p-crash-monitoring-phone { position: absolute; left: 2%; top: 34px; width: 62px; height: 118px; border: 3px solid #334155; border-radius: 12px; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 26px; }
+.p-crash-monitoring-screen { position: absolute; inset: 4px; border-radius: 7px; background: #e0f2fe; transition: background .3s; }
+.p-crash-monitoring-phone.p-crash-monitoring-crash .p-crash-monitoring-screen { background: #fca5a5; }
+.p-crash-monitoring-phone.p-crash-monitoring-crash { animation: p-crash-monitoring-shake .35s ease 3; }
+@keyframes p-crash-monitoring-shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+.p-crash-monitoring-slipsrc, .p-crash-monitoring-recordslip { position: absolute; padding: 5px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; white-space: nowrap; opacity: 0; transition: left .9s ease, top .9s ease, opacity .4s; z-index: 6; }
+.p-crash-monitoring-slipsrc { background: #fffbeb; border: 1.5px dashed #f59e0b; color: #92400e; font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; }
+.p-crash-monitoring-recordslip { background: #fff; border: 1.5px solid #16a34a; color: #15803d; }
+.p-crash-monitoring-machine { position: absolute; left: 27%; top: 44px; width: 118px; height: 96px; border: 2.5px solid #7c3aed; border-radius: 12px; background: #faf5ff; text-align: center; padding-top: 12px; }
+.p-crash-monitoring-light { width: 12px; height: 12px; border-radius: 50%; background: #d8b4fe; margin: 0 auto 8px; transition: background .3s, box-shadow .3s; }
+.p-crash-monitoring-machine.p-crash-monitoring-blink .p-crash-monitoring-light { background: #facc15; box-shadow: 0 0 10px #facc15; }
+.p-crash-monitoring-mtitle { font-size: 12px; font-weight: 800; color: #6d28d9; }
+.p-crash-monitoring-msub { font-size: 10px; font-weight: 700; color: #a78bfa; margin-top: 3px; }
+.p-crash-monitoring-board { position: absolute; left: 51%; top: 30px; width: 128px; border: 2.5px solid #0a84ff; border-radius: 12px; background: #eff6ff; padding: 8px 6px; text-align: center; }
+.p-crash-monitoring-btitle { font-size: 11px; font-weight: 800; color: #1d4ed8; }
+.p-crash-monitoring-btext { margin-top: 6px; font-size: 10.5px; font-weight: 800; font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; color: #64748b; min-height: 30px; display: flex; align-items: center; justify-content: center; }
+.p-crash-monitoring-btext.p-crash-monitoring-translated { background: #dcfce7; color: #15803d; border-radius: 6px; padding: 3px 2px; }
+.p-crash-monitoring-lb { position: absolute; left: 76%; top: 22px; width: 22%; min-width: 128px; }
+.p-crash-monitoring-lbtitle { font-size: 11px; font-weight: 800; color: #334155; margin-bottom: 6px; }
+.p-crash-monitoring-lbrow { margin-bottom: 8px; }
+.p-crash-monitoring-lbl { font-size: 10px; font-weight: 700; color: #64748b; display: flex; justify-content: space-between; }
+.p-crash-monitoring-track { height: 12px; border-radius: 6px; background: #e2e8f0; margin-top: 2px; overflow: hidden; }
+.p-crash-monitoring-bar { height: 100%; width: 34%; border-radius: 6px; background: #f87171; transition: width .8s ease, background .5s; }
+.p-crash-monitoring-bar.p-crash-monitoring-fixed { background: #16a34a; }
+.p-crash-monitoring-badge { position: absolute; right: 4%; top: -6px; background: #0a84ff; color: #fff; font-size: 11.5px; font-weight: 800; padding: 4px 10px; border-radius: 999px; opacity: 0; transition: opacity .5s; z-index: 7; }
+.p-crash-monitoring-badge.p-crash-monitoring-show { opacity: 1; }
+.p-crash-monitoring-legend { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+.p-crash-monitoring-chip { font-size: 11.5px; font-weight: 700; background: #fff; border: 1.5px solid #dbe4f0; border-radius: 999px; padding: 3px 10px; color: #475569; }
+.p-crash-monitoring-slogan { margin-top: 6px; font-size: 11.5px; font-weight: 700; text-align: center; color: #475569; background: #fffbeb; border: 1.5px solid #f59e0b; border-radius: 8px; padding: 5px; }
+</style>
+</head>
+<body data-layer="l3" data-module="quality-release" data-point="crash-monitoring">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L3 架构 · 性能、稳定性与上架</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>崩溃监控与稳定性</h1>
+    <div class="tag-row">
+      <span class="tag tag-arch">架构必会</span>
+    </div>
+    <p class="kp-meta">性能、稳定性与上架 · 预计 25 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>崩溃监控是一套「<strong>事故发现与处理系统</strong>」：App 在用户手机上崩了，要把现场（崩溃堆栈、设备信息、系统版本）记录下来传回后台，还原成开发能看懂的代码位置，再按「哪个崩溃影响的人最多」排队修。稳定性治理的目标只有一个：让崩溃率持续下降。</p>
+    <p>为什么需要它？你在开发机上永远测不出所有崩溃——机型几百种、系统版本十几个、用户操作千奇百怪。没有监控，崩溃是黑盒：用户默默卸载，你一无所知；有了监控，崩溃变成一张看得见的榜单，修复才有优先级。</p>
+    <p>怎么用？四步闭环：</p>
+    <ol>
+      <li>先防最高频的「低级崩溃」：数组越界（下标来自服务器/用户输入时先判范围）、对 Optional 强制解包（<code>!</code> 遇到 nil 必崩，改用可选绑定或默认值）、不可识别的选择器、野指针（多表现为 EXC_BAD_ACCESS，知道存在即可）；系统侧的「被杀」（内存超限、主线程卡死超时）也常被用户当成闪退；</li>
+      <li>采集与上报：崩溃时系统会生成崩溃报告（调用堆栈、信号/异常类型、设备与系统信息）；思路是在 App 内捕获这些异常与信号，在下次启动等时机上报后台；</li>
+      <li>符号化（本课关键概念）：报告里的堆栈是一串十六进制地址——那是「门牌号」，人读不出对应哪行代码；编译时生成的符号表文件（dSYM）存着「地址 ↔ 函数/文件/行号」的对照关系，拿它把地址翻译回代码行，就叫符号化，<strong>且必须用与出错版本对应的符号表</strong>；</li>
+      <li>治理闭环：上报 → 聚合（按堆栈指纹归类，而不是按条数看）→ 排优先级（影响用户数 × 严重程度，Top 崩溃优先修）→ 修复发版 → 观察崩溃率下降 → 处理下一个。</li>
+    </ol>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：急诊挂号与病历翻译</strong><p>病人晕倒被送医（App 崩溃），护士先发一个急诊号「0x1A2B3C」（崩溃报告里的内存地址）——光看号码谁也不知道病人得了什么病。医院的病历系统里有一本对照册（dSYM 符号表），把号码翻译成诊断书「ViewController.swift 第 42 行」（符号化后的代码位置），医生才能对症下药。随后医院按「哪种病本周最多」排诊（聚合排序，Top 崩溃优先修）。→ 不像的地方：医院对照册常年通用，而 dSYM 和 App 版本一一对应，拿错版本的对照册会翻译出「张冠李戴」的诊断；另外医院病人会说话，崩溃用户不会——所以全靠这套「挂号-翻译-统计」系统替用户发声。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-crash-monitoring-stage">
+        <div class="p-crash-monitoring-scene">
+          <div class="p-crash-monitoring-caption" id="p-crash-monitoring-caption">点击「▶ 播放」看完整旅程，或用「⏭ 下一步」逐步讲解</div>
+          <div class="p-crash-monitoring-badge" id="p-crash-monitoring-badge">🛠 修复上线</div>
+          <div class="p-crash-monitoring-flow">
+            <div class="p-crash-monitoring-phone" id="p-crash-monitoring-phone"><div class="p-crash-monitoring-screen"></div>📱</div>
+            <div class="p-crash-monitoring-slipsrc" id="p-crash-monitoring-slip">🧾 0x1A2B3C</div>
+            <div class="p-crash-monitoring-machine" id="p-crash-monitoring-machine">
+              <div class="p-crash-monitoring-light"></div>
+              <div class="p-crash-monitoring-mtitle">翻译机 · dSYM</div>
+              <div class="p-crash-monitoring-msub">地址 ↔ 代码行对照表</div>
+            </div>
+            <div class="p-crash-monitoring-recordslip" id="p-crash-monitoring-record">📄 崩溃于 ViewController.swift:42</div>
+            <div class="p-crash-monitoring-board" id="p-crash-monitoring-board">
+              <div class="p-crash-monitoring-btitle">病历板（符号化结果）</div>
+              <div class="p-crash-monitoring-btext" id="p-crash-monitoring-btext">--</div>
+            </div>
+            <div class="p-crash-monitoring-lb">
+              <div class="p-crash-monitoring-lbtitle">聚合排行榜</div>
+              <div class="p-crash-monitoring-lbrow">
+                <div class="p-crash-monitoring-lbl"><span>Top1 越界类</span><span id="p-crash-monitoring-count">×0</span></div>
+                <div class="p-crash-monitoring-track"><div class="p-crash-monitoring-bar" id="p-crash-monitoring-bar"></div></div>
+              </div>
+              <div class="p-crash-monitoring-lbrow">
+                <div class="p-crash-monitoring-lbl"><span>Top2 强解包类</span><span>×2</span></div>
+                <div class="p-crash-monitoring-track"><div class="p-crash-monitoring-bar" style="width:22%;"></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="p-crash-monitoring-legend">
+            <span class="p-crash-monitoring-chip">崩溃地址 ≠ 代码位置</span>
+            <span class="p-crash-monitoring-chip">dSYM = 地址与代码行的对照表</span>
+            <span class="p-crash-monitoring-chip">聚合：同类堆栈算一类</span>
+            <span class="p-crash-monitoring-chip">Top 崩溃优先修</span>
+          </div>
+          <div class="p-crash-monitoring-slogan">崩溃 → 上报 → 符号化 → 聚合 → 修复 → 崩溃率下降</div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-crash-monitoring-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-crash-monitoring-pause">⏸ 暂停</button>
+        <button type="button" class="demo-btn" id="p-crash-monitoring-next">⏭ 下一步</button>
+        <button type="button" class="demo-btn" id="p-crash-monitoring-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：手机闪红吐出地址纸条 → 飞入 dSYM 翻译机 → 病历板变成绿色代码行 → 聚合榜 Top1 涨一截 →「修复上线」后 Top1 缩短变绿。教学时可用「下一步」逐步讲。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>let names = ["张三", "李四", "王五"]
+let index = 5   // 假设这个下标来自服务器下发
+
+// 反例：直接下标取值，越界 → "Fatal error: Index out of range" 当场崩溃
+// let name = names[index]
+
+// 正例 1：先判范围再取值，取不到给兜底
+let name1 = index &lt; names.count ? names[index] : "佚名"
+
+// 正例 2：给集合加「安全下标」，取不到返回 nil，程序继续活
+extension Collection {
+    subscript(safe i: Index) -&gt; Element? {
+        indices.contains(i) ? self[i] : nil
+    }
+}
+let name2 = names[safe: index]          // 得到 nil，而不是崩溃
+
+// 强制解包对比：对 nil 用 ! 必崩，这是另一类高频崩溃
+let nickname: String? = fetchNickname()
+// let count = nickname!.count           // 反例：nickname 为 nil 时 "unexpectedly found nil"
+let count = nickname?.count ?? 0        // 正例：可选链 + 默认值，nil 时得 0
+if let nickname {                        // 正例：可选绑定，能取出才继续
+    print("昵称长度 \(nickname.count)，兜底长度 \(count)")
+}
+
+func fetchNickname() -&gt; String? { nil }  // 模拟服务端可能缺失的字段</code></pre>
+    <p style="font-size:14px; color:#475569;">监控管「看得见」，编码习惯管「不发生」：下标先判范围、少用 <code>!</code>、可选值给兜底，能挡掉榜单上一大半崩溃。</p>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "关于崩溃堆栈里的十六进制地址（如 0x1A2B3C），下列说法正确的是？",
+      "options": [
+        "地址是系统加密过的，必须先解密才能看",
+        "地址本身读不出对应的函数和行号，需要用编译时生成的符号表（dSYM）还原成「文件名 + 行号」，这个过程叫符号化",
+        "符号化是为了压缩崩溃日志的体积",
+        "只要 App 上架了，任何崩溃地址都能直接还原成代码行"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错。地址并没有加密，它只是内存位置；问题不在「看不了」，在于人读不出它对应哪行代码。",
+        "1": "对。符号化就是把「门牌号」翻译成「诊断书」，且要用与崩溃版本匹配的符号表。",
+        "2": "错。符号化是为了可读性与定位，翻译后的报告通常更大，不是为了省空间。",
+        "3": "错。还原依赖对应版本的符号表文件，没有它或拿错版本，就无法正确还原。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「数组越界、对 nil 强制解包这类崩溃，只要崩溃监控配得够好，就能自动消失。」",
+      "answer": false,
+      "explain": {
+        "true": "选「正确」不对：把「发现」当成了「解决」，监控再好也不会让代码里的越界消失。",
+        "false": "正确说法是不能。监控只负责把崩溃聚合成榜单、帮你定位；这类崩溃必须在写代码时防住——安全下标、可选绑定、少用 !。监控管「看得见」，编码习惯管「不发生」。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "描述一条崩溃从用户手机崩溃到修复上线的完整流转。",
+      "keywords": ["上报", "dSYM", "符号化", "聚合", "崩溃率"],
+      "reference": "崩溃发生时记录现场（堆栈、设备与系统版本）并上报后台；用与版本匹配的 dSYM 做符号化，把地址还原成代码行；再按堆栈指纹把海量崩溃聚合成少量类别；按影响面排序，Top 崩溃优先修复发版；最后观察崩溃率下降，进入下一轮。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="memory-optimization.html">内存优化与泄漏排查</a><span class="rel-why">不少「闪退」根源在内存——OOM 被杀、野指针访问已释放内存；先有内存视角，崩溃榜单里的一半问题你才看得懂。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="app-release.html">证书签名与上架</a><span class="rel-why">上架审核和用户口碑都要拿稳定性兜底——崩溃率没治理好就发版，等于把事故带上货架。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">防越界、忌强解，Top 崩溃先修</p>
+      <p style="margin-top:10px; font-size:14px; color:#475569;">配套记忆卡：地址要靠 dSYM 符号化（版本必须对应）；聚合按堆栈指纹不算条数；系统「被杀」（OOM/卡死超时）也常被当成闪退。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（初级面试少问，中高级「稳定性/线上质量」话题里几乎必问，且常和内存、性能连着追问）</p>
+      <div class="followup"><strong>可能的追问：</strong>为什么线上崩溃日志里是地址而不是代码行？怎么变成代码行？</div>
+      <div class="followup"><strong>可能的追问：</strong>信号捕获这类监控能抓到所有「闪退」吗？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>编译产物里是地址，用对应版本的 dSYM 符号化还原——答出「版本要对应」加分。信号捕获抓不到所有闪退：内存超限被杀、主线程卡死超时这类系统主动杀进程的场景，常规捕获往往来不及记录，需要另外的监控思路。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：slug 为 crash-monitoring，JS 名前缀 p_crash_monitoring_。
+   无 console 报错；重置恢复初始状态；重放前清理定时器。 */
+(function () {
+  'use strict';
+  var p_crash_monitoring_timers = [];
+  var p_crash_monitoring_playing = false;
+  var p_crash_monitoring_cursor = 0;
+  var p_crash_monitoring_count = 0;
+  var p_crash_monitoring_BASE = 34;
+  function p_crash_monitoring_get(id) { return document.getElementById(id); }
+  function p_crash_monitoring_clear() {
+    for (var i = 0; i < p_crash_monitoring_timers.length; i++) clearTimeout(p_crash_monitoring_timers[i]);
+    p_crash_monitoring_timers = [];
+  }
+  function p_crash_monitoring_caption(s) { p_crash_monitoring_get('p-crash-monitoring-caption').textContent = s; }
+  function p_crash_monitoring_place(el, left, top) { el.style.left = left + 'px'; el.style.top = top + 'px'; }
+  function p_crash_monitoring_resetVisuals() {
+    p_crash_monitoring_count = 0;
+    p_crash_monitoring_get('p-crash-monitoring-count').textContent = '×0';
+    var bar = p_crash_monitoring_get('p-crash-monitoring-bar');
+    bar.style.width = p_crash_monitoring_BASE + '%';
+    bar.classList.remove('p-crash-monitoring-fixed');
+    p_crash_monitoring_get('p-crash-monitoring-phone').classList.remove('p-crash-monitoring-crash');
+    p_crash_monitoring_get('p-crash-monitoring-machine').classList.remove('p-crash-monitoring-blink');
+    p_crash_monitoring_get('p-crash-monitoring-badge').classList.remove('p-crash-monitoring-show');
+    p_crash_monitoring_get('p-crash-monitoring-btext').classList.remove('p-crash-monitoring-translated');
+    p_crash_monitoring_get('p-crash-monitoring-btext').textContent = '--';
+    var slip = p_crash_monitoring_get('p-crash-monitoring-slip');
+    var phone = p_crash_monitoring_get('p-crash-monitoring-phone');
+    slip.style.opacity = 0;
+    p_crash_monitoring_place(slip, phone.offsetLeft + 10, 44);
+    var record = p_crash_monitoring_get('p-crash-monitoring-record');
+    record.style.opacity = 0;
+    var machine = p_crash_monitoring_get('p-crash-monitoring-machine');
+    p_crash_monitoring_place(record, machine.offsetLeft + machine.offsetWidth / 2 - 42, 58);
+  }
+  var p_crash_monitoring_steps = [
+    { d: 1600, f: function () {
+        var phone = p_crash_monitoring_get('p-crash-monitoring-phone');
+        phone.classList.add('p-crash-monitoring-crash');
+        var slip = p_crash_monitoring_get('p-crash-monitoring-slip');
+        p_crash_monitoring_place(slip, phone.offsetLeft + 70, 30);
+        slip.style.opacity = 1;
+        p_crash_monitoring_caption('① 用户手机上崩溃：屏幕闪红，记录下现场（地址 0x1A2B3C、堆栈、设备与系统版本）');
+      } },
+    { d: 1700, f: function () {
+        p_crash_monitoring_get('p-crash-monitoring-phone').classList.remove('p-crash-monitoring-crash');
+        var machine = p_crash_monitoring_get('p-crash-monitoring-machine');
+        p_crash_monitoring_place(p_crash_monitoring_get('p-crash-monitoring-slip'),
+          machine.offsetLeft + machine.offsetWidth / 2 - 42, 58);
+        p_crash_monitoring_get('p-crash-monitoring-btext').textContent = '0x1A2B3C';
+        p_crash_monitoring_caption('② 现场上报后台：崩溃地址只是「门牌号」，人读不出对应哪行代码');
+      } },
+    { d: 2100, f: function () {
+        var machine = p_crash_monitoring_get('p-crash-monitoring-machine');
+        machine.classList.add('p-crash-monitoring-blink');
+        var slip = p_crash_monitoring_get('p-crash-monitoring-slip');
+        slip.style.opacity = 0;
+        var record = p_crash_monitoring_get('p-crash-monitoring-record');
+        p_crash_monitoring_place(record, machine.offsetLeft + machine.offsetWidth / 2 - 42, 58);
+        record.style.opacity = 1;
+        p_crash_monitoring_timers.push(setTimeout(function () {
+          var board = document.getElementById('p-crash-monitoring-board');
+          p_crash_monitoring_place(record, board.offsetLeft + 6, 96);
+        }, 700));
+        p_crash_monitoring_timers.push(setTimeout(function () {
+          var bt = p_crash_monitoring_get('p-crash-monitoring-btext');
+          bt.classList.add('p-crash-monitoring-translated');
+          bt.textContent = 'ViewController.swift:42';
+          record.style.opacity = 0;
+        }, 1500));
+        p_crash_monitoring_caption('③ dSYM 符号化：拿「地址 ↔ 代码行」对照表，把门牌号翻译成诊断书（版本要对应）');
+      } },
+    { d: 1700, f: function () {
+        p_crash_monitoring_get('p-crash-monitoring-machine').classList.remove('p-crash-monitoring-blink');
+        p_crash_monitoring_count++;
+        p_crash_monitoring_get('p-crash-monitoring-count').textContent = '×' + p_crash_monitoring_count;
+        var w = Math.min(p_crash_monitoring_BASE + p_crash_monitoring_count * 14, 90);
+        p_crash_monitoring_get('p-crash-monitoring-bar').style.width = w + '%';
+        p_crash_monitoring_caption('④ 聚合：成千上万条崩溃按堆栈指纹归类，同类算一类，不是按条数看');
+      } },
+    { d: 1900, f: function () {
+        p_crash_monitoring_get('p-crash-monitoring-badge').classList.add('p-crash-monitoring-show');
+        var bar = p_crash_monitoring_get('p-crash-monitoring-bar');
+        bar.style.width = '26%';
+        bar.classList.add('p-crash-monitoring-fixed');
+        p_crash_monitoring_caption('⑤ 排优先级：影响用户数 × 严重程度，Top 崩溃优先修复发版 → 崩溃率下降');
+      } },
+    { d: 1700, f: function () {
+        p_crash_monitoring_caption('⑥ 上报 → 符号化 → 聚合 → 修复 → 验证：稳定性治理闭环，目标只有一个——崩溃率持续下降');
+      } }
+  ];
+  function p_crash_monitoring_run(i) {
+    p_crash_monitoring_cursor = i;
+    p_crash_monitoring_steps[i].f();
+  }
+  function p_crash_monitoring_chain() {
+    if (!p_crash_monitoring_playing) return;
+    if (p_crash_monitoring_cursor >= p_crash_monitoring_steps.length) {
+      p_crash_monitoring_resetVisuals();
+      p_crash_monitoring_cursor = 0;
+    }
+    var s = p_crash_monitoring_steps[p_crash_monitoring_cursor];
+    s.f();
+    p_crash_monitoring_cursor++;
+    p_crash_monitoring_timers.push(setTimeout(p_crash_monitoring_chain, s.d));
+  }
+  function p_crash_monitoring_play() {
+    if (p_crash_monitoring_playing) return;
+    p_crash_monitoring_playing = true;
+    p_crash_monitoring_chain();
+  }
+  function p_crash_monitoring_pause() {
+    p_crash_monitoring_playing = false;
+    p_crash_monitoring_clear();
+  }
+  function p_crash_monitoring_next() {
+    p_crash_monitoring_pause();
+    if (p_crash_monitoring_cursor >= p_crash_monitoring_steps.length) {
+      p_crash_monitoring_resetVisuals();
+      p_crash_monitoring_cursor = 0;
+    }
+    p_crash_monitoring_run(p_crash_monitoring_cursor);
+    p_crash_monitoring_cursor++;
+  }
+  function p_crash_monitoring_reset() {
+    p_crash_monitoring_pause();
+    p_crash_monitoring_cursor = 0;
+    p_crash_monitoring_resetVisuals();
+    p_crash_monitoring_caption('点击「▶ 播放」看完整旅程，或用「⏭ 下一步」逐步讲解');
+  }
+  p_crash_monitoring_get('p-crash-monitoring-play').addEventListener('click', p_crash_monitoring_play);
+  p_crash_monitoring_get('p-crash-monitoring-pause').addEventListener('click', p_crash_monitoring_pause);
+  p_crash_monitoring_get('p-crash-monitoring-next').addEventListener('click', p_crash_monitoring_next);
+  p_crash_monitoring_get('p-crash-monitoring-reset').addEventListener('click', p_crash_monitoring_reset);
+  p_crash_monitoring_reset();
+})();
+</script>
+</body>
+</html>

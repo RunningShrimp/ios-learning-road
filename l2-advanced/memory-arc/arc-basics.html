@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARC 引用计数原理 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-arc- */
+.p-arc-scene { position: relative; height: 250px; min-width: 540px; }
+.p-arc-stage { overflow-x: auto; }
+.p-arc-holder {
+  position: absolute; left: 50%; transform: translateX(-50%); top: 92px; width: 210px;
+  border: 2.5px solid #0a84ff; border-radius: 14px; background: #f2f8ff; text-align: center; padding: 12px 8px 10px;
+  transition: opacity .8s, filter .8s;
+}
+.p-arc-holder.p-arc-shake { animation: p-arc-shake .5s ease 1; }
+@keyframes p-arc-shake { 20% { transform: translateX(calc(-50% - 5px)); } 60% { transform: translateX(calc(-50% + 5px)); } }
+.p-arc-holder.p-arc-dead { opacity: .16; filter: grayscale(1); }
+.p-arc-holdername { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 14px; font-weight: 800; color: #1d4ed8; }
+.p-arc-counterbox { margin-top: 8px; display: inline-block; background: #0a84ff; color: #fff; border-radius: 12px; padding: 6px 16px; box-shadow: 0 3px 10px rgba(10,132,255,.35); }
+.p-arc-count { font-size: 34px; font-weight: 800; line-height: 1; display: inline-block; }
+.p-arc-count.p-arc-pop { animation: p-arc-pop .45s ease 1; }
+@keyframes p-arc-pop { 45% { transform: scale(1.55); } }
+.p-arc-counterlabel { display: block; font-size: 11px; font-weight: 600; opacity: .9; }
+.p-arc-varcard {
+  position: absolute; width: 88px; text-align: center; font-weight: 700; font-size: 14px;
+  background: #1e2430; color: #7dd3fc; border-radius: 10px; padding: 9px 4px; cursor: pointer;
+  transition: background .4s, color .4s, opacity .4s;
+}
+.p-arc-varcard span { display: block; font-size: 10.5px; font-weight: 500; color: #94a3b8; }
+.p-arc-varcard.p-arc-off { background: #eef2f7; color: #94a3b8; border: 1.5px dashed #cbd5e1; cursor: pointer; }
+.p-arc-varcard.p-arc-hint { animation: p-arc-hint .4s ease 1; }
+@keyframes p-arc-hint { 40% { transform: translateX(3px); } }
+#p-arc-p1 { left: 8%; top: 18px; }
+#p-arc-p2 { right: 8%; top: 18px; }
+#p-arc-p3 { right: 8%; top: 172px; }
+.p-arc-wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.p-arc-wire { fill: none; stroke: #0a84ff; stroke-width: 3; opacity: 0; transition: opacity .5s, transform .5s; }
+.p-arc-wire.p-arc-on { opacity: 1; }
+.p-arc-wire.p-arc-drop { opacity: 0; transform: translateY(12px); }
+.p-arc-head { position: absolute; width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-top: 10px solid #0a84ff; opacity: 0; transition: opacity .5s, transform .5s; }
+.p-arc-head.p-arc-on { opacity: 1; }
+.p-arc-head.p-arc-drop { opacity: 0; transform: translateY(12px); }
+.p-arc-banner {
+  position: absolute; left: 50%; top: 44px; transform: translateX(-50%); display: none;
+  background: #7c2d12; color: #fff; font-weight: 800; font-size: 14px; border-radius: 999px; padding: 7px 20px;
+  box-shadow: 0 4px 14px rgba(124,45,18,.35); white-space: nowrap; z-index: 3;
+}
+.p-arc-banner.p-arc-show { display: block; animation: p-arc-bpop .5s ease 1; }
+@keyframes p-arc-bpop { 45% { transform: translateX(-50%) scale(1.12); } }
+.p-arc-log {
+  margin-top: 10px; height: 92px; overflow-y: auto; background: #101418; color: #86efac;
+  font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.55;
+  border-radius: 10px; padding: 8px 12px;
+}
+.p-arc-log .p-arc-warnline { color: #fca5a5; }
+@media (max-width: 640px) { .p-arc-scene { min-width: 540px; } }
+</style>
+</head>
+<body data-layer="l2" data-module="memory-arc" data-point="arc-basics">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L2 进阶 · 内存管理与 ARC</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>ARC 引用计数原理</h1>
+    <div class="tag-row">
+      <span class="tag tag-hf">面试高频</span>
+      <span class="tag tag-arch">架构必会</span>
+    </div>
+    <p class="kp-meta">内存管理与 ARC · 预计 25 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>ARC（Automatic Reference Counting，自动引用计数）是 Swift 管理堆上对象生命周期的机制。每个 class 实例头上自带一个「还被几处 strong 引用着」的计数器：多一个 strong 引用就 +1，少一个就 -1；<strong>减到 0 的那一刻，先执行 deinit，再回收内存</strong>，缺一不可。</p>
+    <p>为什么需要它？C/C++ 时代要手动 malloc/free：忘了释放就内存泄漏，早释放了就是野指针崩溃。ARC 让编译器在<strong>编译期</strong>自动插入 retain/release 调用，人只管声明持有关系。注意它不是垃圾回收（GC）：ARC 不做全局扫描，只盯着每个对象头上的计数，所以释放时机是确定的、立即的——这个区别本身就是考点。</p>
+    <p>怎么用，记住五条：</p>
+    <ol>
+      <li>加减规则：把对象赋值给 strong 变量/属性、放进数组字典、传给普通参数 → +1；变量出作用域、被置 nil、从数组移除、持有者自身被释放 → -1。</li>
+      <li>计数归 0 → 先调 deinit，再释放内存，顺序固定。</li>
+      <li>deinit 里做清理：invalidate Timer、移除通知观察者 token、关闭资源句柄；它也是排查「对象到底释放没有」的最佳探针。</li>
+      <li>验证释放时机的标准手法：在 deinit 里 print，配合置 nil 或包一层作用域，看打印出现的时机。</li>
+      <li>底层认知（加分项）：计数指令是编译器插入的；weak/unowned 不参与计数，weak 借助 side table 在对象销毁时自动置 nil。</li>
+    </ol>
+    <p>第 3 节动画里有一个醒目的大号计数器：加减引用时它会放大跳动，归 0 的瞬间对象盒抖动变灰、日志条当场打印 deinit——「立即释放，不用等」这六个字你会亲眼看到。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：合租名单与退房</strong><p>一间房（堆上的对象）门口挂着一张合租名单（引用计数）。每个室友搬进来（多一个 strong 引用）就在名单上记一笔，搬走（引用消失）就划掉一笔；名单归零说明没人住了，房东（运行时）才收房——先办退房手续（deinit），再换锁（释放内存）。→ 映射：名单笔数 = strong 引用数；归零 = deinit + 释放。边界：现实房东按租期收房，ARC 不看时间只看名单，归零的瞬间立刻收房，绝不拖延。</p></div>
+    <div class="analogy-card"><strong>类比 2：感应灯 vs 环卫工</strong><p>ARC 像楼道的感应灯——人一走立刻灭（计数归零立即释放）；GC 像定时来扫的环卫工——垃圾已经在了，但要等他下次来才清走。→ 映射：突出「确定性、无停顿」这条 ARC 与 GC 的核心差异。边界：感应灯的比喻解释不了「环」——下一页你会看到两个房间互相「留灯」的麻烦。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage p-arc-stage" id="p-arc-stage">
+        <div class="p-arc-scene">
+          <div class="p-arc-banner" id="p-arc-banner">计数 = 0：先调 deinit，再释放内存（立即发生，不用等）</div>
+          <div class="p-arc-varcard" id="p-arc-p1">p1<span>strong · 可点击</span></div>
+          <div class="p-arc-varcard p-arc-off" id="p-arc-p2">p2<span>空位 · 可点击</span></div>
+          <div class="p-arc-varcard p-arc-off" id="p-arc-p3">p3<span>空位 · 可点击</span></div>
+          <svg class="p-arc-wires" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <path id="p-arc-wire1" class="p-arc-wire p-arc-on" d="M 15 27 Q 26 40 39 46" vector-effect="non-scaling-stroke"/>
+            <path id="p-arc-wire2" class="p-arc-wire" d="M 85 27 Q 74 40 61 46" vector-effect="non-scaling-stroke"/>
+            <path id="p-arc-wire3" class="p-arc-wire" d="M 85 78 Q 74 72 61 64" vector-effect="non-scaling-stroke"/>
+          </svg>
+          <div class="p-arc-head p-arc-on" id="p-arc-head1" style="left:37.5%; top:44%;"></div>
+          <div class="p-arc-head" id="p-arc-head2" style="left:59.5%; top:44%;"></div>
+          <div class="p-arc-head" id="p-arc-head3" style="left:59.5%; top:62%;"></div>
+          <div class="p-arc-holder" id="p-arc-holder">
+            <span class="p-arc-holdername">Person 实例</span>
+            <div class="p-arc-counterbox">
+              <span class="p-arc-count" id="p-arc-count">1</span>
+              <span class="p-arc-counterlabel">引用计数 · strong 引用数</span>
+            </div>
+          </div>
+        </div>
+        <div class="p-arc-log" id="p-arc-log"></div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-arc-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-arc-add">新增引用</button>
+        <button type="button" class="demo-btn" id="p-arc-rel">释放一个引用</button>
+        <button type="button" class="demo-btn" id="p-arc-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：盯着大号计数器——「新增引用」点亮一张变量卡片、箭头接上，计数 +1 放大跳动；「释放一个引用」箭头断开掉落、计数 -1；减到 0 的瞬间对象盒抖动变灰淡出，日志条当场滚动打印 deinit。也可以直接点击 p1/p2/p3 卡片自由加减，把计数玩到 0。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>class Person {
+    let name: String
+    init(name: String) {
+        self.name = name
+        print("\(name) init")
+    }
+    deinit { print("\(name) deinit，内存即将回收") }
+}
+
+var p1: Person? = Person(name: "小明")   // 计数 0→1，打印 init
+var p2 = p1                              // strong 赋值：1→2
+p2 = nil                                 // 2→1，对象还活着
+p1 = nil                                 // 1→0：立刻打印 deinit！
+
+var list: [Person]? = [Person(name: "小红")]  // 数组元素也是 strong 持有：1
+list = nil                                    // 数组没了 → 0 → deinit
+
+func holdTemporarily() {
+    let temp = Person(name: "临时工")    // 进入函数：+1
+    print("函数里还在用：\(temp.name)")
+}                                        // 出作用域：-1 → deinit
+holdTemporarily()
+print("脚本结束")                        // 三次 deinit 都是"当场打印"，从不用等</code></pre>
+    <p style="font-size:14px; color:#475569;">在 Playground 或 <code>swift</code> 命令行运行：三段演示的 deinit 都「当场打印」——赋值 +1、置 nil/出作用域 -1、归 0 先 deinit 再回收，时间线与动画完全一致。</p>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "以下哪种操作会让一个对象的引用计数减少？",
+      "options": [
+        "把一个指向它的 strong 变量赋值为 nil",
+        "再声明一个新的 strong 变量指向它",
+        "对它调用一个普通实例方法",
+        "把它添加进一个新数组"
+      ],
+      "answer": 0,
+      "explain": {
+        "0": "正确。strong 引用消失，计数 -1；如果减到 0 就立即释放。",
+        "1": "错误。这是多了一个持有者，计数 +1，方向反了。",
+        "2": "错误。调用方法只是「使用」对象，不改变「持有」关系，计数不变。",
+        "3": "错误。数组元素是 strong 持有，这是 +1，不是 -1。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「ARC 会在程序运行到空闲时刻，统一回收所有不再使用的对象，原理类似 Java 的垃圾回收」",
+      "answer": false,
+      "explain": {
+        "true": "选「正确」不对：这是把 ARC 和 GC 混为一谈。ARC 是编译期在代码里插入 retain/release 的计数机制，计数一归 0 就立即释放，没有「空闲时刻批量回收」，也没有 GC 那样的全局扫描与停顿。",
+        "false": "正确。会「择机批量回收」的是 GC，不是 ARC；ARC 的释放时机由计数归 0 那一刻决定，确定且立即。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "ARC 在什么时机释放对象？deinit 和内存回收谁先谁后？用什么手法验证？",
+      "keywords": ["计数归 0", "先 deinit", "deinit 打印", "立即释放"],
+      "reference": "当对象的 strong 引用计数减到 0 的那一刻立即释放，不依赖定时器或空闲调度。顺序是先执行 deinit 让对象做最后清理，再真正回收内存。最常用的验证手法是在 deinit 里 print，配合把变量置 nil 或包一层作用域，观察打印出现的时机。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l2-advanced/memory-arc/value-reference.html">值类型与引用类型</a><span class="rel-why">计数数的对象就是「引用」；先懂 class 的共享语义，才知道 ARC 为什么只为 class 服务。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l2-advanced/memory-arc/retain-cycle.html">循环引用与 weak/unowned</a><span class="rel-why">加减规则本身是完美的，但「互相持有」会让计数永远到不了 0——规则的死穴就是下一节。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">持有 +1，放手 -1，归零退房</p>
+      <p style="margin-top:10px; font-size:14px; color:#475569;">配套记忆卡：归零两件事——先 deinit 清理、再回收内存；ARC ≠ GC：编译期插计数、立即释放、无全局扫描无停顿。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（ARC 是 iOS 面试的心脏题，初中高级都会从它切入内存管理，答不准后面的问题很难展开）</p>
+      <div class="followup"><strong>可能的追问：</strong>ARC 和 Java/ObjC 时代的 GC 有什么区别？</div>
+      <div class="followup"><strong>可能的追问：</strong>为什么 struct 不需要 ARC？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>ARC 在编译期插入 retain/release，立即、确定性释放，无全局扫描和停顿，代价是处理不了循环引用。struct 不需要 ARC：值类型没有「共享」，随栈帧/容器生死自然消亡；计数只存在于堆上的 class 实例。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：函数与变量名加 p_arc_ 前缀。无 console 报错；重置恢复初始状态；重放前清理定时器。 */
+(function () {
+  'use strict';
+  var p_arc_timers = [];
+  var p_arc_refs = ['p1'];      /* 依持有顺序记录当前 strong 引用 */
+  var p_arc_alive = true;
+  function p_arc_get(id) { return document.getElementById(id); }
+  function p_arc_at(fn, ms) { p_arc_timers.push(setTimeout(fn, ms)); }
+  function p_arc_clearTimers() {
+    for (var i = 0; i < p_arc_timers.length; i++) clearTimeout(p_arc_timers[i]);
+    p_arc_timers = [];
+  }
+  function p_arc_log(text, warn) {
+    var box = p_arc_get('p-arc-log');
+    var line = document.createElement('div');
+    if (warn) line.className = 'p-arc-warnline';
+    line.textContent = '> ' + text;
+    box.appendChild(line);
+    box.scrollTop = box.scrollHeight;
+  }
+  function p_arc_pop(to) {
+    var num = p_arc_get('p-arc-count');
+    num.textContent = String(to);
+    num.classList.remove('p-arc-pop');
+    void num.offsetWidth;
+    num.classList.add('p-arc-pop');
+  }
+  function p_arc_cardOn(id) {
+    var card = p_arc_get('p-arc-' + id);
+    card.classList.remove('p-arc-off');
+    card.innerHTML = id + '<span>strong · 可点击</span>';
+    p_arc_get('p-arc-wire' + id.slice(1)).classList.add('p-arc-on');
+    p_arc_get('p-arc-head' + id.slice(1)).classList.add('p-arc-on');
+  }
+  function p_arc_cardOff(id) {
+    var card = p_arc_get('p-arc-' + id);
+    card.classList.add('p-arc-off');
+    card.innerHTML = id + '<span>空位 · 可点击</span>';
+    var w = p_arc_get('p-arc-wire' + id.slice(1));
+    var h = p_arc_get('p-arc-head' + id.slice(1));
+    w.classList.remove('p-arc-on');
+    h.classList.remove('p-arc-on');
+    w.classList.add('p-arc-drop');
+    h.classList.add('p-arc-drop');
+  }
+  function p_arc_die() {
+    p_arc_alive = false;
+    var holder = p_arc_get('p-arc-holder');
+    holder.classList.add('p-arc-shake');
+    p_arc_at(function () { holder.classList.add('p-arc-dead'); }, 520);
+    p_arc_get('p-arc-banner').classList.add('p-arc-show');
+    p_arc_log('p1 = nil：计数 1 → 0');
+    p_arc_log('Person deinit，内存即将回收', true);
+    p_arc_get('p-arc-add').disabled = true;
+    p_arc_get('p-arc-rel').disabled = true;
+  }
+  function p_arc_add() {
+    if (!p_arc_alive) { p_arc_log('对象已释放，无法再持有（点重置重来）', true); return; }
+    if (p_arc_refs.length >= 3) { p_arc_log('三个变量都在持有，计数不再增加'); return; }
+    var next = p_arc_refs.length === 1 ? 'p2' : 'p3';
+    p_arc_refs.push(next);
+    p_arc_cardOn(next);
+    var to = p_arc_refs.length;
+    p_arc_pop(to);
+    p_arc_log(next + ' = p1：计数 ' + (to - 1) + ' → ' + to);
+  }
+  function p_arc_release() {
+    if (!p_arc_alive || p_arc_refs.length === 0) return;
+    var id = p_arc_refs.pop();
+    p_arc_cardOff(id);
+    if (p_arc_refs.length > 0) {
+      p_arc_pop(p_arc_refs.length);
+      p_arc_log(id + ' = nil：计数 ' + (p_arc_refs.length + 1) + ' → ' + p_arc_refs.length);
+    } else {
+      p_arc_pop(0);
+      p_arc_die();
+    }
+  }
+  function p_arc_click(id) {
+    if (!p_arc_alive) { p_arc_log('对象已释放，无法再持有（点重置重来）', true); return; }
+    var idx = p_arc_refs.indexOf(id);
+    if (idx >= 0) {
+      /* 只释放被点击的这一张：从持有列表里摘掉它 */
+      p_arc_refs.splice(idx, 1);
+      p_arc_cardOff(id);
+      if (p_arc_refs.length > 0) {
+        p_arc_pop(p_arc_refs.length);
+        p_arc_log(id + ' = nil：计数 ' + (p_arc_refs.length + 1) + ' → ' + p_arc_refs.length);
+      } else {
+        p_arc_pop(0);
+        p_arc_die();
+      }
+    } else if (p_arc_refs.length < 3) {
+      p_arc_refs.push(id);
+      p_arc_cardOn(id);
+      var to = p_arc_refs.length;
+      p_arc_pop(to);
+      p_arc_log(id + ' = p1：计数 ' + (to - 1) + ' → ' + to);
+    } else {
+      var card = p_arc_get('p-arc-' + id);
+      card.classList.remove('p-arc-hint');
+      void card.offsetWidth;
+      card.classList.add('p-arc-hint');
+    }
+  }
+  function p_arc_reset() {
+    p_arc_clearTimers();
+    p_arc_refs = ['p1'];
+    p_arc_alive = true;
+    var holder = p_arc_get('p-arc-holder');
+    holder.classList.remove('p-arc-shake');
+    holder.classList.remove('p-arc-dead');
+    p_arc_get('p-arc-banner').classList.remove('p-arc-show');
+    var ids = ['p1', 'p2', 'p3'];
+    for (var i = 0; i < ids.length; i++) {
+      var w = p_arc_get('p-arc-wire' + (i + 1));
+      var h = p_arc_get('p-arc-head' + (i + 1));
+      w.classList.remove('p-arc-drop');
+      h.classList.remove('p-arc-drop');
+      if (i === 0) { p_arc_cardOn(ids[i]); }
+      else {
+        var card = p_arc_get('p-arc-' + ids[i]);
+        card.classList.add('p-arc-off');
+        card.innerHTML = ids[i] + '<span>空位 · 可点击</span>';
+        w.classList.remove('p-arc-on');
+        h.classList.remove('p-arc-on');
+      }
+    }
+    var num = p_arc_get('p-arc-count');
+    num.textContent = '1';
+    num.classList.remove('p-arc-pop');
+    p_arc_get('p-arc-log').innerHTML = '';
+    p_arc_log('Person init（计数 0 → 1）');
+    p_arc_get('p-arc-add').disabled = false;
+    p_arc_get('p-arc-rel').disabled = false;
+  }
+  /* 播放 = 完整生命周期：加两次、放三次，直到归 0 触发 deinit */
+  function p_arc_play() {
+    p_arc_reset();
+    p_arc_at(p_arc_add, 500);
+    p_arc_at(p_arc_add, 1600);
+    p_arc_at(p_arc_release, 2900);
+    p_arc_at(p_arc_release, 4000);
+    p_arc_at(p_arc_release, 5100);
+  }
+  p_arc_get('p-arc-play').addEventListener('click', p_arc_play);
+  p_arc_get('p-arc-add').addEventListener('click', p_arc_add);
+  p_arc_get('p-arc-rel').addEventListener('click', p_arc_release);
+  p_arc_get('p-arc-reset').addEventListener('click', p_arc_reset);
+  p_arc_get('p-arc-p1').addEventListener('click', function () { p_arc_click('p1'); });
+  p_arc_get('p-arc-p2').addEventListener('click', function () { p_arc_click('p2'); });
+  p_arc_get('p-arc-p3').addEventListener('click', function () { p_arc_click('p3'); });
+  p_arc_reset();
+})();
+</script>
+</body>
+</html>

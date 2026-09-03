@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工程结构与 Info.plist · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-xcode-project- */
+.p-xcode-project-line {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 240px;
+}
+.p-xcode-project-card {
+  border-radius: 10px;
+  border: 2px solid #dbe4f0;
+  background: #ffffff;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: #475569;
+  transition: border-color .3s, box-shadow .3s, background .3s;
+}
+.p-xcode-project-proj { flex: 0 0 200px; }
+.p-xcode-project-proj b { display: block; font-size: 15px; color: #334155; margin-bottom: 2px; }
+.p-xcode-project-proj .p-xcode-project-tagline { font-size: 11.5px; color: #94a3b8; margin-bottom: 8px; }
+.p-xcode-project-target {
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #f8fafc;
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  transition: border-color .3s, background .3s, transform .3s;
+}
+.p-xcode-project-hl { border-color: #0a84ff; background: #eef6ff; box-shadow: 0 3px 12px rgba(10,132,255,.22); }
+.p-xcode-project-target.p-xcode-project-hl { transform: translateY(-2px); }
+.p-xcode-project-mid { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+.p-xcode-project-belt { position: relative; height: 34px; }
+.p-xcode-project-beltline {
+  position: absolute; left: 0; right: 0; top: 14px; height: 6px;
+  background: repeating-linear-gradient(90deg, #94a3b8 0 14px, #cbd5e1 14px 26px);
+  border-radius: 3px;
+}
+.p-xcode-project-cargo {
+  position: absolute; left: 4px; top: 2px;
+  width: 26px; height: 26px; border-radius: 6px;
+  background: #0a84ff; color: #fff; font-size: 11px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  transition: transform 1.2s ease-in-out, opacity .3s;
+  opacity: 0;
+}
+.p-xcode-project-cargo.p-xcode-project-cargo-go { opacity: 1; transform: translateX(300px); }
+.p-xcode-project-factory {
+  align-self: center; position: relative;
+  width: 120px; height: 84px;
+  border: 2px solid #cbd5e1; border-radius: 10px;
+  background: #f1f5f9;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 12.5px; color: #475569; font-weight: 700;
+}
+.p-xcode-project-gear { font-size: 22px; line-height: 1; }
+.p-xcode-project-gear.p-xcode-project-spin { animation: p-xcode-project-rot 1.2s linear infinite; }
+@keyframes p-xcode-project-rot { to { transform: rotate(360deg); } }
+.p-xcode-project-bubble {
+  position: absolute; top: -34px; left: 50%; transform: translateX(-50%);
+  background: #1e293b; color: #f1f5f9; font-size: 11.5px;
+  padding: 4px 10px; border-radius: 7px; white-space: nowrap;
+  opacity: 0; transition: opacity .3s;
+}
+.p-xcode-project-bubble.p-xcode-project-on { opacity: 1; }
+.p-xcode-project-bundle { flex: 0 0 230px; position: relative; }
+.p-xcode-project-bundle b { display: block; font-size: 14px; color: #334155; margin-bottom: 8px; }
+.p-xcode-project-slot {
+  border: 1.5px dashed #94a3b8; border-radius: 8px;
+  background: #f8fafc; color: #475569;
+  padding: 8px 10px; margin-bottom: 7px; font-size: 12.5px;
+  opacity: 0; transform: translateY(-14px);
+  transition: opacity .4s, transform .4s;
+}
+.p-xcode-project-slot.p-xcode-project-in { opacity: 1; transform: translateY(0); }
+.p-xcode-project-plist { cursor: pointer; border-style: solid; }
+.p-xcode-project-flash { animation: p-xcode-project-pop 1.1s ease; }
+@keyframes p-xcode-project-pop {
+  0% { box-shadow: 0 0 0 0 rgba(10,132,255,.5); }
+  40% { transform: scale(1.05); border-color: #0a84ff; }
+  100% { box-shadow: 0 0 0 10px rgba(10,132,255,0); }
+}
+.p-xcode-project-caption {
+  margin-top: 12px; text-align: center; font-size: 14px; color: #334155;
+  background: #ffffff; border: 1px dashed #b9c8de; border-radius: 8px;
+  padding: 8px 12px; min-height: 22px;
+}
+.p-xcode-project-keys {
+  margin-top: 10px; background: #0f172a; color: #e2e8f0;
+  border-radius: 8px; padding: 12px 14px; font-size: 12.5px; line-height: 1.8;
+  font-family: ui-monospace, Menlo, monospace;
+}
+.p-xcode-project-keys b { color: #7dd3fc; }
+.p-xcode-project-warn { color: #fca5a5; font-weight: 700; }
+</style>
+</head>
+<body data-layer="l1" data-module="xcode-essentials" data-point="xcode-project">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L1 入门 · Xcode 与工程结构</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>工程结构与 Info.plist</h1>
+    <div class="tag-row">
+      <span class="tag tag-adv">进阶</span>
+    </div>
+    <p class="kp-meta">Xcode 与工程结构 · 预计 20 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>Xcode 工程不是「一堆文件」那么简单，它有清晰的四层概念：</p>
+    <ul>
+      <li><strong>Project（工程）</strong>：总账本，管全局配置，可以包含多个 Target。</li>
+      <li><strong>Target（目标）</strong>：每一本要出版的书——一份配置对应一个具体产物（App 本体、单元测试包等），各有自己的构建设置；<strong>Info.plist 是 Target 级别的文件</strong>。</li>
+      <li><strong>Bundle（束）</strong>：编译出来的 .app 其实是一个结构固定的文件夹，右键「显示包内容」能看到可执行文件、图片等资源和 Info.plist——「程序 + 资源 + 说明书」打包成一个整体。</li>
+      <li><strong>Info.plist</strong>：App 的「身份证 + 说明书」，写明它叫什么、唯一标识是什么、要用哪些敏感权限。</li>
+    </ul>
+    <p>为什么要懂这些？初学者最经典的崩溃是「一用相机 App 就闪退」，原因往往不在代码，而是 Info.plist 里没声明相机权限。此外以后做签名、上架、换图标、改名字，全都建立在这套概念上；不懂它们，很多报错在你眼里就是玄学。</p>
+    <p>Info.plist 的常用键：显示名 CFBundleDisplayName、全局唯一标识 CFBundleIdentifier（形如 com.company.app）、版本号 CFBundleShortVersionString，以及权限声明键——相机 NSCameraUsageDescription、定位 NSLocationWhenInUseUsageDescription 等，每个权限键要配一段「为什么需要」的用户可见文案。现代模板里在 Target 的 General 页签改显示名、版本号，底层改的就是 Info.plist 和构建设置的值，改完要重新编译安装才生效。</p>
+    <p>Project 怎么一步步「生出」一个 .app？看第 3 节动画的流水线。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：出版社与书</strong><p>Project 是出版社（管资金制度、统筹所有书目），Target 是每一本要出版的书（同一出版社可同时出多本），编译出的 .app 是装订成册的成品书，Info.plist 是书的版权页（书名、ISBN 唯一编号、作者简介）。改某本书的排版（Target 设置）不影响其他书。<em>类比不成立的地方</em>：书与书完全独立，而多个 Target 可以共享同一批源代码各自编译。</p></div>
+    <div class="analogy-card"><strong>类比 2：园区门禁登记表</strong><p>Info.plist 的权限声明像园区进门登记——必须提前写清「我要进哪个区（相机）、干什么用（拍摄头像）」。访客第一次到岗时，保安（iOS 系统）会把登记内容出示给他确认（授权弹窗）；没登记就硬闯（直接调相机），当场被赶出去（闪退）。<em>类比不成立的地方</em>：登记表进门后不能改，Info.plist 也是编译时打进包里、运行时不可修改的。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-xcode-project-stage">
+        <div class="p-xcode-project-line">
+          <div class="p-xcode-project-card p-xcode-project-proj" id="p-xcode-project-proj">
+            <b>Project</b>
+            <div class="p-xcode-project-tagline">总账本：管全局配置</div>
+            <div class="p-xcode-project-target" id="p-xcode-project-t0">Target: MyApp（App 本体）</div>
+            <div class="p-xcode-project-target" id="p-xcode-project-t1">Target: MyAppTests（测试包）</div>
+          </div>
+          <div class="p-xcode-project-mid">
+            <div class="p-xcode-project-belt">
+              <div class="p-xcode-project-beltline"></div>
+              <div class="p-xcode-project-cargo" id="p-xcode-project-cargo">Obj</div>
+            </div>
+            <div class="p-xcode-project-factory">
+              <div class="p-xcode-project-bubble" id="p-xcode-project-bubble">编译中…</div>
+              <div class="p-xcode-project-gear" id="p-xcode-project-gear">⚙️</div>
+              <span>编译工厂</span>
+            </div>
+          </div>
+          <div class="p-xcode-project-card p-xcode-project-bundle">
+            <b>.app（Bundle，一个文件夹）</b>
+            <div class="p-xcode-project-slot" id="p-xcode-project-s0">可执行文件（程序本体）</div>
+            <div class="p-xcode-project-slot" id="p-xcode-project-s1">资源（图片、字体…）</div>
+            <div class="p-xcode-project-slot p-xcode-project-plist" id="p-xcode-project-s2" title="点击展开键值清单">Info.plist（身份证）👆可点</div>
+          </div>
+        </div>
+        <div class="p-xcode-project-caption" id="p-xcode-project-caption">点「播放」看 Project → Target → 编译 → Bundle 的完整流水线；也可用「下一步」单步走</div>
+        <div class="p-xcode-project-keys" id="p-xcode-project-keys" hidden>
+<b>Info.plist 关键键值（节选）：</b><br>
+CFBundleDisplayName = "我的 App"（显示名）<br>
+CFBundleIdentifier = "com.mycompany.myapp"（全局唯一标识）<br>
+CFBundleShortVersionString = "1.0"（版本号）<br>
+NSCameraUsageDescription = "需要相机用于拍摄头像"（权限声明）<br>
+<span class="p-xcode-project-warn">没写权限声明就调用相机 = 直接闪退！</span>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-xcode-project-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-xcode-project-next">⏭ 下一步</button>
+        <button type="button" class="demo-btn" id="p-xcode-project-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：看 Project 如何经 Target 配置被「编译工厂」加工成 .app Bundle，以及 Info.plist 在 Bundle 中的位置（点击 Info.plist 格子可展开键值清单）。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>import UIKit
+
+// App 的"身份证"放在主 Bundle 的 Info.plist 里，
+// 用代码随时读出来，验证 Bundle 概念：
+if let info = Bundle.main.infoDictionary {
+    // 显示名（对应 Info.plist 的 CFBundleDisplayName）
+    print("App 名称: \(info["CFBundleDisplayName"] ?? "未设置")")
+    // 版本号（CFBundleShortVersionString）
+    print("版本: \(info["CFBundleShortVersionString"] ?? "0")")
+}
+
+// 全局唯一标识（CFBundleIdentifier），形如 com.mycompany.myapp
+// 以后签名、上架都靠它认 App
+print("Bundle ID: \(Bundle.main.bundleIdentifier ?? "-")")
+
+// Info.plist 里还有"权限说明书"，系统据此弹授权弹窗，
+// 这些键在 plist 文件中声明，例如：
+//   NSCameraUsageDescription            -&gt; "需要相机用于拍摄头像"
+//   NSLocationWhenInUseUsageDescription -&gt; "需要定位推荐附近门店"
+// 注意：忘了写权限键就直接调用相机/定位 =&gt; App 闪退！</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "新建项目后第一次调用相机，App 立刻闪退，最可能的原因是？",
+      "options": [
+        "没写调用相机的代码",
+        "Info.plist 缺少相机权限声明 NSCameraUsageDescription",
+        "手机没连网络",
+        "App 还没上架 App Store"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "自相矛盾：闪退恰恰说明代码已经执行到调用相机那一步，说明调用代码是存在的。",
+        "1": "对。iOS 强制要求先在 Info.plist 声明权限文案，缺键即崩溃，这是新手最经典的坑。",
+        "2": "错。相机是本地硬件功能，不需要网络。",
+        "3": "错。上架与否与本地权限声明无关，开发阶段同样必须声明。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "一个 Project 只能包含一个 Target。",
+      "answer": false,
+      "explain": {
+        "true": "不对。一个工程可以包含多个 Target，例如 App 本体 + 单元测试包。这个说法把「一个工程最终跑起来像一个 App」误解成了「一个工程只能有一个产物目标」。",
+        "false": "正确。Project 是容器，可包含多个 Target，每个 Target 各自编译出一个产物。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "Project 和 Target 是什么关系？Info.plist 挂在谁身上？",
+      "keywords": ["一对多", "产物", "Target 级别", "权限声明"],
+      "reference": "Project 是容器和总配置，里面可包含多个 Target；每个 Target 对应一个具体产物（如 App、测试包），有自己独立的构建设置。Info.plist 是 Target 级别的文件，描述该 App 的名称、唯一标识、版本号和权限声明。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/xcode-essentials/xcode-ide.html">认识 Xcode</a><span class="rel-why">先会用工作台，才知道这些设置藏在界面哪里、怎么改。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l1-basics/xcode-essentials/xcode-debug.html">断点与调试入门</a><span class="rel-why">调试时跑的就是 Target 编译出的那个 Bundle。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l3-architecture/quality-release/app-release.html">证书签名与上架</a><span class="rel-why">签名与上架完全建立在 Bundle Identifier、权限声明这些概念之上。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看记忆卡 👀</summary>
+      <p class="mnemonic">「Project = 出版社（管所有书）／ Target = 一本书（一个产物）／ Info.plist = 版权页（名字 · 唯一标识 · 权限，没写权限就闪退）」</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（初级面试常问「权限闪退怎么办」「Bundle ID 有什么用」；Project/Target 分层是判断「是否真做过完整项目」的试金石）</p>
+      <div class="followup"><strong>可能的追问：</strong>系统怎么区分同一台手机上装的两个 App？</div>
+      <div class="followup"><strong>可能的追问：</strong>为什么改了 App 显示名要重新编译安装才生效？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>靠 Bundle Identifier 全局唯一，再配合签名证书识别身份。Info.plist 在编译时打进 Bundle、运行期不可修改，所以改显示名要重新编译安装才生效。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：Project -> Target -> 编译 -> Bundle 流水线（p_xcode_project_ 前缀） */
+(function () {
+  'use strict';
+  var p_xcode_project_timer = null;
+  var p_xcode_project_tos = [];
+  var p_xcode_project_idx = -1;
+  var p_xcode_project_playBtn = document.getElementById('p-xcode-project-play');
+  var p_xcode_project_nextBtn = document.getElementById('p-xcode-project-next');
+  var p_xcode_project_resetBtn = document.getElementById('p-xcode-project-reset');
+  var p_xcode_project_cap = document.getElementById('p-xcode-project-caption');
+  var p_xcode_project_proj = document.getElementById('p-xcode-project-proj');
+  var p_xcode_project_targets = [
+    document.getElementById('p-xcode-project-t0'),
+    document.getElementById('p-xcode-project-t1')
+  ];
+  var p_xcode_project_cargo = document.getElementById('p-xcode-project-cargo');
+  var p_xcode_project_gear = document.getElementById('p-xcode-project-gear');
+  var p_xcode_project_bubble = document.getElementById('p-xcode-project-bubble');
+  var p_xcode_project_slots = [
+    document.getElementById('p-xcode-project-s0'),
+    document.getElementById('p-xcode-project-s1'),
+    document.getElementById('p-xcode-project-s2')
+  ];
+  var p_xcode_project_keys = document.getElementById('p-xcode-project-keys');
+  var p_xcode_project_defaultCap = '点「播放」看 Project → Target → 编译 → Bundle 的完整流水线；也可用「下一步」单步走';
+  var p_xcode_project_caps = [
+    '① 工程 Project：总账本，管全局配置，是所有 Target 的容器',
+    '② 目标 Target：每份配置对应一个产物（App 本体 / 单元测试包）',
+    '③ 编译：Target 的配置把代码和资源送进「编译工厂」加工',
+    '④ 产物 = .app（Bundle）：程序 + 资源 + 说明书打包成的一个文件夹',
+    '⑤ Info.plist = 身份证：名字 / 唯一标识 / 权限声明（点击右侧格子看键值清单）'
+  ];
+
+  function p_xcode_project_later(fn, ms) {
+    p_xcode_project_tos.push(setTimeout(fn, ms));
+  }
+
+  function p_xcode_project_clearTos() {
+    p_xcode_project_tos.forEach(clearTimeout);
+    p_xcode_project_tos = [];
+  }
+
+  function p_xcode_project_clearFx() {
+    if (p_xcode_project_proj) p_xcode_project_proj.classList.remove('p-xcode-project-hl');
+    p_xcode_project_targets.forEach(function (t) { if (t) t.classList.remove('p-xcode-project-hl'); });
+    if (p_xcode_project_cargo) p_xcode_project_cargo.classList.remove('p-xcode-project-cargo-go');
+    if (p_xcode_project_gear) p_xcode_project_gear.classList.remove('p-xcode-project-spin');
+    if (p_xcode_project_bubble) p_xcode_project_bubble.classList.remove('p-xcode-project-on');
+    p_xcode_project_slots.forEach(function (s) {
+      if (!s) return;
+      s.classList.remove('p-xcode-project-in');
+      s.classList.remove('p-xcode-project-flash');
+    });
+  }
+
+  function p_xcode_project_render() {
+    p_xcode_project_clearFx();
+    var i = p_xcode_project_idx;
+    if (i < 0) return;
+    if (i === 0) {
+      if (p_xcode_project_proj) p_xcode_project_proj.classList.add('p-xcode-project-hl');
+    } else if (i === 1) {
+      p_xcode_project_targets.forEach(function (t) { if (t) t.classList.add('p-xcode-project-hl'); });
+    } else if (i === 2) {
+      if (p_xcode_project_cargo) p_xcode_project_cargo.classList.add('p-xcode-project-cargo-go');
+      if (p_xcode_project_gear) p_xcode_project_gear.classList.add('p-xcode-project-spin');
+      if (p_xcode_project_bubble) p_xcode_project_bubble.classList.add('p-xcode-project-on');
+    } else if (i === 3) {
+      p_xcode_project_slots.forEach(function (s, k) {
+        p_xcode_project_later(function () { if (s) s.classList.add('p-xcode-project-in'); }, 250 + k * 380);
+      });
+    } else if (i === 4) {
+      p_xcode_project_slots.forEach(function (s) { if (s) s.classList.add('p-xcode-project-in'); });
+      p_xcode_project_later(function () {
+        if (p_xcode_project_slots[2]) p_xcode_project_slots[2].classList.add('p-xcode-project-flash');
+      }, 200);
+    }
+  }
+
+  function p_xcode_project_step() {
+    p_xcode_project_idx = (p_xcode_project_idx + 1) % 5;
+    p_xcode_project_render();
+    if (p_xcode_project_cap) p_xcode_project_cap.textContent = p_xcode_project_caps[p_xcode_project_idx];
+  }
+
+  function p_xcode_project_stop() {
+    if (p_xcode_project_timer) { clearInterval(p_xcode_project_timer); p_xcode_project_timer = null; }
+    if (p_xcode_project_playBtn) p_xcode_project_playBtn.textContent = '▶ 播放';
+  }
+
+  function p_xcode_project_start() {
+    p_xcode_project_stop();
+    p_xcode_project_step();
+    p_xcode_project_timer = setInterval(p_xcode_project_step, 2400);
+    if (p_xcode_project_playBtn) p_xcode_project_playBtn.textContent = '⏸ 暂停';
+  }
+
+  function p_xcode_project_reset() {
+    p_xcode_project_stop();
+    p_xcode_project_clearTos();
+    p_xcode_project_idx = -1;
+    p_xcode_project_clearFx();
+    if (p_xcode_project_cap) p_xcode_project_cap.textContent = p_xcode_project_defaultCap;
+    if (p_xcode_project_keys) p_xcode_project_keys.hidden = true;
+  }
+
+  if (p_xcode_project_playBtn) {
+    p_xcode_project_playBtn.addEventListener('click', function () {
+      if (p_xcode_project_timer) p_xcode_project_stop(); else p_xcode_project_start();
+    });
+  }
+  if (p_xcode_project_nextBtn) {
+    p_xcode_project_nextBtn.addEventListener('click', function () {
+      p_xcode_project_stop();
+      p_xcode_project_step();
+    });
+  }
+  if (p_xcode_project_resetBtn) p_xcode_project_resetBtn.addEventListener('click', p_xcode_project_reset);
+  if (p_xcode_project_slots[2]) {
+    p_xcode_project_slots[2].addEventListener('click', function () {
+      if (p_xcode_project_keys) p_xcode_project_keys.hidden = !p_xcode_project_keys.hidden;
+    });
+  }
+})();
+</script>
+</body>
+</html>

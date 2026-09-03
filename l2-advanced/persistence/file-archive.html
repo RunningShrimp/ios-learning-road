@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文件读写与归档 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：slug 为 file-archive，类名前缀 p-file-archive- */
+.p-file-archive-scene { border: 1px solid #dbe4f0; border-radius: 12px; background: #f8fbff; padding: 10px; }
+.p-file-archive-caption { text-align: center; font-weight: 700; color: #0a84ff; min-height: 22px; font-size: 13.5px; }
+.p-file-archive-world { position: relative; height: 290px; margin-top: 4px; }
+.p-file-archive-note { position: absolute; z-index: 5; width: 19%; font-size: 11px; font-weight: 700; color: #1e293b; background: #fff; border: 1.5px solid #cbd5e1; border-left: 4px solid #0a84ff; border-radius: 8px; padding: 6px; box-shadow: 0 2px 6px rgba(15,23,42,.08); transition: left .9s ease, top .9s ease, opacity .5s, transform .5s; }
+.p-file-archive-note small { display: block; font-weight: 400; color: #94a3b8; font-size: 9.5px; }
+.p-file-archive-gone { opacity: 0; }
+.p-file-archive-machine { position: absolute; width: 22%; border: 2px dashed #f59e0b; background: #fffbeb; border-radius: 10px; padding: 6px; text-align: center; box-sizing: border-box; }
+.p-file-archive-machinename { font-size: 12px; font-weight: 800; color: #92400e; }
+.p-file-archive-machinenote { font-size: 10px; color: #b45309; margin-top: 2px; font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; }
+.p-file-archive-packer { left: 25%; top: 8%; height: 36%; }
+.p-file-archive-decoder { left: 25%; top: 56%; height: 36%; }
+.p-file-archive-jsonbox { position: absolute; z-index: 6; left: 27%; top: 20%; max-width: 30%; font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 10px; font-weight: 700; color: #0e7490; background: #1e2430; border-radius: 8px; padding: 6px 8px; opacity: 0; transition: left 1s ease, top 1s ease, opacity .5s; word-break: break-all; }
+.p-file-archive-docs { position: absolute; left: 70%; top: 8%; width: 28%; height: 56%; border: 1.5px solid #93c5fd; background: #eff6ff; border-radius: 10px; box-sizing: border-box; }
+.p-file-archive-docsname { display: block; text-align: center; font-size: 11px; font-weight: 800; color: #1d4ed8; margin-top: 4px; }
+.p-file-archive-case { position: absolute; left: 10%; top: 24%; width: 80%; border: 2px solid #a16207; background: #fef9c3; border-radius: 8px; text-align: center; padding: 10px 4px; font-size: 11px; font-weight: 800; color: #713f12; box-sizing: border-box; transition: box-shadow .5s; }
+.p-file-archive-case small { display: block; font-weight: 400; color: #a16207; font-size: 9.5px; }
+.p-file-archive-case.p-file-archive-loaded { box-shadow: 0 0 0 3px #22c55e; }
+.p-file-archive-night { position: absolute; inset: 0; z-index: 9; background: #0f172a; border-radius: 10px; opacity: 0; transition: opacity .5s; pointer-events: none; display: flex; align-items: center; justify-content: center; color: #e2e8f0; font-weight: 800; font-size: 14px; }
+.p-file-archive-night.p-file-archive-on { opacity: .88; }
+.p-file-archive-person { position: absolute; z-index: 7; left: 74%; top: 62%; font-size: 24px; opacity: 0; transition: left 1s ease, opacity .5s; }
+.p-file-archive-person.p-file-archive-show { opacity: 1; }
+.p-file-archive-scatter { position: absolute; z-index: 6; font-size: 9.5px; font-weight: 700; color: #334155; background: #fff; border: 1.5px solid #cbd5e1; border-radius: 6px; padding: 3px 5px; opacity: 0; transform: rotate(-8deg); transition: opacity .5s, transform .5s, background .3s; white-space: nowrap; }
+.p-file-archive-scatter.p-file-archive-show { opacity: 1; transform: rotate(6deg); }
+.p-file-archive-scatter.p-file-archive-hit { background: #dcfce7; border-color: #16a34a; color: #15803d; font-weight: 800; }
+.p-file-archive-hint { position: absolute; z-index: 8; left: 25%; top: 47%; font-size: 11.5px; font-weight: 800; color: #b45309; background: #fffbeb; border: 1.5px solid #fbbf24; border-radius: 999px; padding: 4px 12px; opacity: 0; transform: translateY(8px); transition: all .5s; white-space: nowrap; }
+.p-file-archive-hint.p-file-archive-show { opacity: 1; transform: none; }
+.p-file-archive-fixed { margin-top: 8px; font-size: 12px; color: #b45309; font-weight: 700; text-align: center; }
+.p-file-archive-modes { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+.p-file-archive-modebtn { border: 1.5px solid #cbd5e1; background: #fff; color: #64748b; border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+</style>
+</head>
+<body data-layer="l2" data-module="persistence" data-point="file-archive">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L2 进阶 · 数据持久化</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>文件读写与归档</h1>
+    <div class="tag-row">
+      <span class="tag tag-adv">进阶</span>
+    </div>
+    <p class="kp-meta">数据持久化 · 预计 20 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>这一节做的事：把遵守 <strong>Codable</strong> 的模型数组，用 <code>JSONEncoder</code> 转成 Data 写进沙盒里的 JSON 文件；下次启动再用 <code>JSONDecoder</code> 读回来。相当于自己动手做一个迷你「本地存档」。</p>
+    <p>为什么需要它？UserDefaults 只擅长存单个值。一旦数据是「一条条有结构的记录」（任务清单、收藏、历史成绩），就需要整批模型的存与取——正好把 M4 学的 Codable 派上用场：M4 解决「模型怎么变成数据」，上一节沙盒解决「数据存到哪儿」，两者合起来才是完整的存取链路。</p>
+    <p>怎么用？固定五步：</p>
+    <ol>
+      <li>让模型遵守 Codable（结构里都是基础类型时自动满足）；</li>
+      <li>定位文件：FileManager 拿到 Documents 目录，再拼上文件名（如 notes.json）；</li>
+      <li>存：<code>JSONEncoder().encode(数组)</code> 得到 Data，再 <code>data.write(to: fileURL)</code> 写入文件；</li>
+      <li>取：<code>Data(contentsOf: fileURL)</code> 读出 Data，再 <code>JSONDecoder().decode([模型].self, from: data)</code> 还原数组；</li>
+      <li>错误处理：编码、写文件都可能失败，用 do-catch 认真接住，别用吞错的方式糊弄过去。</li>
+    </ol>
+    <p>第 3 节动画把它演成「打包行李箱」：三张卡片进打包机压成一个 JSON 长条、存进 Documents 的行李箱；重启 App 后再开箱还原。最后演一下「按条件找一条」有多费劲——那正是下一节数据库要解决的问题。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：搬家打包行李箱</strong><p>把一屋子零散物品（模型数组）按清单装进标准行李箱（JSON 文件），搬到新家（下次启动）再按清单原样取出 → encode / decode 就像「装箱与开箱」。→ 类比不成立的地方：行李箱必须整只搬、整只开，不能只取其中一件——这正是文件方案的先天限制。</p></div>
+    <div class="analogy-card"><strong>类比 2：整箱倒出的代价</strong><p>想找出「箱子里所有红色的衣服」，只能把整箱倒出来一件件翻 → 正是「无条件查询」的痛点。→ 类比不成立的地方：现实里翻箱只要几分钟，App 里是每次启动、每次查询都要整读整写；数据量一大就该换数据库（下一节）。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-file-archive-stage">
+        <div class="p-file-archive-scene">
+          <div class="p-file-archive-caption" id="p-file-archive-caption">点击「▶ 播放」看完整往返，或用下方分镜按钮逐步演示</div>
+          <div class="p-file-archive-world">
+            <div class="p-file-archive-note" id="p-file-archive-note1" style="left:2%; top:10%;">📝 Note 1 · 买牛奶<small>内存中的模型对象</small></div>
+            <div class="p-file-archive-note" id="p-file-archive-note2" style="left:2%; top:38%;">📝 Note 2 · 背单词<small>内存中的模型对象</small></div>
+            <div class="p-file-archive-note" id="p-file-archive-note3" style="left:2%; top:66%;">📝 Note 3 · 去跑步<small>内存中的模型对象</small></div>
+            <div class="p-file-archive-machine p-file-archive-packer" id="p-file-archive-packer">
+              <div class="p-file-archive-machinename">🏭 JSONEncoder 打包机</div>
+              <div class="p-file-archive-machinenote">存：encode → write</div>
+            </div>
+            <div class="p-file-archive-machine p-file-archive-decoder" id="p-file-archive-decoder">
+              <div class="p-file-archive-machinename">🔧 JSONDecoder 拆包机</div>
+              <div class="p-file-archive-machinenote">取：read → decode</div>
+            </div>
+            <div class="p-file-archive-jsonbox" id="p-file-archive-jsonbox">[{"id":1,"title":"买牛奶"},{"id":2,"title":"背单词"},…]</div>
+            <div class="p-file-archive-docs">
+              <span class="p-file-archive-docsname">📁 Documents 房间</span>
+              <div class="p-file-archive-case" id="p-file-archive-case">🧳 notes.json<small>整只搬、整只开</small></div>
+            </div>
+            <div class="p-file-archive-person" id="p-file-archive-person">🧑</div>
+            <div class="p-file-archive-scatter" id="p-file-archive-sc1" style="left:69%; top:66%;">买菜</div>
+            <div class="p-file-archive-scatter" id="p-file-archive-sc2" style="left:78%; top:72%;">寄快递</div>
+            <div class="p-file-archive-scatter" id="p-file-archive-sc3" style="left:87%; top:66%;">背单词</div>
+            <div class="p-file-archive-scatter" id="p-file-archive-sc4" style="left:72%; top:84%;">交电费</div>
+            <div class="p-file-archive-scatter" id="p-file-archive-sc5" style="left:83%; top:84%;">预约体检</div>
+            <div class="p-file-archive-hint" id="p-file-archive-hint">数据多了怎么办？下一节数据库见 →</div>
+            <div class="p-file-archive-night" id="p-file-archive-night">🌙 重启 App…</div>
+          </div>
+          <div class="p-file-archive-fixed">固定标语：Codable = 卡片与 JSON 之间的翻译官；查询 = 整箱倒出逐条找</div>
+          <div class="p-file-archive-modes">
+            <button type="button" class="p-file-archive-modebtn" id="p-file-archive-scene-save">1️⃣ 保存</button>
+            <button type="button" class="p-file-archive-modebtn" id="p-file-archive-scene-reboot">2️⃣ 重启 App</button>
+            <button type="button" class="p-file-archive-modebtn" id="p-file-archive-scene-read">3️⃣ 读取</button>
+            <button type="button" class="p-file-archive-modebtn" id="p-file-archive-scene-find">4️⃣ 条件查找</button>
+          </div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-file-archive-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-file-archive-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：三张卡片进打包机压成 JSON 长条、飞进 Documents 的行李箱；重启 App 后内存清空；读取时开箱、拆包机还原出三张卡片；最后用「条件查找」演示整箱倒出逐张翻的代价。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>import Foundation
+
+// 模型：遵守 Codable，才能和 JSON 互转
+struct Note: Codable {
+    let id: Int
+    var title: String
+}
+
+// 1. 定位 Documents 目录下的 notes.json
+let fileURL = FileManager.default
+    .urls(for: .documentDirectory, in: .userDomainMask)[0]
+    .appendingPathComponent("notes.json")
+
+// 2. 存：模型数组 → JSON 数据 → 写入文件
+let notes = [Note(id: 1, title: "买牛奶"), Note(id: 2, title: "背单词")]
+do {
+    let data = try JSONEncoder().encode(notes)
+    try data.write(to: fileURL)
+    print("已保存 \(notes.count) 条笔记")
+} catch {
+    print("保存失败: \(error)")   // 编码或写文件失败都不能吞掉
+}
+
+// 3. 取：读文件 → JSON 数据 → 还原模型数组
+if let data = try? Data(contentsOf: fileURL),
+   let saved = try? JSONDecoder().decode([Note].self, from: data) {
+    print("读到 \(saved.count) 条: \(saved.map { $0.title })")
+}</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "用 Codable 把模型数组存成 JSON 文件，正确的动作顺序是？",
+      "options": [
+        "decode → write → encode",
+        "encode → write(to:) → 读取时 Data(contentsOf:) → decode",
+        "write(to:) → encode",
+        "encode → decode → write"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错。顺序全反，decode 是读取阶段的动作，放第一步无数据可解。",
+        "1": "对。先编码成 Data 再落盘；读取时先读出 Data 再解码还原。",
+        "2": "错。模型数组本身不是 Data，没编码就无处可写。",
+        "3": "错。编码后立刻解码，中间缺少写文件的动作，数据没落到磁盘。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「把 JSON 文件放在 Documents 下，系统备份时会把它一起带上。」",
+      "answer": true,
+      "explain": {
+        "true": "正确。Documents 目录整体参与 iCloud/iTunes 备份，放在这里的 notes.json 会被一起备份。",
+        "false": "选「错误」不对：Documents 整体参与备份。反过来这也提醒——只应把用户真正需要的文件放 Documents，可再生缓存要放 Caches。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "App 用 JSON 文件存了 5000 条记录，现在要「只改其中一条的标题并保存」，这种方案有什么问题？",
+      "keywords": ["整读整写", "数据量", "查询", "Core Data", "数据库"],
+      "reference": "文件是整存整取的——要改一条，得把整个文件读进内存、解码成数组、改完再整体编码写回，代价随数据量线性增长；而且无法做条件查询与增量更新。数据量大、需要查询时，应升级为数据库（如 Core Data）。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l2-advanced/persistence/sandbox.html">沙盒与目录结构</a><span class="rel-why">Codable 解决「模型怎么变成数据」，沙盒解决「数据存到哪儿」，合起来才是完整链路。</span></div>
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l2-advanced/networking-json/codable-json.html">Codable 与 JSON 解析</a><span class="rel-why">M4 学的编码解码在这里从网络解析转岗为「本地存档」。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l2-advanced/persistence/coredata-intro.html">Core Data 初识</a><span class="rel-why">当「整箱倒出」撑不住时，就是数据库登场的时机；本节是理解其价值的对照面。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">encode 装箱写，decode 开箱读；一箱进出，翻箱找人。</p>
+      <p style="margin-top:10px; font-size:14px; color:#475569;">配套记忆卡：模型遵守 Codable → Documents 拼文件名 → encode 后 write → 读出 Data 再 decode → do-catch 接错。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（常作为 Codable 的实战延伸出现，也常被拿来与 Core Data 做场景对比）</p>
+      <div class="followup"><strong>可能的追问：</strong>JSON 文件方案和 Core Data 各适合什么场景？</div>
+      <div class="followup"><strong>可能的追问：</strong>写文件时如何避免把已有数据写坏？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>数据小、结构简单、整存整取用文件；数据大、要条件查询和增量修改用数据库。写文件防写坏：先写临时文件再替换、认真做错误处理、必要时保留旧副本——体现稳妥意识即可。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：函数与变量名加 p_file_archive_ 前缀（slug: file-archive）。
+   无 console 报错；重置恢复初始状态；重放前清理旧定时器。 */
+(function () {
+  'use strict';
+  var p_file_archive_timers = [];
+
+  function p_file_archive_get(id) { return document.getElementById(id); }
+  function p_file_archive_clear() {
+    for (var i = 0; i < p_file_archive_timers.length; i++) clearTimeout(p_file_archive_timers[i]);
+    p_file_archive_timers = [];
+  }
+  function p_file_archive_later(fn, d) { p_file_archive_timers.push(setTimeout(fn, d)); }
+  function p_file_archive_caption(t) { p_file_archive_get('p-file-archive-caption').textContent = t; }
+
+  var p_file_archive_notes = ['p-file-archive-note1', 'p-file-archive-note2', 'p-file-archive-note3'];
+  var p_file_archive_noteHome = [
+    { l: '2%', t: '10%' }, { l: '2%', t: '38%' }, { l: '2%', t: '66%' }
+  ];
+  var p_file_archive_box = p_file_archive_get('p-file-archive-jsonbox');
+  var p_file_archive_boxAtPacker = { l: '27%', t: '20%' };
+  var p_file_archive_boxAtCase = { l: '72%', t: '30%' };
+  var p_file_archive_boxAtDecoder = { l: '27%', t: '66%' };
+  var p_file_archive_scatters = ['p-file-archive-sc1', 'p-file-archive-sc2', 'p-file-archive-sc3', 'p-file-archive-sc4', 'p-file-archive-sc5'];
+
+  function p_file_archive_setBox(pos, visible) {
+    p_file_archive_box.style.transition = 'none';
+    p_file_archive_box.style.left = pos.l;
+    p_file_archive_box.style.top = pos.t;
+    p_file_archive_box.style.opacity = visible ? '1' : '0';
+    void p_file_archive_box.offsetWidth;
+    p_file_archive_box.style.transition = '';
+  }
+
+  /* 静默复位 */
+  function p_file_archive_silentReset() {
+    p_file_archive_clear();
+    for (var i = 0; i < p_file_archive_notes.length; i++) {
+      var el = p_file_archive_get(p_file_archive_notes[i]);
+      el.style.transition = 'none';
+      el.style.left = p_file_archive_noteHome[i].l;
+      el.style.top = p_file_archive_noteHome[i].t;
+      el.style.opacity = '1';
+      void el.offsetWidth;
+      el.style.transition = '';
+    }
+    p_file_archive_setBox(p_file_archive_boxAtPacker, false);
+    p_file_archive_get('p-file-archive-case').classList.remove('p-file-archive-loaded');
+    p_file_archive_get('p-file-archive-night').classList.remove('p-file-archive-on');
+    p_file_archive_get('p-file-archive-person').classList.remove('p-file-archive-show');
+    p_file_archive_get('p-file-archive-person').style.left = '74%';
+    for (var j = 0; j < p_file_archive_scatters.length; j++) {
+      p_file_archive_get(p_file_archive_scatters[j]).classList.remove('p-file-archive-show', 'p-file-archive-hit');
+    }
+    p_file_archive_get('p-file-archive-hint').classList.remove('p-file-archive-show');
+  }
+
+  /* 分镜 1：保存 */
+  function p_file_archive_fxSave() {
+    p_file_archive_caption('① 三张卡片走进打包机：encode 开始');
+    p_file_archive_later(function () {
+      for (var i = 0; i < p_file_archive_notes.length; i++) {
+        var el = p_file_archive_get(p_file_archive_notes[i]);
+        el.style.left = '30%';
+        el.style.top = '18%';
+        el.style.opacity = '0';
+      }
+      p_file_archive_caption('Codable 翻译官：把模型数组压成 JSON 数据（Data）');
+    }, 500);
+    p_file_archive_later(function () {
+      p_file_archive_box.style.transition = 'left 1s ease, top 1s ease, opacity .5s';
+      p_file_archive_box.style.opacity = '1';
+      p_file_archive_caption('存：encode → write(to:)，JSON 长条打包完成');
+    }, 1500);
+    p_file_archive_later(function () {
+      p_file_archive_box.style.left = p_file_archive_boxAtCase.l;
+      p_file_archive_box.style.top = p_file_archive_boxAtCase.t;
+      p_file_archive_caption('写入 Documents 房间里的 notes.json 行李箱');
+    }, 2600);
+    p_file_archive_later(function () {
+      p_file_archive_get('p-file-archive-case').classList.add('p-file-archive-loaded');
+      p_file_archive_box.style.opacity = '0';
+      p_file_archive_caption('存档完成：整只行李箱躺在 Documents，会随系统备份');
+    }, 3800);
+  }
+
+  /* 分镜 2：重启 App */
+  function p_file_archive_fxReboot() {
+    p_file_archive_caption('② 重启 App：屏幕黑一下…');
+    p_file_archive_later(function () {
+      p_file_archive_get('p-file-archive-night').classList.add('p-file-archive-on');
+    }, 400);
+    p_file_archive_later(function () {
+      for (var i = 0; i < p_file_archive_notes.length; i++) {
+        p_file_archive_get(p_file_archive_notes[i]).style.opacity = '0';
+      }
+      p_file_archive_caption('内存清空：屏幕上的模型卡片全部消失');
+    }, 1100);
+    p_file_archive_later(function () {
+      p_file_archive_get('p-file-archive-night').classList.remove('p-file-archive-on');
+      p_file_archive_caption('好消息：数据不在内存里，在 Documents 的行李箱中');
+    }, 2000);
+  }
+
+  /* 分镜 3：读取 */
+  function p_file_archive_fxRead() {
+    p_file_archive_caption('③ 启动后读取：先从行李箱取出 JSON');
+    p_file_archive_later(function () {
+      p_file_archive_box.style.left = p_file_archive_boxAtCase.l;
+      p_file_archive_box.style.top = p_file_archive_boxAtCase.t;
+      p_file_archive_box.style.opacity = '1';
+      p_file_archive_caption('取：Data(contentsOf:) 读出整份 JSON 数据');
+    }, 300);
+    p_file_archive_later(function () {
+      p_file_archive_box.style.left = p_file_archive_boxAtDecoder.l;
+      p_file_archive_box.style.top = p_file_archive_boxAtDecoder.t;
+      p_file_archive_caption('JSON 长条进入拆包机：decode 还原模型数组');
+    }, 1500);
+    p_file_archive_later(function () {
+      p_file_archive_box.style.opacity = '0';
+      for (var i = 0; i < p_file_archive_notes.length; i++) {
+        p_file_archive_get(p_file_archive_notes[i]).style.opacity = '1';
+      }
+      p_file_archive_caption('三张卡片原样回到屏幕——一次完整的存取往返');
+    }, 2800);
+  }
+
+  /* 分镜 4：条件查找 */
+  function p_file_archive_fxFind() {
+    p_file_archive_caption('④ 任务：找出标题含「单词」的那一条…');
+    p_file_archive_later(function () {
+      p_file_archive_get('p-file-archive-person').classList.add('p-file-archive-show');
+      for (var j = 0; j < p_file_archive_scatters.length; j++) {
+        p_file_archive_get(p_file_archive_scatters[j]).classList.add('p-file-archive-show');
+      }
+      p_file_archive_caption('没有查询能力，只能整箱倒出、逐张翻看');
+    }, 500);
+    p_file_archive_later(function () {
+      p_file_archive_get('p-file-archive-person').style.left = '82%';
+      p_file_archive_caption('翻……翻……翻……（代价随数据量线性增长）');
+    }, 1700);
+    p_file_archive_later(function () {
+      p_file_archive_get('p-file-archive-sc3').classList.add('p-file-archive-hit');
+      p_file_archive_get('p-file-archive-person').style.left = '88%';
+      p_file_archive_caption('终于夹出「背单词」——就为改一条，翻了整箱');
+    }, 2900);
+    p_file_archive_later(function () {
+      p_file_archive_get('p-file-archive-hint').classList.add('p-file-archive-show');
+      p_file_archive_caption('数据多了怎么办？下一节数据库见');
+    }, 4100);
+  }
+
+  function p_file_archive_play() {
+    p_file_archive_silentReset();
+    p_file_archive_fxSave();
+    p_file_archive_later(p_file_archive_fxReboot, 5600);
+    p_file_archive_later(p_file_archive_fxRead, 9400);
+    p_file_archive_later(p_file_archive_fxFind, 13400);
+  }
+  function p_file_archive_reset() {
+    p_file_archive_silentReset();
+    p_file_archive_caption('点击「▶ 播放」看完整往返，或用下方分镜按钮逐步演示');
+  }
+  p_file_archive_get('p-file-archive-play').addEventListener('click', p_file_archive_play);
+  p_file_archive_get('p-file-archive-reset').addEventListener('click', p_file_archive_reset);
+  p_file_archive_get('p-file-archive-scene-save').addEventListener('click', function () {
+    p_file_archive_silentReset();
+    p_file_archive_fxSave();
+  });
+  p_file_archive_get('p-file-archive-scene-reboot').addEventListener('click', function () {
+    p_file_archive_silentReset();
+    p_file_archive_fxReboot();
+  });
+  p_file_archive_get('p-file-archive-scene-read').addEventListener('click', function () {
+    p_file_archive_silentReset();
+    p_file_archive_fxRead();
+  });
+  p_file_archive_get('p-file-archive-scene-find').addEventListener('click', function () {
+    p_file_archive_silentReset();
+    p_file_archive_fxSave();
+    p_file_archive_later(function () { p_file_archive_fxReboot(); }, 4600);
+    p_file_archive_later(function () { p_file_archive_fxRead(); }, 8400);
+    p_file_archive_later(function () { p_file_archive_fxFind(); }, 12400);
+  });
+  p_file_archive_reset();
+})();
+</script>
+</body>
+</html>

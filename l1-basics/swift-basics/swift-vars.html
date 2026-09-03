@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>变量、常量与基本类型 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-vars- */
+.p-vars-scene { position: relative; min-height: 340px; display: flex; flex-direction: column; gap: 10px; }
+.p-vars-top { display: flex; gap: 14px; flex-wrap: wrap; align-items: stretch; }
+.p-vars-cell { flex: 1 1 150px; border: 2px solid #c9d6e8; border-radius: 10px; background: #fbfdff; padding: 8px 10px; position: relative; min-height: 118px; }
+.p-vars-cell-var { border-style: dashed; }
+.p-vars-cell-name { font-size: 12px; color: #64748b; font-weight: 700; }
+.p-vars-slot { margin-top: 8px; height: 46px; border-radius: 8px; background: #eef2f8; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.p-vars-empty { color: #b6c2d2; font-size: 13px; }
+.p-vars-chip { display: inline-block; padding: 4px 14px; border-radius: 7px; color: #fff; animation: p-vars-drop .35s ease; }
+.p-vars-c-int { background: #3b82f6; }
+@keyframes p-vars-drop { from { transform: translateY(-16px); opacity: 0; } to { transform: none; opacity: 1; } }
+.p-vars-seal { margin-top: 8px; text-align: center; font-size: 12px; font-weight: 700; color: #dc2626; border: 1.5px dashed #f3a6a6; border-radius: 6px; padding: 2px 6px; background: #fff5f5; }
+.p-vars-seal-alert { animation: p-vars-blink .45s ease 4; background: #dc2626; color: #fff; }
+@keyframes p-vars-blink { 0%, 100% { background: #fff5f5; color: #dc2626; } 50% { background: #dc2626; color: #fff; } }
+.p-vars-try { display: none; position: absolute; right: 12px; top: -10px; padding: 3px 10px; border-radius: 7px; background: #3b82f6; color: #fff; font-weight: 700; animation: p-vars-drop .3s ease; }
+.p-vars-back { animation: p-vars-back .7s ease forwards; }
+@keyframes p-vars-back { 40% { transform: translateY(36px); opacity: 1; } 100% { transform: translateY(36px); opacity: 0; } }
+.p-vars-flash-g { animation: p-vars-fg .9s ease 1; }
+@keyframes p-vars-fg { 30% { box-shadow: 0 0 0 4px rgba(22,163,74,.35); border-color: #16a34a; } }
+.p-vars-flash-r { animation: p-vars-fr .9s ease 1; }
+@keyframes p-vars-fr { 30% { box-shadow: 0 0 0 4px rgba(220,38,38,.35); border-color: #dc2626; } }
+.p-vars-robotwrap { flex: 0 0 150px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.p-vars-robot { font-size: 30px; line-height: 1.1; text-align: center; font-weight: 700; color: #475569; }
+.p-vars-bubble { max-width: 150px; min-height: 36px; background: #fff; border: 1.5px solid #bcd8fb; border-radius: 10px; padding: 6px 9px; font-size: 12.5px; color: #0a84ff; opacity: 0; transition: opacity .3s; text-align: center; }
+.p-vars-on { opacity: 1; }
+@media (max-width: 640px) {
+  .p-vars-robotwrap { flex-basis: 100%; flex-direction: row; justify-content: center; }
+  .p-vars-bubble { max-width: 220px; }
+}
+.p-vars-belt { border-top: 1px dashed #d8e2f0; padding-top: 8px; }
+.p-vars-belt-name { font-size: 12px; color: #64748b; font-weight: 700; }
+.p-vars-track { position: relative; height: 58px; margin-top: 6px; background: linear-gradient(#f1f5f9, #e2e8f0); border-radius: 8px; }
+.p-vars-block { position: absolute; top: 9px; left: 2%; padding: 6px 12px; border-radius: 8px; color: #fff; font-weight: 700; transition: left .9s ease, opacity .35s; }
+.p-vars-b-int { background: #3b82f6; }
+.p-vars-b-double { background: #16a34a; }
+.p-vars-gate { position: absolute; left: 44%; top: 5px; height: 48px; display: flex; align-items: center; padding: 0 14px; border-radius: 8px; border: 2px solid #94a3b8; background: #fff; font-weight: 700; color: #475569; }
+.p-vars-gate-on { border-color: #16a34a; color: #16a34a; box-shadow: 0 0 0 3px rgba(22,163,74,.2); }
+.p-vars-track::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 6px;
+  background: repeating-linear-gradient(90deg, #cbd5e1 0 14px, #e2e8f0 14px 28px);
+  border-radius: 0 0 8px 8px;
+}
+.p-vars-slider { font-size: 12.5px; color: #475569; display: inline-block; margin-top: 6px; }
+.p-vars-caption { font-size: 13px; color: #0a84ff; font-weight: 600; min-height: 20px; }
+.p-vars-cell-let { background: #fffafa; }
+.p-vars-slider input { vertical-align: middle; width: 190px; }
+.p-vars-bubble::after {
+  content: ''; display: block; margin: 2px auto 0; width: 8px; height: 8px;
+  background: #fff; border-right: 1.5px solid #bcd8fb; border-bottom: 1.5px solid #bcd8fb;
+  transform: rotate(45deg);
+}
+</style>
+</head>
+<body data-layer="l1" data-module="swift-basics" data-point="swift-vars">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L1 入门 · Swift 语言基础</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>变量、常量与基本类型</h1>
+    <div class="tag-row">
+      <span class="tag tag-hf">面试高频</span>
+    </div>
+    <p class="kp-meta">Swift 语言基础 · 预计 15 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>程序干的每一件事，说到底都是「记住一个值，然后处理它」。要记住值，就得先有个格子——这就是变量和常量。变量（用 <code>var</code> 声明）是一个随时可以换东西的储物格；常量（用 <code>let</code> 声明）是贴了封条的储物格，东西放进去后就不能整箱换掉了。</p>
+    <p>格子能装什么，由基本类型说了算：<code>Int</code> 装整数、<code>Double</code> 装小数、<code>Bool</code> 装真假、<code>String</code> 装文字。类型就是格子的规格——规格对上了才放你放东西，这是 Swift 帮你把关的第一步。</p>
+    <p>为什么非要分 <code>let</code> 和 <code>var</code>？因为先记住值，才谈得上处理值；而 Swift 安全性的第一道门就开在这里——能用 <code>let</code> 就别用 <code>var</code>，谁在哪里改了值，编译器替你盯着。类型也不能糊弄：<code>Int</code> 和 <code>Double</code> 是两种「单位」，想一起算必须先显式转换，比如 <code>Double(age)</code>，编译器绝不偷偷帮你换算。</p>
+    <p>怎么用？按下面四步走：</p>
+    <ol>
+      <li>声明格式：<code>let/var 名字: 类型 = 初始值</code>；类型可以省略，编译器会根据等号右边的值自动推断，所以 <code>let x = 10</code> 里的 x 就是 <code>Int</code>。</li>
+      <li>选择原则：能用 <code>let</code> 就不用 <code>var</code>——先声明成常量，等真的需要改时再改成 <code>var</code>，编译器会告诉你哪里改了。</li>
+      <li>不同类型不能直接混算：<code>Int</code> 和 <code>Double</code> 运算前必须显式转换，比如 <code>Double(age)</code>；反过来 <code>Int(175.5)</code> 会直接丢掉小数部分，不是四舍五入。</li>
+      <li>把值嵌进文字用字符串插值：<code>"我今年 \(age) 岁"</code>，比来回拼接更清晰；名字用小驼峰（<code>userName</code>、<code>maxScore</code>），名字要说清「装的是什么」。</li>
+    </ol>
+    <p>新手最容易踩的坑也提前打个预防针：给 <code>let</code> 重新赋值是编译期报错，不是运行时 bug，这是编译器在保护你；字符串插值 <code>\(...)</code> 里可以放任何值，<code>Bool</code> 会输出 true/false。下面第 3 节的动画会演示 let/var 赋值行为的差异，以及类型转换「改单位不改数字」的过程。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：贴封条的快递柜 vs 普通抽屉</strong><p><code>let</code> 是贴了封条的快递柜，包裹放进去后就不能整箱换成另一个；<code>var</code> 是家里的抽屉，随时可以清空换新东西。→ 映射：<code>let</code> 锁的是「这个格子不能再赋新值」。类比的边界：<code>let</code> 锁的是「格子」，不是「格子里的东西内部永不变化」——当格子里放的是一个类对象时，对象内部属性仍可能被改，这个坑在 swift-oop 学值/引用语义时再填。</p></div>
+    <div class="analogy-card"><strong>类比 2：单位换算要先报单位</strong><p><code>Int</code> 像「按个数数的苹果」，<code>Double</code> 像「按斤称的苹果」，两个单位的数字直接相加，就是「3 个苹果加 2 斤苹果」的糊涂账。→ 映射：Swift 不允许糊弄，必须先 <code>Double(x)</code> 报清楚单位再算；这点和 C/OC 的自动隐式转换不同，是刻意的安全设计。边界：类比只覆盖数值类型，<code>Bool</code>、<code>String</code> 这类非数值类型没有「换算」可言，只有「不能混用」。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-vars-stage">
+        <!-- 分镜 1-2：var 格（开口抽屉）重新赋值，闪绿光 -->
+        <!-- 分镜 3-4：let 格（红色封条）拦截重新赋值，方块弹回 -->
+        <!-- 分镜 5-6：传送带上 42 (Int) 穿过 Double(…) 转换门变成 42.0 (Double) -->
+        <div class="p-vars-scene">
+          <div class="p-vars-top">
+            <div class="p-vars-cell p-vars-cell-var" id="p-vars-cell-var">
+              <span class="p-vars-cell-name">var 格（抽屉）</span>
+              <div class="p-vars-slot" id="p-vars-var-slot"><span class="p-vars-empty">空</span></div>
+            </div>
+            <div class="p-vars-cell p-vars-cell-let" id="p-vars-cell-let">
+              <span class="p-vars-cell-name">let 格（封条）</span>
+              <div class="p-vars-seal" id="p-vars-seal">封条 SEALED</div>
+              <div class="p-vars-slot" id="p-vars-let-slot"><span class="p-vars-empty">空</span></div>
+              <div class="p-vars-try" id="p-vars-try">19</div>
+            </div>
+            <div class="p-vars-robotwrap">
+              <div class="p-vars-bubble" id="p-vars-bubble">…</div>
+              <div class="p-vars-robot">🤖<br>编译器机器人</div>
+            </div>
+          </div>
+          <div class="p-vars-belt">
+            <span class="p-vars-belt-name">类型转换传送带</span>
+            <div class="p-vars-track">
+              <div class="p-vars-block p-vars-b-int" id="p-vars-inblock">42 (Int)</div>
+              <div class="p-vars-gate" id="p-vars-gate">Double(…)</div>
+              <div class="p-vars-block p-vars-b-double" id="p-vars-outblock" style="opacity: 0;">42.0 (Double)</div>
+            </div>
+            <label class="p-vars-slider">输入整数（0–999）：<input type="range" id="p-vars-num" min="0" max="999" value="42"></label>
+          </div>
+          <div class="p-vars-caption" id="p-vars-caption">点击按钮开始：先看 var / let，再看类型转换传送带</div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-vars-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-vars-play-var">演示 var</button>
+        <button type="button" class="demo-btn" id="p-vars-play-let">演示 let</button>
+        <button type="button" class="demo-btn" id="p-vars-play-conv">类型转换</button>
+        <button type="button" class="demo-btn" id="p-vars-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：看 var 格换值闪绿灯、let 格被红色封条拦下、方块被弹回，再看 42 (Int) 穿过 Double(…) 转换门变成绿色的 42.0 (Double)。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>// 1. 常量与变量
+let birthYear = 2005          // 出生年份不会变 -&gt; 用 let
+var age = 18                  // 年龄会变 -&gt; 用 var
+age = age + 1                 // var 可以重新赋值
+// birthYear = 2006           // 报错: let 不能重新赋值
+
+// 2. 类型标注与类型推断
+let score: Double = 92.5      // 显式标注类型
+let level = 3                 // 省略类型, 编译器推断为 Int
+print(score, level)           // 用起来一模一样, 区别只是写没写类型
+
+// 3. 四种最常用的基本类型
+let price: Double = 9.9       // Double: 小数
+let isVIP: Bool = true        // Bool: 真/假
+let nickname: String = "小D"  // String: 文字
+
+// 4. 类型转换必须显式, 不同类型不能直接运算
+let height: Double = 175.5
+let heightInt = Int(height)                         // Double -&gt; Int, 小数部分直接丢掉
+let message = "身高 " + String(heightInt) + " 厘米"  // 拼接前先转成 String
+
+// 5. 字符串插值: 把值塞进一句话, 最常用
+let intro = "\(nickname) 今年 \(age) 岁, 身高 \(height) 厘米, 是VIP: \(isVIP)"
+print(message)
+print(intro)</code></pre>
+    <p style="font-size:14px; color:#475569;">三个运行结果对照（先在心里跑一遍，再核对）：</p>
+    <ul style="font-size:14px; color:#475569;">
+      <li><code>print(message)</code> 输出「身高 175 厘米」——<code>Int(175.5)</code> 直接砍掉小数，不是四舍五入。</li>
+      <li><code>print(intro)</code> 输出「小D 今年 19 岁, 身高 175.5 厘米, 是VIP: true」——插值把四种类型都转成了文字。</li>
+      <li>若把 <code>// birthYear = 2006</code> 的注释打开，编译器立刻报错：Cannot assign to value: 'birthYear' is a 'let' constant。</li>
+    </ul>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "关于 let 与 var，下列说法正确的是？",
+      "options": [
+        "let x = 10 之后执行 x = 20 会报错，因为常量不能重新赋值",
+        "var 声明的变量可以先存 Int 再存 String，类型随赋值改变",
+        "let 声明时必须手写类型标注，否则编译失败",
+        "let a = 3.0 中 a 的类型是 Decimal"
+      ],
+      "answer": 0,
+      "explain": {
+        "0": "正确，这正是 let 的定义——贴了封条的格子不能整箱换货，常量只能在声明时赋值一次。",
+        "1": "错误，Swift 是强类型语言，变量类型在推断确定后不能变，这是「类型推断」与「动态类型」的本质区别。",
+        "2": "错误，编译器可根据等号右边的值自动推断类型，let x = 10 完全合法。",
+        "3": "错误，不带类型标注的小数字面量默认推断为 Double，不是 Decimal。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "已知 let a = 10（推断为 Int），那么 let b = a + 0.5 能编译通过。",
+      "answer": false,
+      "explain": {
+        "true": "选「正确」不对：a 已经是实打实的 Int 变量，Int 与 Double 不能直接相加，必须写成 Double(a) + 0.5。",
+        "false": "正确。注意区分：纯字面量 5 + 0.5 反而能编译，因为字面量没有固定类型，会被统一推断为 Double；但 a 是已定型的 Int，不能隐式转换。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "为什么 Swift 坚持要求「类型转换必须显式」？举一个隐式转换可能带来的问题。",
+      "keywords": ["显式", "精度丢失", "编译", "可读"],
+      "reference": "显式转换让每一次类型、单位、精度的变化都写在代码明面上，编译器能当场拦下单位混用的错误。如果允许隐式转换，Double 转 Int 这类精度丢失会被悄悄吞掉，问题被推迟到运行时才炸出来，读代码的人也看不出转换发生过。代价只是多写几个字母，换来的是错误更早暴露、意图更清楚。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l1-basics/swift-basics/swift-collections.html">集合：数组、字典与集合</a><span class="rel-why">学会了用变量存单个值，下一步就是把这些值组织成一组来管理；let/var 对集合同样生效。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">能 let 不 var，换型必先转</p>
+      <p style="margin-top:10px; font-size:14px; color:#475569;">配套记忆卡：四种基本类型各管一摊——<code>Int</code> 整数、<code>Double</code> 小数、<code>Bool</code> 真假、<code>String</code> 文字；类型是格子的规格，装错了编译器不放行。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（let/var 与类型转换是每场 Swift 面试的开场题，也是往值类型/内存语义深挖的标准入口，答得干净能定下基调）</p>
+      <div class="followup"><strong>可能的追问：</strong>let 声明一个类实例后，为什么还能修改它的属性？</div>
+      <div class="followup"><strong>可能的追问：</strong>Swift 的类型推断和动态语言的黑盒类型是一回事吗？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>let 锁的是「引用不能再指向别的对象」，不是「对象内部不可变」，一句话就能引出值/引用语义；类型推断发生在编译期、类型确定后不可变，动态类型是运行时才确定，两者时机不同。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：函数与变量名加 p_vars_ 前缀。无 console 报错；重置恢复初始状态；重放前清理定时器。 */
+(function () {
+  'use strict';
+  var p_vars_timers = [];
+  function p_vars_get(id) { return document.getElementById(id); }
+  function p_vars_at(fn, ms) { p_vars_timers.push(setTimeout(fn, ms)); }
+  function p_vars_clearTimers() {
+    for (var i = 0; i < p_vars_timers.length; i++) clearTimeout(p_vars_timers[i]);
+    p_vars_timers = [];
+  }
+  function p_vars_say(text) {
+    var b = p_vars_get('p-vars-bubble');
+    b.textContent = text;
+    b.classList.add('p-vars-on');
+  }
+  function p_vars_cap(text) { p_vars_get('p-vars-caption').textContent = text; }
+  /* 往格子里放一个带类型的值方块（Int 统一用蓝色标注） */
+  function p_vars_chip(slot, text) {
+    slot.innerHTML = '<span class="p-vars-chip p-vars-c-int">' + text + '</span>';
+  }
+  function p_vars_reset() {
+    p_vars_clearTimers();
+    p_vars_get('p-vars-var-slot').innerHTML = '<span class="p-vars-empty">空</span>';
+    p_vars_get('p-vars-let-slot').innerHTML = '<span class="p-vars-empty">空</span>';
+    p_vars_get('p-vars-seal').classList.remove('p-vars-seal-alert');
+    p_vars_get('p-vars-cell-var').classList.remove('p-vars-flash-g');
+    p_vars_get('p-vars-cell-let').classList.remove('p-vars-flash-r');
+    var tryBlk = p_vars_get('p-vars-try');
+    tryBlk.classList.remove('p-vars-back');
+    tryBlk.style.display = 'none';
+    p_vars_get('p-vars-bubble').classList.remove('p-vars-on');
+    var ib = p_vars_get('p-vars-inblock');
+    var ob = p_vars_get('p-vars-outblock');
+    ib.style.left = '2%'; ib.style.opacity = '1'; ib.textContent = '42 (Int)';
+    ob.style.left = '44%'; ob.style.opacity = '0'; ob.textContent = '42.0 (Double)';
+    p_vars_get('p-vars-gate').textContent = 'Double(…)';
+    p_vars_get('p-vars-num').value = 42;
+    p_vars_cap('点击按钮开始：先看 var / let，再看类型转换传送带');
+  }
+  /* 分镜 1-2：var 重新赋值 OK */
+  function p_vars_runVar() {
+    var slot = p_vars_get('p-vars-var-slot');
+    var cell = p_vars_get('p-vars-cell-var');
+    p_vars_cap('var：想换就换');
+    p_vars_at(function () { p_vars_chip(slot, '18'); }, 200);
+    p_vars_at(function () {
+      p_vars_chip(slot, '19');
+      cell.classList.add('p-vars-flash-g');
+      p_vars_say('重新赋值 OK');
+    }, 1100);
+  }
+  /* 分镜 3-4：let 被封条拦下 */
+  function p_vars_runLet() {
+    var slot = p_vars_get('p-vars-let-slot');
+    var cell = p_vars_get('p-vars-cell-let');
+    var seal = p_vars_get('p-vars-seal');
+    var tryBlk = p_vars_get('p-vars-try');
+    p_vars_cap('let：贴了封条');
+    p_vars_at(function () { p_vars_chip(slot, '18'); }, 200);
+    p_vars_at(function () {
+      tryBlk.textContent = '19';
+      tryBlk.style.display = 'block';
+      p_vars_cap('尝试整箱换成 19 ……');
+    }, 1100);
+    p_vars_at(function () {
+      seal.classList.add('p-vars-seal-alert');
+      cell.classList.add('p-vars-flash-r');
+      tryBlk.classList.add('p-vars-back');
+      p_vars_say("Cannot assign to value: 'let'");
+      p_vars_cap('let：贴了封条，换货被拦下，方块弹回');
+    }, 1900);
+  }
+  /* 分镜 5-6：显式类型转换 */
+  function p_vars_runConvert() {
+    var n = parseInt(p_vars_get('p-vars-num').value, 10);
+    if (isNaN(n) || n < 0) n = 0;
+    if (n > 999) n = 999;
+    var ib = p_vars_get('p-vars-inblock');
+    var ob = p_vars_get('p-vars-outblock');
+    var gate = p_vars_get('p-vars-gate');
+    ib.textContent = n + ' (Int)';
+    p_vars_cap('Int → Double 必须显式转换');
+    p_vars_at(function () { ib.style.left = '36%'; }, 200);
+    p_vars_at(function () {
+      gate.textContent = 'Double(' + n + ')';
+      gate.classList.add('p-vars-gate-on');
+      ib.style.opacity = '0';
+    }, 1100);
+    p_vars_at(function () {
+      ob.textContent = n + '.0 (Double)';
+      ob.style.opacity = '1';
+    }, 1450);
+    p_vars_at(function () { ob.style.left = '80%'; }, 1550);
+    p_vars_at(function () {
+      gate.classList.remove('p-vars-gate-on');
+      p_vars_cap('颜色（类型）变了，数字本身没变');
+    }, 2500);
+  }
+  function p_vars_playVar() { p_vars_reset(); p_vars_runVar(); }
+  function p_vars_playLet() { p_vars_reset(); p_vars_runLet(); }
+  function p_vars_playConv() { p_vars_reset(); p_vars_runConvert(); }
+  function p_vars_playAll() {
+    p_vars_reset();
+    p_vars_runVar();
+    p_vars_at(p_vars_runLet, 2600);
+    p_vars_at(p_vars_runConvert, 5200);
+  }
+  /* 按钮绑定：三个分镜入口 + 播放全流程 + 重置 */
+  p_vars_get('p-vars-play').addEventListener('click', p_vars_playAll);
+  p_vars_get('p-vars-play-var').addEventListener('click', p_vars_playVar);
+  p_vars_get('p-vars-play-let').addEventListener('click', p_vars_playLet);
+  p_vars_get('p-vars-play-conv').addEventListener('click', p_vars_playConv);
+  p_vars_get('p-vars-reset').addEventListener('click', p_vars_reset);
+  /* 初始画面 */
+  p_vars_reset();
+})();
+</script>
+</body>
+</html>

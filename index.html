@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iOS 开发成长之路 · 学习地图</title>
+<meta name="description" content="从零基础到架构师的 iOS 交互式学习站点：知识地图、动画演示、随堂判题与遗忘曲线复习。">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body class="index-page">
+<header class="site-header">
+  <a class="brand" href="index.html">🧭 iOS 开发成长之路</a>
+  <span class="header-note">纯本地运行 · 进度保存在你的浏览器里</span>
+</header>
+
+<main class="container">
+  <section class="hero">
+    <h1>iOS 开发成长之路</h1>
+    <p>从零基础到架构师的交互式学习地图 · 3 个阶段 · 10 个模块 · 47 个知识点</p>
+    <p>每个知识点都有：大白话讲解 · 生活类比 · 动画演示 · 代码示例 · 随堂判题 · 面试官视角</p>
+    <p class="hero-steps">怎么用：① 在下方「学习地图」按顺序挑一个知识点 → ② 学完做随堂小测 → ③ 之后每天回来看「今日复习清单」，按遗忘曲线巩固。</p>
+  </section>
+
+  <div class="stats-row" id="stats"></div>
+
+  <section class="panel">
+    <h2>📈 进度总览</h2>
+    <div id="progress-overview"></div>
+  </section>
+
+  <section class="panel">
+    <h2>⏰ 今日复习清单</h2>
+    <p class="hint">依据遗忘曲线：学完后按 <b>1 天 → 3 天 → 7 天</b> 三轮提醒复习。</p>
+    <div id="review-list"></div>
+  </section>
+
+  <section class="panel" id="learning-map">
+    <h2>🗺️ 学习地图</h2>
+    <p class="hint">从 L1 到 L3 严格递进：页面只会引用你已学过的前置知识。点击任意知识点开始学习。</p>
+    <div id="learning-map-cards"></div>
+  </section>
+
+  <section class="panel">
+    <h2>🧠 知识思维导图</h2>
+    <p class="hint">整张知识网络一图看尽，节点可点击直达对应知识点页面。</p>
+    <div id="mindmap" class="mindmap-wrap"></div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  iOS 开发成长之路 · 学习进度与答题记录保存在浏览器 localStorage，清除浏览器数据会重置进度
+  <button type="button" class="footer-reset" id="reset-progress">重置全部进度</button>
+</footer>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/progress.js"></script>
+<script src="assets/js/map.js"></script>
+</body>
+</html>

@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>List 与 NavigationStack · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-swiftui-list-nav- */
+.p-swiftui-list-nav-root { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
+.p-swiftui-list-nav-wrap { display: flex; gap: 16px; justify-content: center; align-items: flex-start; flex-wrap: wrap; width: 100%; }
+.p-swiftui-list-nav-col { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.p-swiftui-list-nav-coltitle { font-size: 13px; font-weight: 700; color: #334155; }
+.p-swiftui-list-nav-wh { display: flex; flex-direction: column; gap: 6px; min-height: 120px; }
+.p-swiftui-list-nav-wcard {
+  font-size: 12.5px; border: 1px solid #e5e9f0; background: #f8fafc; color: #475569;
+  border-radius: 8px; padding: 4px 12px; font-family: "SF Mono", Menlo, monospace;
+}
+.p-swiftui-list-nav-wcard.card-in { animation: p-swiftui-list-nav-dropin .5s ease; }
+@keyframes p-swiftui-list-nav-dropin { from { opacity: 0; transform: translateY(-10px) scale(.9); } to { opacity: 1; transform: none; } }
+.p-swiftui-list-nav-addbtn {
+  font-size: 13px; padding: 5px 14px; border-radius: 8px; border: 1px solid #bcd8fb;
+  background: #fff; color: #0a84ff; cursor: pointer; font-weight: 700;
+}
+.p-swiftui-list-nav-addbtn:hover { background: #e3f0ff; }
+.p-swiftui-list-nav-addbtn:disabled { color: #9ca3af; border-color: #e5e9f0; cursor: default; background: #fafafa; }
+.p-swiftui-list-nav-phone {
+  width: 196px; height: 236px; border: 2px solid #cbd5e1; border-radius: 16px;
+  background: #fff; overflow: hidden; display: flex; flex-direction: column;
+}
+.p-swiftui-list-nav-navbar {
+  height: 32px; flex: none; background: #eef2f8; display: flex; align-items: center;
+  padding: 0 8px; gap: 6px; border-bottom: 1px solid #e5e9f0;
+}
+.p-swiftui-list-nav-back {
+  font-size: 12px; color: #0a84ff; cursor: pointer; visibility: hidden; flex: none; font-weight: 600;
+}
+.p-swiftui-list-nav-phone.pushed .p-swiftui-list-nav-back { visibility: visible; }
+.p-swiftui-list-nav-navtitle { font-size: 12.5px; font-weight: 700; color: #1f2937; flex: 1; text-align: center; }
+.p-swiftui-list-nav-body { position: relative; flex: 1; }
+.p-swiftui-list-nav-sec { font-size: 11px; color: #6b7280; font-weight: 700; padding: 6px 10px 2px; }
+.p-swiftui-list-nav-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 7px 10px; font-size: 13px; color: #1f2937; border-bottom: 1px solid #f1f5f9; cursor: pointer;
+}
+.p-swiftui-list-nav-row:hover { background: #f8faff; }
+.p-swiftui-list-nav-row .p-swiftui-list-nav-chev { color: #c3cbd6; font-weight: 700; }
+.p-swiftui-list-nav-row.row-in { animation: p-swiftui-list-nav-rowin .5s ease; }
+@keyframes p-swiftui-list-nav-rowin { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.p-swiftui-list-nav-detail {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #fff;
+  transform: translateX(105%); transition: transform .45s ease; padding: 12px 10px;
+  box-shadow: -6px 0 14px rgba(15,23,42,.12);
+}
+.p-swiftui-list-nav-phone.pushed .p-swiftui-list-nav-detail { transform: translateX(0); }
+.p-swiftui-list-nav-dtitle { font-size: 14px; font-weight: 800; margin-bottom: 6px; }
+.p-swiftui-list-nav-dnote { font-size: 12.5px; color: #475569; margin-bottom: 8px; }
+.p-swiftui-list-nav-dhint { font-size: 11px; color: #94a3b8; }
+.p-swiftui-list-nav-plates { display: flex; flex-direction: column-reverse; gap: 5px; min-height: 130px; }
+.p-swiftui-list-nav-plate {
+  border: 1.5px solid #cbd5e1; border-radius: 8px; background: #fff; color: #475569;
+  padding: 4px 12px; font-size: 12px; text-align: center;
+}
+.p-swiftui-list-nav-plate.top { border-color: #0a84ff; background: #e3f0ff; color: #0a84ff; font-weight: 700; }
+.p-swiftui-list-nav-plate.plate-in { animation: p-swiftui-list-nav-stackup .45s ease; }
+@keyframes p-swiftui-list-nav-stackup { from { opacity: 0; transform: translateY(16px) scale(.9); } to { opacity: 1; transform: none; } }
+.p-swiftui-list-nav-colnote { font-size: 11.5px; color: #94a3b8; }
+.p-swiftui-list-nav-caption { font-size: 13px; color: #475569; min-height: 20px; text-align: center; font-weight: 600; }
+</style>
+</head>
+<body data-layer="l1" data-module="swiftui-ui" data-point="swiftui-list-nav">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L1 入门 · SwiftUI 基础 UI</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>List 与 NavigationStack</h1>
+    <div class="tag-row">
+      <span class="tag tag-adv">进阶</span>
+    </div>
+    <p class="kp-meta">SwiftUI 基础 UI · 预计 20 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>App 的主界面几乎都是列表：消息、商品、待办……这一课认识三件套。<strong>List 是「会滚动的表格」</strong>，通讯录、设置页那种一列列的页面就是它；<strong>ForEach 是「批量复制工人」</strong>——给一个数组，它按每条数据各生成一行；<strong>NavigationStack 是「页面摞页面的抽屉」</strong>——点一行推入新页面，点返回或左滑弹回来。</p>
+    <p>为什么需要它们？如果用手写 VStack 一条条摆，既不会自动滚动，数据一多代码也爆炸；页面跳转若靠手动换 view，层级一深就乱成毛线。List/ForEach 管「批量展示」，NavigationStack 管「页面进出」，正是两件最高频的事。</p>
+    <p>怎么用？五步：</p>
+    <ol>
+      <li>数据建模：让条目遵守 <code>Identifiable</code>（自带唯一 id），或在使用时指定 id 参数；</li>
+      <li>List 里配 ForEach 遍历数组生成行，用 Section 分组、<code>.listStyle</code> 换样式；</li>
+      <li>把 List 包进 NavigationStack，加 <code>.navigationTitle("标题")</code>；</li>
+      <li>行内放 <code>NavigationLink(value: 条目)</code>，并在 Stack 上用 <code>.navigationDestination(for: 类型)</code> 声明「这种数据跳到哪个页面」——数据驱动跳转；</li>
+      <li>历史名称一句话：以前用的是 NavigationView，iOS 16 起 Apple 用 NavigationStack 取代了它，新代码一律用后者。</li>
+    </ol>
+    <p>第 3 节动画把「数组加一条 → 列表多一行」和「点行 → 推入 → 返回」的整套动作演给你看，右侧还有页面栈的侧视图。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：按名单发作业本</strong><p>ForEach 是发作业的老师，名单（数组）决定发几份，作业格式（行模板）决定每本长什么样；名单添一个名字就多发一本，划掉一个名字就收回一本，桌面（List）始终保持整齐可滚动。→ 「数组内容 = 行数，行模板 = 每行样子」完全对应。<strong>类比哪里不成立：</strong>老师可能漏发错发，ForEach 不会——它靠每条数据的 id 认人，id 稳定则增删时更新分毫不差。</p></div>
+    <div class="analogy-card"><strong>类比 2：餐厅的叠盘机</strong><p>NavigationStack 像食堂里摞盘子的弹仓——每点一次「进入」，就往上叠一个新盘子（新页面盖住旧的）；点返回，取走最上面的盘子，露出上一个。→ 推入（push）= 叠盘，返回（pop）= 取顶盘，「页面栈」这个术语由此而来。<strong>类比哪里不成立：</strong>真实盘堆可以随手抽中间的，NavigationStack 默认只能操作栈顶（想跳回任意层要靠代码管理栈路径，属于进阶用法）。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <p>动画分 4 幕：① 点「＋」，新数据飞进仓库，ForEach 转一圈，列表底部滑入新行；② 点行「买菜」，详情页从右侧推入盖住列表，右侧叠盘机叠上一个盘子；③ 点返回，详情页滑走、顶盘取走；④ 连续推入两层，看「页面摞页面」的栈形态。列表的每一行都可以直接点着玩。</p>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-swiftui-list-nav-stage">
+        <div class="p-swiftui-list-nav-root">
+          <div class="p-swiftui-list-nav-wrap">
+            <div class="p-swiftui-list-nav-col">
+              <div class="p-swiftui-list-nav-coltitle">数据仓库（数组 items）</div>
+              <div class="p-swiftui-list-nav-wh" id="p-swiftui-list-nav-wh"></div>
+              <button type="button" class="p-swiftui-list-nav-addbtn" id="p-swiftui-list-nav-add">＋ 新增数据</button>
+              <div class="p-swiftui-list-nav-colnote">⚙️ ForEach：按名单发作业</div>
+            </div>
+            <div class="p-swiftui-list-nav-col">
+              <div class="p-swiftui-list-nav-phone" id="p-swiftui-list-nav-phone">
+                <div class="p-swiftui-list-nav-navbar">
+                  <span class="p-swiftui-list-nav-back" id="p-swiftui-list-nav-back">‹ 返回</span>
+                  <span class="p-swiftui-list-nav-navtitle" id="p-swiftui-list-nav-navtitle">待办清单</span>
+                </div>
+                <div class="p-swiftui-list-nav-body">
+                  <div id="p-swiftui-list-nav-list"></div>
+                  <div class="p-swiftui-list-nav-detail">
+                    <div class="p-swiftui-list-nav-dtitle" id="p-swiftui-list-nav-dtitle"></div>
+                    <div class="p-swiftui-list-nav-dnote" id="p-swiftui-list-nav-dnote"></div>
+                    <div class="p-swiftui-list-nav-dhint">详情页（navigationDestination 提供）</div>
+                  </div>
+                </div>
+              </div>
+              <div class="p-swiftui-list-nav-colnote">NavigationStack（旧名 NavigationView 已弃用）</div>
+            </div>
+            <div class="p-swiftui-list-nav-col">
+              <div class="p-swiftui-list-nav-coltitle">页面栈侧视图</div>
+              <div class="p-swiftui-list-nav-plates" id="p-swiftui-list-nav-plates"></div>
+              <div class="p-swiftui-list-nav-colnote">推入 = 叠盘 · 返回 = 取顶盘</div>
+            </div>
+          </div>
+          <div class="p-swiftui-list-nav-caption" id="p-swiftui-list-nav-caption">点「＋ 新增数据」或直接点列表任意一行试试</div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-swiftui-list-nav-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-swiftui-list-nav-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：左边数组变、中间列表跟着变（数据驱动行数），右边盘子一层层叠上去又取下来——这就是「页面栈」。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>import SwiftUI
+
+struct Item: Identifiable, Hashable {   // id 给 ForEach 认行；Hashable 给导航传值
+    let id = UUID()
+    let title: String
+    let note: String
+}
+
+struct ContentView: View {
+    @State private var items = [Item(title: "买菜", note: "西红柿、鸡蛋"),
+                                Item(title: "写代码", note: "练 SwiftUI 列表")]
+    var body: some View {
+        NavigationStack {                       // 页面抽屉：管推入/弹回
+            List {
+                Section("今日待办") {
+                    ForEach(items) { item in    // 数组 → 自动生成一行行
+                        NavigationLink(value: item) { Text(item.title) }
+                    }
+                }
+            }
+            .navigationTitle("待办清单")
+            .navigationDestination(for: Item.self) { item in
+                DetailView(item: item)          // 点行 → 推入详情页
+            }
+        }
+    }
+}
+
+struct DetailView: View {
+    let item: Item
+    var body: some View {
+        Text(item.note).navigationTitle(item.title)
+    }
+}</code></pre>
+    <p>对照动画看代码：@State 数组就是动画里的「数据仓库」，ForEach 就是「按名单发作业」的工人，NavigationStack 就是右侧的叠盘机。试着往数组里再加一条数据，列表会自己长高——你一行 UI 代码都不用改。</p>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "ForEach 渲染数组时，下列哪种做法正确且推荐？",
+      "options": [
+        "数据条目遵守 Identifiable，写 ForEach(items) { item in ... }",
+        "写 ForEach(0..<items.count) { Text(items[$0]) } 永远是最佳选择",
+        "ForEach 不需要知道每条数据的 id",
+        "List 必须放在 ForEach 里面使用"
+      ],
+      "answer": 0,
+      "explain": {
+        "0": "对，每条数据有唯一 id，SwiftUI 才能准确认出哪行是哪行，增删时更新与动画才正确。",
+        "1": "错，能用但靠下标间接取值，数组增删时容易错位，首选还是让数据自带 id。",
+        "2": "错，id 是它做「哪行新增、哪行删除」判断的身份证，没有 id 就无法稳定更新。",
+        "3": "错，方向反了——ForEach 通常写在 List 内部；List 单独写死几行也完全可以。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "NavigationView 是老 API，iOS 16 起 Apple 推荐改用 NavigationStack。",
+      "answer": true,
+      "explain": {
+        "true": "正确。NavigationView 自 iOS 16 起被弃用，功能由 NavigationStack 承接；旧项目代码里偶尔能见到这个名字，新代码一律写 NavigationStack。",
+        "false": "不对。在新项目继续用 NavigationView 能编译但有弃用警告，且拿不到栈路径管理等新 API 的能力。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "List/ForEach 与 NavigationStack 各解决什么问题？两者如何配合？",
+      "keywords": ["数组", "页面栈", "NavigationStack", "navigationDestination"],
+      "reference": "List/ForEach 解决「批量展示」——把数组变成一格格可滚动的行；NavigationStack 解决「页面进出」——维护一个页面栈负责推入与返回。配合方式：List 包在 NavigationStack 里，行内放 NavigationLink(value:)，Stack 上用 navigationDestination(for:) 声明目标页面，点行即推入。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/swiftui-ui/swiftui-state.html">@State 与 @Binding</a><span class="rel-why">列表数据就放在 @State 数组里，增删数据列表自动变——不懂状态驱动，就看不懂「数据驱动列表」的爽点。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l1-basics/swiftui-ui/swiftui-forms.html">表单与用户交互</a><span class="rel-why">会了页面跳转，最后一课把输入控件和弹窗加进来，凑齐完整交互闭环。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">数组变行靠 ForEach，页面进出靠 Stack</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>列表与导航是日常开发第一高频场景，但初级考点偏实操；深挖会问到 id 机制与栈路径管理。</p>
+      <div class="followup"><strong>可能的追问：</strong>ForEach 的 id 参数是干什么的？给错了会出什么问题？</div>
+      <div class="followup"><strong>可能的追问：</strong>NavigationStack 比 NavigationView 强在哪？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>id 是 SwiftUI 做差异比对的身份证；id 重复或不稳定会导致更新错乱、动画异常，甚至某行看起来「不刷新」。NavigationStack 的栈路径可编程管理，深层跳转、按条件返回更清晰；旧 API 已弃用，新特性只在 Stack 上提供。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画：数据驱动列表 + 页面栈叠盘。前缀 p_swiftui_list_nav_。 */
+(function () {
+  var p_swiftui_list_nav_timer = null;
+  var p_swiftui_list_nav_step = 0;
+  var p_swiftui_list_nav_playing = false;
+  var p_swiftui_list_nav_base = [{ t: '买菜', note: '西红柿、鸡蛋' }, { t: '写代码', note: '练 SwiftUI 列表' }];
+  var p_swiftui_list_nav_data = [];
+  var p_swiftui_list_nav_pool = [];
+  var p_swiftui_list_nav_stackTitles = [];
+  var p_swiftui_list_nav_lastIdx = -1;
+
+  var p_swiftui_list_nav_wh = document.getElementById('p-swiftui-list-nav-wh');
+  var p_swiftui_list_nav_list = document.getElementById('p-swiftui-list-nav-list');
+  var p_swiftui_list_nav_plates = document.getElementById('p-swiftui-list-nav-plates');
+  var p_swiftui_list_nav_phone = document.getElementById('p-swiftui-list-nav-phone');
+  var p_swiftui_list_nav_navtitle = document.getElementById('p-swiftui-list-nav-navtitle');
+  var p_swiftui_list_nav_dtitle = document.getElementById('p-swiftui-list-nav-dtitle');
+  var p_swiftui_list_nav_dnote = document.getElementById('p-swiftui-list-nav-dnote');
+  var p_swiftui_list_nav_caption = document.getElementById('p-swiftui-list-nav-caption');
+  var p_swiftui_list_nav_addBtn = document.getElementById('p-swiftui-list-nav-add');
+  var p_swiftui_list_nav_playBtn = document.getElementById('p-swiftui-list-nav-play');
+  var p_swiftui_list_nav_resetBtn = document.getElementById('p-swiftui-list-nav-reset');
+
+  function p_swiftui_list_nav_renderList() {
+    var html = '<div class="p-swiftui-list-nav-sec">今日待办</div>';
+    p_swiftui_list_nav_data.forEach(function (d, i) {
+      html += '<div class="p-swiftui-list-nav-row' + (i === p_swiftui_list_nav_lastIdx ? ' row-in' : '') + '" data-idx="' + i + '"><span>' + d.t + '</span><span class="p-swiftui-list-nav-chev">›</span></div>';
+    });
+    p_swiftui_list_nav_list.innerHTML = html;
+    var whHtml = '';
+    p_swiftui_list_nav_data.forEach(function (d, i) {
+      whHtml += '<div class="p-swiftui-list-nav-wcard' + (i === p_swiftui_list_nav_lastIdx ? ' card-in' : '') + '">Item(title: "' + d.t + '")</div>';
+    });
+    p_swiftui_list_nav_wh.innerHTML = whHtml;
+  }
+  function p_swiftui_list_nav_renderPlates() {
+    var html = '<div class="p-swiftui-list-nav-plate">列表页（栈底）</div>';
+    p_swiftui_list_nav_stackTitles.forEach(function (t, i) {
+      var cls = 'p-swiftui-list-nav-plate';
+      if (i === p_swiftui_list_nav_stackTitles.length - 1) cls += ' top plate-in';
+      html += '<div class="' + cls + '">详情页：' + t + '</div>';
+    });
+    p_swiftui_list_nav_plates.innerHTML = html;
+  }
+  function p_swiftui_list_nav_addData() {
+    if (!p_swiftui_list_nav_pool.length) {
+      p_swiftui_list_nav_caption.textContent = '数据用完啦，点「↺ 重置」再来一轮';
+      return;
+    }
+    var item = p_swiftui_list_nav_pool.shift();
+    p_swiftui_list_nav_data.push(item);
+    p_swiftui_list_nav_lastIdx = p_swiftui_list_nav_data.length - 1;
+    if (!p_swiftui_list_nav_pool.length) p_swiftui_list_nav_addBtn.disabled = true;
+    p_swiftui_list_nav_renderList();
+    p_swiftui_list_nav_caption.textContent = '数组加一条，列表多一行：新行「' + item.t + '」自己出现了';
+  }
+  function p_swiftui_list_nav_push(i) {
+    var it = p_swiftui_list_nav_data[i];
+    if (!it) return;
+    p_swiftui_list_nav_stackTitles.push(it.t);
+    p_swiftui_list_nav_dtitle.textContent = it.t;
+    p_swiftui_list_nav_dnote.textContent = '备注：' + it.note;
+    p_swiftui_list_nav_phone.classList.add('pushed');
+    p_swiftui_list_nav_navtitle.textContent = it.t;
+    p_swiftui_list_nav_renderPlates();
+    p_swiftui_list_nav_caption.textContent = '点行 → 推入新页面（现在是第 ' + (p_swiftui_list_nav_stackTitles.length + 1) + ' 层）';
+  }
+  function p_swiftui_list_nav_pop() {
+    if (!p_swiftui_list_nav_stackTitles.length) return;
+    p_swiftui_list_nav_stackTitles.pop();
+    p_swiftui_list_nav_renderPlates();
+    if (!p_swiftui_list_nav_stackTitles.length) {
+      p_swiftui_list_nav_phone.classList.remove('pushed');
+      p_swiftui_list_nav_navtitle.textContent = '待办清单';
+    }
+    p_swiftui_list_nav_caption.textContent = '返回 = 弹出栈顶，露出上一个页面';
+  }
+  function p_swiftui_list_nav_clearVisuals() {
+    p_swiftui_list_nav_data = p_swiftui_list_nav_base.slice();
+    p_swiftui_list_nav_pool = ['跑步', '看书', '听歌'];
+    p_swiftui_list_nav_stackTitles = [];
+    p_swiftui_list_nav_lastIdx = -1;
+    p_swiftui_list_nav_addBtn.disabled = false;
+    p_swiftui_list_nav_phone.classList.remove('pushed');
+    p_swiftui_list_nav_navtitle.textContent = '待办清单';
+    p_swiftui_list_nav_renderList();
+    p_swiftui_list_nav_renderPlates();
+    p_swiftui_list_nav_caption.textContent = '点「＋ 新增数据」或直接点列表任意一行试试';
+    p_swiftui_list_nav_step = 0;
+  }
+  function p_swiftui_list_nav_clearTimers() {
+    if (p_swiftui_list_nav_timer) { clearTimeout(p_swiftui_list_nav_timer); p_swiftui_list_nav_timer = null; }
+  }
+  var p_swiftui_list_nav_steps = [
+    function () { p_swiftui_list_nav_addData(); },
+    function () { p_swiftui_list_nav_push(0); },
+    function () { p_swiftui_list_nav_pop(); },
+    function () { p_swiftui_list_nav_push(0); },
+    function () { p_swiftui_list_nav_push(1); }
+  ];
+  function p_swiftui_list_nav_run(i) {
+    p_swiftui_list_nav_steps[i]();
+    p_swiftui_list_nav_step = i + 1;
+    if (i === p_swiftui_list_nav_steps.length - 1) {
+      p_swiftui_list_nav_timer = setTimeout(function () {
+        p_swiftui_list_nav_clearVisuals();
+        if (p_swiftui_list_nav_playing) p_swiftui_list_nav_run(0);
+      }, 2600);
+    } else {
+      p_swiftui_list_nav_timer = setTimeout(function () { p_swiftui_list_nav_run(i + 1); }, 1700);
+    }
+  }
+  function p_swiftui_list_nav_play() {
+    if (p_swiftui_list_nav_playing) return;
+    p_swiftui_list_nav_playing = true;
+    p_swiftui_list_nav_playBtn.textContent = '⏸ 暂停';
+    if (p_swiftui_list_nav_step >= p_swiftui_list_nav_steps.length) p_swiftui_list_nav_clearVisuals();
+    p_swiftui_list_nav_run(p_swiftui_list_nav_step);
+  }
+  function p_swiftui_list_nav_pause() {
+    p_swiftui_list_nav_playing = false;
+    p_swiftui_list_nav_clearTimers();
+    p_swiftui_list_nav_playBtn.textContent = '▶ 播放';
+  }
+  function p_swiftui_list_nav_reset() {
+    p_swiftui_list_nav_clearTimers();
+    p_swiftui_list_nav_playing = false;
+    p_swiftui_list_nav_clearVisuals();
+    p_swiftui_list_nav_playBtn.textContent = '▶ 播放';
+  }
+  p_swiftui_list_nav_playBtn.addEventListener('click', function () {
+    if (p_swiftui_list_nav_playing) { p_swiftui_list_nav_pause(); } else { p_swiftui_list_nav_play(); }
+  });
+  p_swiftui_list_nav_resetBtn.addEventListener('click', p_swiftui_list_nav_reset);
+  p_swiftui_list_nav_addBtn.addEventListener('click', p_swiftui_list_nav_addData);
+  document.getElementById('p-swiftui-list-nav-back').addEventListener('click', p_swiftui_list_nav_pop);
+  p_swiftui_list_nav_list.addEventListener('click', function (e) {
+    var row = e.target.closest('[data-idx]');
+    if (row) p_swiftui_list_nav_push(+row.getAttribute('data-idx'));
+  });
+  p_swiftui_list_nav_clearVisuals();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>认识 Xcode · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-xcode-ide- */
+.p-xcode-ide-win {
+  display: grid;
+  grid-template-columns: 150px 1fr 150px;
+  grid-template-rows: 52px 1fr 66px;
+  gap: 6px;
+  height: 330px;
+  background: #e8edf5;
+  border: 1px solid #cdd8e8;
+  border-radius: 10px;
+  padding: 8px;
+}
+.p-xcode-ide-area {
+  position: relative;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 2px solid #dbe4f0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 13px;
+  color: #475569;
+  cursor: pointer;
+  transition: transform .25s, border-color .25s, box-shadow .25s, opacity .25s;
+}
+.p-xcode-ide-ico {
+  font-size: 20px;
+  line-height: 1;
+}
+.p-xcode-ide-name {
+  font-weight: 700;
+  color: #334155;
+}
+.p-xcode-ide-sub {
+  font-size: 11px;
+  color: #94a3b8;
+}
+.p-xcode-ide-toolbar {
+  grid-column: 1 / 4;
+  flex-direction: row;
+  gap: 12px;
+}
+.p-xcode-ide-debug {
+  grid-column: 1 / 4;
+  flex-direction: row;
+  gap: 12px;
+}
+.p-xcode-ide-lit {
+  border-color: #0a84ff;
+  background: #eef6ff;
+  transform: scale(1.03);
+  box-shadow: 0 4px 14px rgba(10, 132, 255, .25);
+  z-index: 3;
+}
+.p-xcode-ide-dim {
+  opacity: .35;
+}
+.p-xcode-ide-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%) scale(.9);
+  min-width: 200px;
+  max-width: 300px;
+  background: #1e293b;
+  color: #f1f5f9;
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 8px 12px;
+  border-radius: 8px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .25s, transform .25s;
+  z-index: 9;
+}
+.p-xcode-ide-toolbar .p-xcode-ide-tip {
+  bottom: auto;
+  top: calc(100% + 8px);
+}
+.p-xcode-ide-lit .p-xcode-ide-tip {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+}
+.p-xcode-ide-tip::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: #1e293b;
+}
+.p-xcode-ide-toolbar .p-xcode-ide-tip::after {
+  top: auto;
+  bottom: 100%;
+  border-top-color: transparent;
+  border-bottom-color: #1e293b;
+}
+.p-xcode-ide-caption {
+  margin-top: 10px;
+  text-align: center;
+  font-size: 14px;
+  color: #334155;
+  background: #ffffff;
+  border: 1px dashed #b9c8de;
+  border-radius: 8px;
+  padding: 8px 12px;
+  min-height: 22px;
+}
+</style>
+</head>
+<body data-layer="l1" data-module="xcode-essentials" data-point="xcode-ide">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L1 入门 · Xcode 与工程结构</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>认识 Xcode</h1>
+    <div class="tag-row">
+      <span class="tag tag-adv">进阶</span>
+    </div>
+    <p class="kp-meta">Xcode 与工程结构 · 预计 15 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>Xcode 是苹果官方的「一体化开发工作台」：写代码、做界面、跑模拟器、修 bug，全在这一个软件里完成。它免费，在 Mac 的 App Store 就能下载。你可以把它理解成 iOS 开发者的「驾驶舱」。</p>
+    <p>为什么绕不开它？因为把 Swift 代码编译成能跑的 App、连真机调试、以后上架 App Store，都必须经过 Xcode。没有它，你写的代码只是一堆死文本，跑不起来。</p>
+    <p>第一次打开别慌，先记住<strong>五大区域</strong>，各就各位：</p>
+    <ul>
+      <li><strong>顶部工具栏</strong>：运行、停止、选模拟器，是总开关。</li>
+      <li><strong>左侧导航器</strong>：所有文件都在这找，报错也在这看。</li>
+      <li><strong>中央编辑器</strong>：写代码的主战场，面积最大。</li>
+      <li><strong>右侧检查器</strong>：点中什么，就在这调它的属性。</li>
+      <li><strong>底部调试区</strong>：运行时看日志输出、敲调试命令。</li>
+    </ul>
+    <p>再背下 6 个救命快捷键：Cmd+R 运行、Cmd+B 编译、Cmd+. 停止、Cmd+0 开关左栏、Cmd+Option+0 开关右栏、Cmd+Shift+Y 开关调试区。找文件用 Cmd+Shift+O（Open Quickly）输入名字回车直达，比一层层点快得多。编译出错先看左栏 Issue Navigator（红色感叹号图标），点第一条错误跳到出错行，从上往下修。按 Cmd+R 后第一次会弹出 iPhone 模拟器，App 自动装进去启动。</p>
+    <p>五大区域长什么样、怎么分工？看第 3 节动画，10 秒建立空间感。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：中央厨房</strong><p>Xcode 像一间设备齐全的中央厨房：中央编辑器是切菜的操作台（写代码的地方），左侧导航器是食材架（所有原料/文件都在这找），右侧检查器是调料架（给选中的东西调属性），底部调试区是试吃台（尝味道、看哪步出了问题），顶部工具栏是总开关（点火/熄火 = 运行/停止）。五个区域各司其职、位置固定，用熟了闭着眼都知道去哪点。<em>类比不成立的地方</em>：厨房的菜烧糊了没法撤销，Xcode 里 Cmd+Z 可以无限反悔，随便试错。</p></div>
+    <div class="analogy-card"><strong>类比 2：飞机驾驶舱</strong><p>新手第一次坐进驾驶舱会觉得按钮多到害怕——但飞行员真正常用的就那几个。Xcode 满屏面板同理：初学阶段你只需要认识五大区域加 6 个快捷键，剩下的面板（源代码管理、报告等）可以暂时当不存在。先掌握主干，再逐步扩展。<em>类比不成立的地方</em>：飞机按键按错会出事，Xcode 按错最多编译失败，大胆点。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-xcode-ide-stage">
+        <div class="p-xcode-ide-win" id="p-xcode-ide-win">
+          <div class="p-xcode-ide-area p-xcode-ide-toolbar" data-idx="0">
+            <span class="p-xcode-ide-ico">▶︎</span><span class="p-xcode-ide-name">工具栏</span>
+            <span class="p-xcode-ide-sub">运行 / 停止 / 选模拟器</span>
+            <div class="p-xcode-ide-tip"><b>工具栏：</b>运行 / 停止 / 选择 iPhone 模拟器（Cmd+R 运行，Cmd+. 停止）</div>
+          </div>
+          <div class="p-xcode-ide-area" data-idx="1">
+            <span class="p-xcode-ide-ico">📁</span><span class="p-xcode-ide-name">导航器</span>
+            <span class="p-xcode-ide-sub">找文件 · 看报错</span>
+            <div class="p-xcode-ide-tip"><b>导航器（左）：</b>找文件、看报错（Cmd+0 开关；Cmd+Shift+O 快速打开文件）</div>
+          </div>
+          <div class="p-xcode-ide-area" data-idx="2">
+            <span class="p-xcode-ide-ico">✍️</span><span class="p-xcode-ide-name">编辑器</span>
+            <span class="p-xcode-ide-sub">写代码的主战场</span>
+            <div class="p-xcode-ide-tip"><b>编辑器（中）：</b>在这里写 Swift 代码，面积最大、停留最久</div>
+          </div>
+          <div class="p-xcode-ide-area" data-idx="3">
+            <span class="p-xcode-ide-ico">🎛️</span><span class="p-xcode-ide-name">检查器</span>
+            <span class="p-xcode-ide-sub">调属性</span>
+            <div class="p-xcode-ide-tip"><b>检查器（右）：</b>设置选中对象的属性（Cmd+Option+0 开关）</div>
+          </div>
+          <div class="p-xcode-ide-area p-xcode-ide-debug" data-idx="4">
+            <span class="p-xcode-ide-ico">🖥️</span><span class="p-xcode-ide-name">调试区</span>
+            <span class="p-xcode-ide-sub">看日志 · 敲调试命令</span>
+            <div class="p-xcode-ide-tip"><b>调试区（下）：</b>看 print 日志输出和 lldb 调试命令（Cmd+Shift+Y 开关）</div>
+          </div>
+        </div>
+        <div class="p-xcode-ide-caption" id="p-xcode-ide-caption">点「自动巡览」依次认识 5 个区域，也可以直接点击任意区域查看职责</div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-xcode-ide-play">▶ 自动巡览</button>
+        <button type="button" class="demo-btn" id="p-xcode-ide-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：模拟 Xcode 窗口的五大区域会依次高亮并弹出职责气泡，帮你建立「哪块干什么」的空间感。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>// ==================================================
+// Xcode 窗口分区示意（用注释画出你将看到的界面）
+// ==================================================
+//
+//  +----------------------------------------------+
+//  | 工具栏:  [运行] [停止]  | 选择 iPhone 模拟器   |
+//  +--------+------------------------+------------+
+//  | 导航器  |                        | 检查器      |
+//  | (左)    |     编辑器 (中央)       | (右)        |
+//  | 找文件  |   在这里写 Swift 代码   | 调属性      |
+//  +--------+------------------------+------------+
+//  | 调试区: print 的日志输出 / lldb 命令行          |
+//  +----------------------------------------------+
+//
+// 新手必背 6 个快捷键:
+//   Cmd+R        运行（编译并启动到模拟器/真机）
+//   Cmd+B        只编译检查有没有错
+//   Cmd+.        停止运行
+//   Cmd+0        开关左侧导航器
+//   Cmd+Opt+0    开关右侧检查器
+//   Cmd+Shift+Y  开关底部调试区
+// 效率神器: Cmd+Shift+O 快速打开任意文件</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "项目文件很多，想最快打开其中某个文件，应该用哪种方式？",
+      "options": [
+        "在左侧导航器里一层层展开文件夹找",
+        "按 Cmd+Shift+O 输入文件名回车",
+        "最小化 Xcode 去访达里搜文件",
+        "关闭项目重新打开"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "可行但慢：文件多时逐层点击效率极低，属于最笨但最直观的办法。",
+        "1": "对。Cmd+Shift+O 是 Open Quickly 快速打开功能，官方推荐的效率技巧，输入名字回车直达。",
+        "2": "错。工程里的虚拟分组和磁盘目录不一一对应，切去访达未必找得到，而且切换窗口打断思路。",
+        "3": "错。关闭重开与找文件毫无关系，只会浪费更多时间。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "Xcode 底部调试区主要用来编写代码。",
+      "answer": false,
+      "explain": {
+        "true": "不对。调试区用于看运行时的日志输出和输入调试命令，写代码是在中央编辑器。这个说法把「看运行时输出」的区域和「写代码」的区域弄混了。",
+        "false": "正确。底部调试区负责看日志和敲调试命令；写代码的主战场是中央编辑器。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "说出 Xcode 五大区域，并各用一句话说明职责。",
+      "keywords": ["工具栏", "导航器", "编辑器", "检查器", "调试区"],
+      "reference": "顶部工具栏负责运行、停止和选择运行设备；左侧导航器用于浏览文件和查看报错；中央编辑器是编写代码的主区域；右侧检查器用于查看和修改选中对象的属性；底部调试区显示运行时的日志输出和调试命令行。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l1-basics/xcode-essentials/xcode-project.html">工程结构与 Info.plist</a><span class="rel-why">熟悉工作台后，下一步是认识你在这个工作台里操作的对象——工程本身。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l1-basics/xcode-essentials/xcode-debug.html">断点与调试入门</a><span class="rel-why">调试区、行号、运行按钮都在这一课认识过，打断点才有的放矢。</span></div>
+    </div>
+    <p style="font-size:13px;color:#6b7280;margin-top:8px">本页是整个学习路线的第一站：不认识工作台，后面一切无从谈起，所以没有前置。</p>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">「左找右调中写码，上跑下看报错啦」（左=导航器找文件，右=检查器调属性，中=编辑器写码，上=工具栏运行，下=调试区看输出）</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-low">低</span>（面试官默认你会用 Xcode，工具本身很少单独出题，但「你怎么调试、怎么定位报错」的追问里会藏对本点的考察）</p>
+      <div class="followup"><strong>可能的追问：</strong>编译报错时你的第一动作是什么？</div>
+      <div class="followup"><strong>可能的追问：</strong>Cmd+R 和 Cmd+B 的区别是什么？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>报错先打开 Issue Navigator 看第一条错误、从上往下修——后面的错误常是前面连带的。Cmd+R 是编译并启动运行，Cmd+B 只编译检查错误，验证语法时更快。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：Xcode 五大区域自动巡览（p_xcode_ide_ 前缀） */
+(function () {
+  'use strict';
+  var p_xcode_ide_timer = null;
+  var p_xcode_ide_idx = -1;
+  var p_xcode_ide_playBtn = document.getElementById('p-xcode-ide-play');
+  var p_xcode_ide_resetBtn = document.getElementById('p-xcode-ide-reset');
+  var p_xcode_ide_caption = document.getElementById('p-xcode-ide-caption');
+  var p_xcode_ide_areas = Array.prototype.slice.call(
+    document.querySelectorAll('#p-xcode-ide-win .p-xcode-ide-area')
+  );
+  var p_xcode_ide_defaultCap = '点「自动巡览」依次认识 5 个区域，也可以直接点击任意区域查看职责';
+  var p_xcode_ide_infos = [
+    '① 工具栏（上）：运行 / 停止 / 选模拟器（Cmd+R 运行）',
+    '② 导航器（左）：找文件、看报错（Cmd+0 开关）',
+    '③ 编辑器（中）：写代码的主战场',
+    '④ 检查器（右）：设置选中对象的属性（Cmd+Option+0 开关）',
+    '⑤ 调试区（下）：看日志输出和调试命令（Cmd+Shift+Y 开关）'
+  ];
+
+  function p_xcode_ide_show(i) {
+    p_xcode_ide_idx = i;
+    p_xcode_ide_areas.forEach(function (el, k) {
+      el.classList.toggle('p-xcode-ide-lit', k === i);
+      el.classList.toggle('p-xcode-ide-dim', k !== i);
+    });
+    if (p_xcode_ide_caption) p_xcode_ide_caption.textContent = p_xcode_ide_infos[i];
+  }
+
+  function p_xcode_ide_clear() {
+    p_xcode_ide_areas.forEach(function (el) {
+      el.classList.remove('p-xcode-ide-lit');
+      el.classList.remove('p-xcode-ide-dim');
+    });
+  }
+
+  function p_xcode_ide_step() {
+    p_xcode_ide_show((p_xcode_ide_idx + 1) % p_xcode_ide_areas.length);
+  }
+
+  function p_xcode_ide_stop() {
+    if (p_xcode_ide_timer) { clearInterval(p_xcode_ide_timer); p_xcode_ide_timer = null; }
+    if (p_xcode_ide_playBtn) p_xcode_ide_playBtn.textContent = '▶ 自动巡览';
+  }
+
+  function p_xcode_ide_start() {
+    p_xcode_ide_stop();
+    p_xcode_ide_step();
+    p_xcode_ide_timer = setInterval(p_xcode_ide_step, 1800);
+    if (p_xcode_ide_playBtn) p_xcode_ide_playBtn.textContent = '⏸ 暂停巡览';
+  }
+
+  function p_xcode_ide_reset() {
+    p_xcode_ide_stop();
+    p_xcode_ide_clear();
+    p_xcode_ide_idx = -1;
+    if (p_xcode_ide_caption) p_xcode_ide_caption.textContent = p_xcode_ide_defaultCap;
+  }
+
+  if (p_xcode_ide_playBtn) {
+    p_xcode_ide_playBtn.addEventListener('click', function () {
+      if (p_xcode_ide_timer) p_xcode_ide_stop(); else p_xcode_ide_start();
+    });
+  }
+  if (p_xcode_ide_resetBtn) p_xcode_ide_resetBtn.addEventListener('click', p_xcode_ide_reset);
+  p_xcode_ide_areas.forEach(function (el) {
+    el.addEventListener('click', function () {
+      p_xcode_ide_stop();
+      p_xcode_ide_show(Number(el.getAttribute('data-idx')) || 0);
+    });
+  });
+})();
+</script>
+</body>
+</html>

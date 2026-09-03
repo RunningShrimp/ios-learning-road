@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>可选类型与安全解包 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-opt- */
+.p-opt-scene { min-height: 330px; display: flex; flex-direction: column; gap: 10px; }
+.p-opt-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.p-opt-chute {
+  font-size: 13px; font-weight: 700; color: #475569; background: #eef2f8;
+  border: 2px solid #c9d6e8; border-radius: 8px; padding: 4px 14px;
+}
+.p-opt-picker { font-size: 12.5px; color: #475569; }
+.p-opt-gates { display: flex; gap: 10px; flex-wrap: wrap; }
+.p-opt-gate {
+  flex: 1 1 150px; border: 2px solid #dbe4f0; border-radius: 12px; background: #fbfdff;
+  padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; text-align: center;
+}
+.p-opt-gate:hover { border-color: #bcd8fb; }
+.p-opt-gtitle { font-weight: 800; font-size: 14px; color: #0a84ff; }
+.p-opt-gcode { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 11px; color: #64748b; min-height: 30px; }
+.p-opt-lamp { width: 16px; height: 16px; border-radius: 50%; margin: 0 auto; background: #d1d5db; }
+.p-opt-green { background: #16a34a; box-shadow: 0 0 0 3px rgba(22,163,74,.25); }
+.p-opt-yellow { background: #f59e0b; box-shadow: 0 0 0 3px rgba(245,158,11,.25); }
+.p-opt-red { background: #dc2626; box-shadow: 0 0 0 3px rgba(220,38,38,.25); }
+.p-opt-gbox { min-height: 44px; display: flex; align-items: center; justify-content: center; }
+.p-opt-gift {
+  display: inline-block; padding: 4px 12px; border-radius: 8px; font-weight: 700; font-size: 13px;
+  animation: p-opt-drop .4s ease;
+}
+.p-opt-gift-v { background: #fdecec; color: #dc2626; border: 1.5px solid #f5c2c2; }
+.p-opt-gift-nil { background: #f3f4f6; color: #6b7280; border: 1.5px dashed #9ca3af; }
+.p-opt-gift-d { background: #e8f7ee; color: #16a34a; border: 1.5px solid #b5e0c5; }
+@keyframes p-opt-drop { from { transform: translateY(-16px); opacity: 0; } to { transform: none; opacity: 1; } }
+.p-opt-lane { font-size: 12px; font-weight: 700; color: #475569; background: #eef2f8; border-radius: 7px; padding: 4px 6px; min-height: 32px; display: flex; align-items: center; justify-content: center; }
+.p-opt-shake { animation: p-opt-shake .4s ease 4; border-color: #dc2626; }
+@keyframes p-opt-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.p-opt-crash {
+  display: none; background: #dc2626; color: #fff; font-weight: 700; font-size: 13.5px;
+  border-radius: 9px; padding: 8px 14px; text-align: center;
+  font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+.p-opt-show { display: block; animation: p-opt-flash .5s ease 3; }
+@keyframes p-opt-flash { 50% { opacity: .35; } }
+.p-opt-caption { font-size: 13px; color: #0a84ff; font-weight: 600; min-height: 20px; }
+.p-opt-lamp { transition: background .25s ease, box-shadow .25s ease; }
+@media (max-width: 640px) {
+  .p-opt-gate { flex-basis: 100%; }
+}
+</style>
+</head>
+<body data-layer="l1" data-module="swift-basics" data-point="swift-optionals">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L1 入门 · Swift 语言基础</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>可选类型与安全解包</h1>
+    <div class="tag-row">
+      <span class="tag tag-hf">面试高频</span>
+    </div>
+    <p class="kp-meta">Swift 语言基础 · 预计 20 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>Optional（可选类型）是一个「可能空着」的盒子：打开它，里面要么真有值，要么明确写着空（<code>nil</code>）。类型上加一个 <code>?</code> 就是可选类型，如 <code>String?</code>。Swift 用类型系统逼你：用值之前，必须先「打开检查」。</p>
+    <p>为什么需要它？「查无此人」的处理时机越早越好。Objective-C 时代向空值发消息会静默出错、排查半天；Swift 把「可能没有」直接写进类型里，编译器强制你处理，一整类空值崩溃从根上消失。</p>
+    <p>怎么用？四件套加一个场景意识：</p>
+    <ol>
+      <li>声明：<code>var nickname: String? = nil</code>；任何类型加 <code>?</code> 都变成可选。</li>
+      <li><code>if let</code>：有值就解包绑定给一个新名字，在这个 <code>if</code> 里放心用；没值走 <code>else</code>。</li>
+      <li><code>guard let</code>：守卫式解包——没值就提前退出（return），有值则绑定后的变量在后面整段代码里都能用，主逻辑不用嵌套。</li>
+      <li><code>??</code>（空值合并运算符）：空了就当场给个默认值，一行搞定兜底。</li>
+      <li><code>!</code> 强制解包：「我保证有值，直接开盒」——万一为空程序当场崩溃，只在 100% 确定有值时才用。</li>
+      <li>场景意识：字典取值、系统 API 的返回值大量是 Optional，这套解包手法每天都在用。</li>
+    </ol>
+    <p>第 3 节动画会把同一个可选值送进四台「解包闸机」：有值时全部放行，空值时命运大不同——有走旁路的、有提前退场的、有领到备用品的，还有一台直接炸给你看。</p>
+    <p>新手两个高频坑：一是以为 <code>nil</code> 是「盒子里装了个叫 nil 的东西」——不对，nil 是「盒子明确标注为空」，盒子和空盒都是类型的一部分；二是图省事到处用 <code>!</code>——它不是解包，是赌一把。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：可能空着的快递柜</strong><p><code>String?</code> 是一个可能空着的柜子。<code>if let</code> = 开柜前先看取件码短信，有码再开门；<code>guard let</code> = 大楼安保查证，没证件当场请出大楼（提前 return），有证件放行后「一路通行」；<code>??</code> = 柜子空着就转告一句「礼品已发完，给您补发赠品」（兜底默认值）；<code>!</code> = 不看短信直接撬柜门——柜里有货没事，是空柜当场「爆炸」（崩溃）。→ 映射：四种解包方式各自的适用场景与后果。边界：Swift 的 <code>nil</code> 是「盒子明确标注为空」，不是「盒子里装了一个叫 nil 的东西」，盒子和空盒都是类型的一部分。</p></div>
+    <div class="analogy-card"><strong>类比 2：食堂的「售罄」牌子</strong><p>窗口挂着售罄牌（nil）时，正常人会换一家（?? 兜底）或先看牌子再排队（if let）；硬当有饭直接刷卡（!）就是自找尴尬。→ 映射：强调 <code>!</code> 是「无视提示赌一把」，风险写在了符号里。边界：售罄牌只有「有饭/没饭」两态，Swift 的 Optional 还能用 <code>if let</code> 把值顺手绑定出来直接用，比牌子多一步「取出」。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-optionals-stage">
+        <!-- 分镜 1：投有值盒，四台闸机全绿、依次拆封放行 -->
+        <!-- 分镜 2：投 nil 空盒，else 旁路 / 提前退出 / 默认兜底 / 强制解包崩溃 -->
+        <!-- 崩溃横幅还原真实报错文案：Fatal error: Unexpectedly found nil ... -->
+        <div class="p-opt-scene">
+          <div class="p-opt-top">
+            <span class="p-opt-chute">⬇️ 投递口</span>
+            <label class="p-opt-picker">盒中内容（有值盒）：
+              <select id="p-opt-value">
+                <option value="小D">小D</option>
+                <option value="Swift">Swift</option>
+                <option value="iOS">iOS</option>
+              </select>
+            </label>
+          </div>
+          <div class="p-opt-gates">
+            <div class="p-opt-gate" id="p-opt-gate0">
+              <div class="p-opt-gtitle">if let</div>
+              <div class="p-opt-gcode">if let x = opt {}</div>
+              <div class="p-opt-lamp" id="p-opt-lamp0"></div>
+              <div class="p-opt-gbox" id="p-opt-box0">…</div>
+              <div class="p-opt-lane" id="p-opt-lane0">待命</div>
+            </div>
+            <div class="p-opt-gate" id="p-opt-gate1">
+              <div class="p-opt-gtitle">guard let</div>
+              <div class="p-opt-gcode">guard let x = opt else { return }</div>
+              <div class="p-opt-lamp" id="p-opt-lamp1"></div>
+              <div class="p-opt-gbox" id="p-opt-box1">…</div>
+              <div class="p-opt-lane" id="p-opt-lane1">待命</div>
+            </div>
+            <div class="p-opt-gate" id="p-opt-gate2">
+              <div class="p-opt-gtitle">?? 空值合并</div>
+              <div class="p-opt-gcode">opt ?? "游客"</div>
+              <div class="p-opt-lamp" id="p-opt-lamp2"></div>
+              <div class="p-opt-gbox" id="p-opt-box2">…</div>
+              <div class="p-opt-lane" id="p-opt-lane2">待命</div>
+            </div>
+            <div class="p-opt-gate" id="p-opt-gate3">
+              <div class="p-opt-gtitle">! 强制解包</div>
+              <div class="p-opt-gcode">opt!</div>
+              <div class="p-opt-lamp" id="p-opt-lamp3"></div>
+              <div class="p-opt-gbox" id="p-opt-box3">…</div>
+              <div class="p-opt-lane" id="p-opt-lane3">待命</div>
+            </div>
+          </div>
+          <div class="p-opt-crash" id="p-opt-crash">Fatal error: Unexpectedly found nil while unwrapping an Optional value</div>
+          <div class="p-opt-caption" id="p-opt-caption">…</div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-opt-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-opt-b-value">投有值盒</button>
+        <button type="button" class="demo-btn" id="p-opt-b-nil">投空盒</button>
+        <button type="button" class="demo-btn" id="p-opt-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：同一个可选值送进四台解包闸机——有值时四台全绿放行；换成 nil 空盒再看：if let 走 else 旁路、guard let 提前退场、?? 当场换默认礼盒、! 闪红震动打出崩溃横幅。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>// Optional: 一个"可能空着"的盒子
+var nickname: String? = nil     // 现在是空(nil)
+nickname = "小D"                // 现在有值
+
+// 1. if let: 有值才解包, 绑定的名字只在 if 里用
+if let name = nickname {        // Swift 5.7+ 也可简写 if let nickname
+    print("你好, \(name)")      // name 保证有值
+} else {
+    print("还没设置昵称")
+}
+
+// 2. guard let: 没值提前退出, 有值后整段代码都能用
+func showProfile(nickname: String?) {
+    guard let nickname else {   // Swift 5.7+ 简写
+        return                  // 没值: 在这里"离场"
+    }
+    print("个人主页: \(nickname)")   // 之后随便用, 不用嵌套
+}
+showProfile(nickname: nickname)
+
+// 3. ?? 空值合并: 空了就给默认值, 一行兜底
+let display = nickname ?? "游客"
+print(display)                  // 小D
+
+// 4. 强制解包 ! : 空了直接崩溃, 100% 确定才用
+let forced = nickname!
+print(forced)                   // 小D (此刻确实有值)</code></pre>
+    <p style="font-size:14px; color:#475569;">运行结果对照：<code>print("你好, \(name)")</code> 输出「你好, 小D」；<code>showProfile</code> 输出「个人主页: 小D」；<code>display</code> 与 <code>forced</code> 都是「小D」。若把 <code>nickname</code> 改回 nil，只有 <code>??</code> 会打印「游客」，<code>nickname!</code> 那行会当场崩溃。</p>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "已知 var score: Int? = nil，下列哪一行既不报编译错误、运行时也不会崩溃？",
+      "options": [
+        "print(score + 1)",
+        "print(score!)",
+        "print(score ?? 0)",
+        "let x: Int = score"
+      ],
+      "answer": 2,
+      "explain": {
+        "0": "错误，可选值不能直接参与运算，编译器直接报类型错误，必须先解包。",
+        "1": "错误，编译能通过，但 score 是 nil，强制解包在运行时立刻崩溃。",
+        "2": "正确，?? 在值为 nil 时提供默认值 0，既合法又安全。",
+        "3": "错误，Int? 不能直接赋给 Int，类型不匹配，编译报错。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "guard let 和 if let 都能安全解包，所以两者可以随意互换，没有实质区别。",
+      "answer": false,
+      "explain": {
+        "true": "选「正确」不对：两者的作用域差异是实质性的——guard let 绑定的值在其后的整段作用域都可用，且强制「没值就提前退出」。",
+        "false": "正确。guard let 适合放在函数开头做主流程校验；if let 绑定的值只在 if 分支内有效，用它做主校验会让正常逻辑全部嵌进一层大括号里。互换虽然常常能编译，但代码结构和出错时的退出路径完全不同。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "为什么说 Optional 把「空值问题」从运行时提前到了编译期？以 score: Int? 为例说明。",
+      "keywords": ["类型", "编译", "解包", "运行时"],
+      "reference": "Optional 把「可能有值、可能没有」写进了类型本身，编译器看到 Int? 就禁止你直接把它当 Int 用，必须先解包——于是「忘判空就使用」这类错误在写代码时就被拦下，而不是等上线后崩溃才发现。只有 ! 强制解包保留了运行时崩溃的可能，因为它绕过了检查，所以要慎用。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/swift-basics/swift-vars.html">变量、常量与基本类型</a><span class="rel-why">Optional 的本质是「已知类型 + 可能缺失」两个概念叠加，先懂类型系统，才有资格讨论「类型的缺口」。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l1-basics/swift-basics/swift-oop.html">类、结构体与枚举</a><span class="rel-why">类与结构体的属性经常是可选的，本课的四件套手法是它们的安全带。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l2-advanced/networking-json/codable-json.html">Codable 与 JSON 解析</a><span class="rel-why">JSON 某个字段可能缺失，解码出的也全是可选值——解包手法天天要用。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">if let 试一试，guard let 拦一拦，?? 兜个底，! 是赌一把</p>
+      <p style="margin-top:10px; font-size:14px; color:#475569;">配套记忆卡：可选值「先打开检查再使用」；四种手法各管一幕——绑定、守卫、兜底、强拆；! 留给 100% 确定的场合。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（Optional 是 Swift 的「身份证问题」必考；从候选人习惯用哪种解包方式能直接看出工程素养）</p>
+      <div class="followup"><strong>可能的追问：</strong>Optional 的本质是什么？</div>
+      <div class="followup"><strong>可能的追问：</strong>什么场景下用 ! 是可以接受的？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>Optional 本质是一个枚举——case none 与 case some(Wrapped)，这也顺带解释了字典取值为什么返回 Optional；! 可接受的场景是存在程序不变量保证必有值、且崩溃好过静默出错的场合（如界面控件连接、测试代码），日常业务代码应避免。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：函数与变量名加 p_opt_ 前缀。无 console 报错；重置恢复初始状态；重放前清理定时器。 */
+(function () {
+  'use strict';
+  var p_opt_timers = [];
+  function p_opt_get(id) { return document.getElementById(id); }
+  function p_opt_at(fn, ms) { p_opt_timers.push(setTimeout(fn, ms)); }
+  function p_opt_clearTimers() {
+    for (var i = 0; i < p_opt_timers.length; i++) clearTimeout(p_opt_timers[i]);
+    p_opt_timers = [];
+  }
+  function p_opt_cap(t) { p_opt_get('p-opt-caption').textContent = t; }
+  /* 信号灯：gray（默认） / green / yellow / red 四态 */
+  function p_opt_lamp(i, color) {
+    p_opt_get('p-opt-lamp' + i).className = 'p-opt-lamp' + (color ? ' p-opt-' + color : '');
+  }
+  function p_opt_box(i, html) { p_opt_get('p-opt-box' + i).innerHTML = html; }
+  function p_opt_lane(i, text) { p_opt_get('p-opt-lane' + i).textContent = text; }
+  function p_opt_reset() {
+    p_opt_clearTimers();
+    for (var i = 0; i < 4; i++) {
+      p_opt_lamp(i, '');
+      p_opt_box(i, '…');
+      p_opt_lane(i, '待命');
+      p_opt_get('p-opt-gate' + i).classList.remove('p-opt-shake');
+    }
+    p_opt_get('p-opt-crash').classList.remove('p-opt-show');
+    p_opt_cap('点「▶ 播放」：先投有值盒，再投 nil 空盒，对比四台闸机的反应');
+  }
+  /* 分镜 1：有值盒，四台闸机全部绿灯放行 */
+  function p_opt_runValue() {
+    var v = p_opt_get('p-opt-value').value;
+    p_opt_cap('投入有值盒「' + v + '」——四台闸机全部放行');
+    p_opt_at(function () {
+      p_opt_lamp(0, 'green');
+      p_opt_box(0, '<span class="p-opt-gift p-opt-gift-v">🎀 ' + v + '（拆封）</span>');
+      p_opt_lane(0, '通过 → 继续执行');
+      p_opt_cap('if let：有值，拆封绑定 x，在 if 里放心用');
+    }, 200);
+    p_opt_at(function () {
+      p_opt_lamp(1, 'green');
+      p_opt_box(1, '<span class="p-opt-gift p-opt-gift-v">🎀 ' + v + '（放行）</span>');
+      p_opt_lane(1, '通过 → 一路通行');
+      p_opt_cap('guard let：有值，后面整段代码都能用');
+    }, 1000);
+    p_opt_at(function () {
+      p_opt_lamp(2, 'green');
+      p_opt_box(2, '<span class="p-opt-gift p-opt-gift-v">🎀 ' + v + '</span>');
+      p_opt_lane(2, '有值 → 直接用它');
+      p_opt_cap('??：有值就直接取值，一行搞定');
+    }, 1800);
+    p_opt_at(function () {
+      p_opt_lamp(3, 'green');
+      p_opt_box(3, '<span class="p-opt-gift p-opt-gift-v">🎀 ' + v + '（赌赢了）</span>');
+      p_opt_lane(3, '通过（这次没炸）');
+      p_opt_cap('!：确有值，撬开没事——但你每次都在赌');
+    }, 2600);
+    p_opt_at(function () {
+      p_opt_cap('有值时：四种方式都能拿到值，区别要到空盒那一局才显现');
+    }, 3400);
+  }
+  /* 分镜 2：nil 空盒，命运大不同 */
+  function p_opt_runNil() {
+    p_opt_cap('投入 nil 空盒——四台闸机命运大不同');
+    p_opt_at(function () {
+      p_opt_lamp(0, 'yellow');
+      p_opt_box(0, '<span class="p-opt-gift p-opt-gift-nil">nil 空盒</span>');
+      p_opt_lane(0, '绑定失败 → 走 else 旁路');
+      p_opt_cap('if let：绑定失败，改走 else');
+    }, 200);
+    p_opt_at(function () {
+      p_opt_lamp(1, 'red');
+      p_opt_box(1, '<span class="p-opt-gift p-opt-gift-nil">nil 空盒</span>');
+      p_opt_lane(1, '没值 → 提前退出（return）');
+      p_opt_cap('guard let：没值就 return，后面的代码碰不到它');
+    }, 1100);
+    p_opt_at(function () {
+      p_opt_lamp(2, 'green');
+      p_opt_box(2, '<span class="p-opt-gift p-opt-gift-d">🎁 游客（默认值）</span>');
+      p_opt_lane(2, '空了 → 当场换默认值放行');
+      p_opt_cap('??：空了就给默认值，礼盒照常出门');
+    }, 2000);
+    p_opt_at(function () {
+      p_opt_lamp(3, 'red');
+      p_opt_box(3, '<span class="p-opt-gift p-opt-gift-nil">nil 空盒</span>');
+      p_opt_lane(3, '空盒硬撬 → 崩溃');
+      p_opt_get('p-opt-gate3').classList.add('p-opt-shake');
+      p_opt_get('p-opt-crash').classList.add('p-opt-show');
+      p_opt_cap('!：空盒硬撬 = 崩溃');
+    }, 2900);
+    p_opt_at(function () {
+      p_opt_get('p-opt-crash').classList.remove('p-opt-show');
+      p_opt_cap('结论：空值一局，?? 给了体面的出路，! 直接爆炸');
+    }, 4400);
+  }
+  function p_opt_playAll() {
+    p_opt_reset();
+    p_opt_runValue();
+    p_opt_at(p_opt_runNil, 4200);
+  }
+  /* 按钮绑定：播放全流程 / 投有值盒 / 投空盒 / 重置 */
+  p_opt_get('p-opt-play').addEventListener('click', p_opt_playAll);
+  p_opt_get('p-opt-b-value').addEventListener('click', function () { p_opt_reset(); p_opt_runValue(); });
+  p_opt_get('p-opt-b-nil').addEventListener('click', function () { p_opt_reset(); p_opt_runNil(); });
+  p_opt_get('p-opt-reset').addEventListener('click', p_opt_reset);
+  /* 初始画面 */
+  p_opt_reset();
+})();
+</script>
+</body>
+</html>

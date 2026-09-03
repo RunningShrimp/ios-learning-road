@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>响应式编程与 Combine · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-combine-intro- */
+/* 管道高度预留废料桶下落空间，小球沿顶部轨道滑动 */
+.p-combine-intro-topbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+.p-combine-intro-caption { flex:1 1 260px; font-size:13px; color:#334155; background:#fff; border:1px dashed #b9c8de; border-radius:8px; padding:8px 10px; min-height:20px; }
+.p-combine-intro-fbtn { border:1px solid #0a84ff; background:#fff; color:#0a84ff; border-radius:999px; padding:4px 12px; font-size:12.5px; cursor:pointer; }
+.p-combine-intro-fbtn.p-combine-intro-fon { background:#0a84ff; color:#fff; }
+.p-combine-intro-lane { display:flex; align-items:stretch; gap:10px; }
+.p-combine-intro-port { flex:0 0 108px; display:flex; flex-direction:column; justify-content:center; text-align:center; border:2px solid #0a84ff; border-radius:10px; background:#eff6ff; color:#1e40af; font-size:13px; padding:8px 4px; }
+.p-combine-intro-port span { font-size:11px; color:#475569; margin-top:4px; }
+.p-combine-intro-pipe { flex:1 1 240px; position:relative; height:158px; }
+.p-combine-intro-rail { position:absolute; left:0; right:0; top:42px; height:2px; background:#cbd5e1; border-radius:2px; }
+.p-combine-intro-station { position:absolute; top:6px; transform:translateX(-50%); width:104px; border:1.5px solid #7c3aed; border-radius:8px; background:#faf5ff; color:#5b21b6; text-align:center; font-size:11.5px; padding:4px 2px; z-index:1; }
+.p-combine-intro-station b { display:block; font-size:12.5px; }
+.p-combine-intro-scrap { position:absolute; left:56%; top:104px; transform:translateX(-50%); width:132px; border:1.5px dashed #94a3b8; border-radius:8px; background:#f8fafc; color:#64748b; text-align:center; font-size:11.5px; padding:4px 2px; transition:box-shadow .3s; }
+.p-combine-intro-scrap span { display:block; font-size:10.5px; }
+.p-combine-intro-scrap.p-combine-intro-hit { box-shadow:0 0 0 3px rgba(148,163,184,.45); }
+.p-combine-intro-ball { position:absolute; top:26px; left:2%; transform:translateX(-50%); width:34px; height:34px; border-radius:50%; background:#0a84ff; color:#fff; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; z-index:2; transition:left .8s ease-in-out, top .5s ease-in, opacity .5s, background .4s, transform .3s; }
+.p-combine-intro-ball.p-combine-intro-gray { background:#94a3b8; }
+.p-combine-intro-ball.p-combine-intro-flash { transform:translateX(-50%) scale(1.25); }
+.p-combine-intro-inbox { flex:0 0 148px; border:2px solid #16a34a; border-radius:10px; background:#f0fdf4; padding:8px; font-size:12px; color:#166534; }
+.p-combine-intro-inbox b { display:block; font-size:12.5px; margin-bottom:4px; }
+.p-combine-intro-inbox ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:4px; }
+.p-combine-intro-inrow { background:#fff; border:1px solid #86efac; border-radius:99px; padding:2px 8px; font-size:11.5px; animation:p-combine-intro-in .4s ease; }
+@keyframes p-combine-intro-in { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
+.p-combine-intro-bottom { margin-top:10px; text-align:center; font-size:12.5px; color:#64748b; background:#fff; border:1px dashed #b9c8de; border-radius:8px; padding:6px 10px; }
+.p-combine-intro-count { flex:0 0 auto; font-size:12px; font-weight:600; color:#0a84ff; background:#eff6ff; border:1px solid #93c5fd; border-radius:999px; padding:4px 10px; }
+.p-combine-intro-legend { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+.p-combine-intro-legend span { flex:1 1 150px; text-align:center; font-size:11.5px; color:#475569; background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:5px 4px; }
+.p-combine-intro-station.p-combine-intro-off { border-color:#e2e8f0; background:#f8fafc; color:#94a3b8; text-decoration:line-through; }
+</style>
+</head>
+<body data-layer="l3" data-module="reactive-modular" data-point="combine-intro">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L3 架构 · 响应式与组件化</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>响应式编程与 Combine</h1>
+    <div class="tag-row">
+      <span class="tag tag-adv">进阶</span>
+    </div>
+    <p class="kp-meta">响应式与组件化 · 预计 25 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>响应式编程是一种「<strong>订阅思维</strong>」：你不用反复去问“数据变了没”，而是留一个“收货地址”，数据一变就顺着管道自动流到你这里。Combine 是 Apple 官方的响应式框架，核心角色只有两个：<code>Publisher</code>（数据源，负责发货）和 <code>Subscriber</code>（订阅者，负责收货），中间可以接 Operator 加工数据。</p>
+    <p>为什么需要它？写 App 到处是“状态变了要刷新”——按钮点了、网络回来了、倒计时走了。传统写法每处变化都得手动调用刷新代码，漏一处就是 bug；状态一多，“到底是谁改了这个值”就查不清了。响应式把“状态变化”统一成<strong>随时间流动的数据流</strong>，变化自动推送给所有关心它的人，省掉大量手动同步。</p>
+    <p>怎么用（记住五步）：</p>
+    <ul>
+      <li>找到数据源，把它变成 Publisher：比如 <code>@Published</code> 属性、NotificationCenter 的 publisher、自定义的 <code>PassthroughSubject</code>。</li>
+      <li>管道中间用 Operator 加工：本课只点 <code>map</code>（转换值）和 <code>filter</code>（过滤值）这两个，够用了。</li>
+      <li>用 <code>sink</code> 订阅，在收到数据的地方更新 UI 或状态。</li>
+      <li>把订阅凭证 <code>AnyCancellable</code> 存进 <code>Set</code>——否则订阅立刻被释放、管道断流（新手第一大坑）。</li>
+      <li>MVVM 里最典型的落点：ViewModel 的 <code>@Published</code> 属性被 View 订阅，属性一变 UI 自动刷新。</li>
+    </ul>
+    <p>和 async/await 的关系一句话：两者都在解决“结果未来才有”的异步问题——await 是「要一个值，await 等它来」，订阅是「订一条流，值来了就推给你」；一次性结果适合前者，持续变化的状态流适合后者。数据小球怎么流过加工站？看第 3 节动画。</p>
+    <p>一句话收拢：<strong>状态即流</strong>——把任何“会变的东西”看成随时间流动的事件序列，Publisher 负责发、Operator 负责改、sink 负责收；这三步在下面动画里就是“发球 → 过两站 → 进收件箱”。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：订阅快递物流短信</strong><p>下单后你不用每小时查一次“快递到哪了”，而是留下手机号“订阅”物流通知——包裹「已揽收」「运输中」「已签收」，每次状态一变，短信自动推到手机。映射：快递公司是 Publisher，留手机号是订阅（subscribe），每条短信是 sink 里收到的一个值。<em>类比不成立的地方</em>：快递到「已签收」就结束（类似 Publisher 的 completion），而 App 里的数据流可以长期不断；而且快递只是“事后通知”，Combine 还能在中间接 Operator 加工数据——快递公司可不会帮你把包裹先拆开改一改再送。</p></div>
+    <div class="analogy-card"><strong>类比 2：净水流水线</strong><p>自来水从源头流出，先过过滤器（filter 滤掉杂质），再过加矿机（map 改变成分），最后到你家水龙头（Subscriber）。管道上的每一站就是管道式写的 Operator，水只朝一个方向流。<em>类比不成立的地方</em>：水管里的水是连续的，而 Combine 流的是“一个一个离散的事件”，不是连绵不断的液体。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-combine-intro-stage">
+        <div class="p-combine-intro-topbar">
+          <span class="p-combine-intro-caption" id="p-combine-intro-cap">点「▶ 播放」：看数据小球从 Publisher 出发，经 map 加工、filter 筛选，落进 Subscriber 收件箱</span>
+          <button type="button" class="p-combine-intro-fbtn p-combine-intro-fon" id="p-combine-intro-ftoggle">filter 站：开（只放 20 的倍数）</button>
+          <span class="p-combine-intro-count" id="p-combine-intro-count">已发射 0 ｜ 收到 0 ｜ 拦下 0</span>
+        </div>
+        <div class="p-combine-intro-lane">
+          <div class="p-combine-intro-port"><b>Publisher</b><span>状态变化产生事件</span></div>
+          <div class="p-combine-intro-pipe" id="p-combine-intro-pipe">
+            <i class="p-combine-intro-rail"></i>
+            <div class="p-combine-intro-station" style="left:26%;"><b>map 站</b>加工：每个值 ×10</div>
+            <div class="p-combine-intro-station" style="left:56%;" id="p-combine-intro-fstation"><b>filter 站</b>筛选：只要 20 的倍数</div>
+            <div class="p-combine-intro-scrap" id="p-combine-intro-scrap">🗑 废料桶<span>被 filter 拦下的值</span></div>
+          </div>
+          <div class="p-combine-intro-inbox"><b>Subscriber 收件箱</b><ul id="p-combine-intro-inlist"></ul></div>
+        </div>
+        <div class="p-combine-intro-legend">
+          <span>① Publisher 发：状态变化产生事件</span>
+          <span>② Operator 改：map 加工 · filter 筛选</span>
+          <span>③ Subscriber 收：sink 里更新 UI</span>
+        </div>
+        <div class="p-combine-intro-bottom">数据 = 随时间流动的事件序列：你只订阅了一次，之后数据自己流过来</div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-combine-intro-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-combine-intro-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：蓝色数据小球每隔约 1.6 秒从 Publisher 发射一枚，进 map 站数值 ×10，再过 filter 站——不是 20 的倍数就变灰掉进废料桶，通过的就滑进右侧收件箱并追加一行“收到 xx”；用右上按钮关掉 filter 站，对比收到的数据差异。</p>
+      <p class="demo-note">对照实验：先开着 filter 站播一轮（收件箱只有 20 / 40 / 60），再关掉 filter 站播一轮（10~60 全进收件箱）——Operator 决定“什么值能到达订阅者”，而订阅本身从头到尾只做了一次。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>import Combine
+
+// 1. 创建一条“数据水管”：Subject 既能发数据，本身也是 Publisher
+let counter = PassthroughSubject&lt;Int, Never&gt;()
+
+// 2. 订阅凭证必须保存：不保存，订阅马上被释放、管道断流（新手第一大坑）
+var bag = Set&lt;AnyCancellable&gt;()
+
+// 3. 订阅：中间用 Operator 加工数据（map 转换、filter 过滤，点到为止）
+counter
+    .map { $0 * 10 }               // 加工站：每个数 ×10
+    .filter { $0 % 20 == 0 }       // 筛选站：只要 20 的倍数
+    .sink { value in               // 终点：数据到达时执行
+        print("收到: \(value)")
+    }
+    .store(in: &amp;bag)
+
+// 4. 发送数据：状态一变，事件自动流向订阅者，无需手动逐处调用刷新
+counter.send(1)   // map 后是 10，被 filter 拦下
+counter.send(2)   // map 后是 20，通过筛选，打印“收到: 20”
+counter.send(3)   // map 后是 30，通过筛选，打印“收到: 30”</code></pre>
+    <p>新手第一大坑：忘了最后一步 <code>.store(in: &amp;bag)</code>——AnyCancellable 没人持有，订阅语句执行完立刻被释放，<code>sink</code> 一次都不会执行，管道直接断流。</p>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "在 Combine 中，把订阅返回的 AnyCancellable 存入 Set，主要是为了什么？",
+      "options": [
+        "让 Operator 执行得更快",
+        "防止订阅对象被释放导致数据流提前断掉",
+        "让 Publisher 强制在主线程上执行",
+        "请求失败时自动重试"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错。AnyCancellable 与执行性能无关，它只是订阅生命周期的「凭证」。",
+        "1": "对。AnyCancellable 被释放时会取消订阅；不把它存进 Set（或属性），sink 闭包马上失效，管道断流——这是新手第一大坑。",
+        "2": "错。线程调度由 receive(on:) 这类 Operator 控制，与存不存凭证无关。",
+        "3": "错。自动重试是 retry Operator 的职责，和存储凭证无关。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「async/await 和 Combine 都是处理异步的手段：一次性取一个结果用 async/await 更顺手，持续变化的状态流用订阅（Combine）更合适。」",
+      "answer": true,
+      "explain": {
+        "true": "对。await 是「被动等一个值」，订阅是「持续接收推来的事件流」，各有所长：一次性单值结果适合 await，持续多值的状态流适合订阅。",
+        "false": "不对。常见误解是说成「Combine 已被 async/await 完全取代、任何场景都不该用」——面对持续多值的状态流，订阅模型反而更自然。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "产品要求：搜索框每输入一个字符就刷新一次结果。请用「数据流思维」描述你会怎么组织这段逻辑（不要求完整代码）。",
+      "keywords": ["文本变化当作流", "Publisher", "Operator 加工", "filter", "sink"],
+      "reference": "把「输入框文本变化」看成一条随时间流动的事件流（Publisher），中间接 Operator 加工：先做映射转换，再用 filter 挡掉无意义的触发（比如输入太短、和上一次相同），最后用 sink 订阅，在收到事件的地方发起刷新。这样刷新逻辑只写一次，输入一变自动触发，不需要在各处手动调用刷新。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l2-advanced/concurrency-gcd/swift-concurrency.html">async/await 与 actor</a><span class="rel-why">先体会“异步回调为什么会乱”，才懂 Combine 在解决什么、它与 await 如何分工。</span></div>
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l3-architecture/architecture-patterns/mvvm-pattern.html">MVVM 与数据绑定</a><span class="rel-why">Combine 最典型的落点就是 ViewModel 的 @Published 驱动 View 刷新，不懂 MVVM 就不知道它用在哪。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">「发→改→收，凭证别丢」——Publisher 发、Operator 改、sink 收，AnyCancellable 要存进 Set。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（不是每场必问，但中高级岗位聊到响应式、MVVM 绑定、SwiftUI 时常拿它开场；初级岗位会基本概念即可）</p>
+      <div class="followup"><strong>可能的追问：</strong>Combine 和 async/await 各适合什么场景？</div>
+      <div class="followup"><strong>可能的追问：</strong>@Published 和 objectWillChange 是什么关系？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>能说出“一次性单值结果适合 await、持续多值状态流适合订阅”并举例，即可加分。@Published 属性一变，会自动触发所在 ObservableObject 的 objectWillChange 通知，相当于帮你手动 send 的语法糖。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：数据小球流过 map/filter 管道落进订阅者收件箱（p_combine_intro_ 前缀） */
+(function () {
+  'use strict';
+  var p_combine_intro_timers = [];
+  var p_combine_intro_emit = null;
+  var p_combine_intro_running = false;
+  var p_combine_intro_paused = false;
+  var p_combine_intro_n = 0;
+  var p_combine_intro_filterOn = true;
+  var p_combine_intro_balls = [];
+  var p_combine_intro_stat = { sent: 0, got: 0, blocked: 0 };
+  var $ = function (id) { return document.getElementById('p-combine-intro-' + id); };
+  var p_combine_intro_playBtn = $('play');
+  var p_combine_intro_resetBtn = $('reset');
+  var p_combine_intro_ftoggle = $('ftoggle');
+  var p_combine_intro_fstation = $('fstation');
+  var p_combine_intro_count = $('count');
+  var p_combine_intro_cap = $('cap');
+  var p_combine_intro_pipe = $('pipe');
+  var p_combine_intro_inlist = $('inlist');
+  var p_combine_intro_scrap = $('scrap');
+  var p_combine_intro_defaultCap = '点「▶ 播放」：看数据小球从 Publisher 出发，经 map 加工、filter 筛选，落进 Subscriber 收件箱';
+
+  function p_combine_intro_after(d, fn) {
+    var t = setTimeout(fn, d);
+    p_combine_intro_timers.push(t);
+    return t;
+  }
+  function p_combine_intro_clearTimers() {
+    p_combine_intro_timers.forEach(function (t) { clearTimeout(t); });
+    p_combine_intro_timers = [];
+    if (p_combine_intro_emit) { clearInterval(p_combine_intro_emit); p_combine_intro_emit = null; }
+  }
+  function p_combine_intro_capSet(t) { if (p_combine_intro_cap) p_combine_intro_cap.textContent = t; }
+
+  function p_combine_intro_renderStat() {
+    if (p_combine_intro_count) {
+      p_combine_intro_count.textContent = '已发射 ' + p_combine_intro_stat.sent + ' ｜ 收到 ' + p_combine_intro_stat.got + ' ｜ 拦下 ' + p_combine_intro_stat.blocked;
+    }
+  }
+
+  function p_combine_intro_addRow(text) {
+    if (!p_combine_intro_inlist) return;
+    var li = document.createElement('li');
+    li.className = 'p-combine-intro-inrow';
+    li.textContent = text;
+    p_combine_intro_inlist.appendChild(li);
+    while (p_combine_intro_inlist.children.length > 6) p_combine_intro_inlist.removeChild(p_combine_intro_inlist.firstChild);
+    p_combine_intro_stat.got += 1;
+    p_combine_intro_renderStat();
+  }
+
+  function p_combine_intro_launch(n) {
+    var ball = document.createElement('div');
+    ball.className = 'p-combine-intro-ball';
+    ball.textContent = String(n);
+    p_combine_intro_pipe.appendChild(ball);
+    p_combine_intro_balls.push(ball);
+    p_combine_intro_stat.sent += 1;
+    p_combine_intro_renderStat();
+    p_combine_intro_capSet('发射事件 ' + n + '：源头状态变了，事件进入管道');
+    p_combine_intro_after(60, function () { ball.style.left = '26%'; });
+    p_combine_intro_after(950, function () {
+      ball.textContent = String(n * 10);
+      ball.classList.add('p-combine-intro-flash');
+      p_combine_intro_capSet('map 站加工：' + n + ' × 10 = ' + (n * 10));
+    });
+    p_combine_intro_after(1500, function () {
+      ball.classList.remove('p-combine-intro-flash');
+      ball.style.left = '56%';
+    });
+    p_combine_intro_after(2350, function () {
+      var v = n * 10;
+      var pass = !p_combine_intro_filterOn || (v % 20 === 0);
+      if (pass) {
+        p_combine_intro_capSet('filter 站：' + v + ' 通过筛选，飞向订阅者');
+        ball.style.left = '88%';
+        p_combine_intro_after(850, function () {
+          ball.style.opacity = '0';
+          p_combine_intro_addRow('收到 ' + v);
+          p_combine_intro_capSet('Subscriber 收到 ' + v + ' —— 订阅一次，数据自己流过来');
+          p_combine_intro_after(400, function () {
+            if (ball.parentNode) ball.parentNode.removeChild(ball);
+          });
+        });
+      } else {
+        p_combine_intro_capSet('filter 站：' + v + ' 不是 20 的倍数，拦下 → 变灰掉进废料桶');
+        p_combine_intro_stat.blocked += 1;
+        p_combine_intro_renderStat();
+        ball.classList.add('p-combine-intro-gray');
+        ball.style.top = '98px';
+        p_combine_intro_after(500, function () { ball.style.opacity = '0'; });
+        p_combine_intro_after(950, function () {
+          if (ball.parentNode) ball.parentNode.removeChild(ball);
+        });
+        if (p_combine_intro_scrap) {
+          p_combine_intro_scrap.classList.add('p-combine-intro-hit');
+          p_combine_intro_after(700, function () { p_combine_intro_scrap.classList.remove('p-combine-intro-hit'); });
+        }
+      }
+    });
+  }
+
+  function p_combine_intro_emitBall() {
+    if (p_combine_intro_n >= 6) {
+      if (p_combine_intro_emit) { clearInterval(p_combine_intro_emit); p_combine_intro_emit = null; }
+      p_combine_intro_running = false;
+      if (p_combine_intro_playBtn) p_combine_intro_playBtn.textContent = '▶ 再来一遍';
+      p_combine_intro_capSet('一轮结束：订阅一次，值源源不断流过来。点「再来一遍」，或关掉 filter 站对比收件箱差异');
+      return;
+    }
+    p_combine_intro_n += 1;
+    p_combine_intro_launch(p_combine_intro_n);
+  }
+
+  function p_combine_intro_clearVisual() {
+    p_combine_intro_balls.forEach(function (b) { if (b.parentNode) b.parentNode.removeChild(b); });
+    p_combine_intro_balls = [];
+    if (p_combine_intro_inlist) p_combine_intro_inlist.innerHTML = '';
+    p_combine_intro_stat = { sent: 0, got: 0, blocked: 0 };
+    p_combine_intro_renderStat();
+    p_combine_intro_n = 0;
+  }
+
+  function p_combine_intro_reset() {
+    p_combine_intro_clearTimers();
+    p_combine_intro_running = false;
+    p_combine_intro_paused = false;
+    p_combine_intro_clearVisual();
+    p_combine_intro_capSet(p_combine_intro_defaultCap);
+    if (p_combine_intro_playBtn) p_combine_intro_playBtn.textContent = '▶ 播放';
+  }
+
+  if (p_combine_intro_playBtn) p_combine_intro_playBtn.addEventListener('click', function () {
+    if (p_combine_intro_running) {
+      p_combine_intro_clearTimers();
+      p_combine_intro_running = false;
+      p_combine_intro_paused = true;
+      p_combine_intro_playBtn.textContent = '▶ 继续';
+      return;
+    }
+    if (!p_combine_intro_paused) p_combine_intro_clearVisual();
+    p_combine_intro_paused = false;
+    p_combine_intro_running = true;
+    p_combine_intro_playBtn.textContent = '⏸ 暂停';
+    p_combine_intro_emitBall();
+    p_combine_intro_emit = setInterval(p_combine_intro_emitBall, 1600);
+  });
+  if (p_combine_intro_resetBtn) p_combine_intro_resetBtn.addEventListener('click', p_combine_intro_reset);
+  if (p_combine_intro_ftoggle) p_combine_intro_ftoggle.addEventListener('click', function () {
+    p_combine_intro_filterOn = !p_combine_intro_filterOn;
+    p_combine_intro_ftoggle.textContent = p_combine_intro_filterOn ? 'filter 站：开（只放 20 的倍数）' : 'filter 站：关（全部放行）';
+    p_combine_intro_ftoggle.classList.toggle('p-combine-intro-fon', p_combine_intro_filterOn);
+    if (p_combine_intro_fstation) p_combine_intro_fstation.classList.toggle('p-combine-intro-off', !p_combine_intro_filterOn);
+    p_combine_intro_capSet(p_combine_intro_filterOn ? 'filter 站已开启：只放行 20 的倍数' : 'filter 站已关闭：所有值都放行，对比收件箱的差异');
+  });
+  p_combine_intro_clearVisual();
+})();
+</script>
+</body>
+</html>

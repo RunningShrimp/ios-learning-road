@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>闭包 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-clo- */
+.p-clo-scene { min-height: 330px; display: flex; gap: 12px; flex-wrap: wrap; }
+.p-clo-left, .p-clo-right { flex: 1 1 300px; border: 2px solid #dbe4f0; border-radius: 12px; background: #fbfdff; padding: 10px; position: relative; }
+.p-clo-ltitle { font-weight: 800; font-size: 13.5px; color: #475569; text-align: center; margin-bottom: 8px; }
+.p-clo-card {
+  font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 13px; font-weight: 600;
+  background: #1e2430; color: #7dd3fc; border-radius: 10px; padding: 12px 12px;
+  min-height: 66px; display: flex; align-items: center; justify-content: center; text-align: center;
+}
+.p-clo-cardanim { animation: p-clo-cardin .45s ease; }
+@keyframes p-clo-cardin { from { transform: translateX(22px); opacity: .2; } to { transform: none; opacity: 1; } }
+.p-clo-stations { display: flex; gap: 6px; margin-top: 10px; }
+.p-clo-station {
+  flex: 1; text-align: center; font-size: 11.5px; font-weight: 700; color: #94a3b8;
+  border: 1.5px dashed #dbe4f0; border-radius: 8px; padding: 5px 2px; background: #fff;
+}
+.p-clo-station.p-clo-active { color: #0a84ff; border: 1.5px solid #0a84ff; background: #e3f0ff; }
+.p-clo-rule { margin-top: 8px; font-size: 12.5px; font-weight: 700; color: #b45309; text-align: center; min-height: 20px; }
+.p-clo-card { word-break: break-all; }
+.p-clo-station { transition: color .3s, border-color .3s, background .3s; }
+/* 右舞台：捕获剧场 */
+.p-clo-stagebox { position: relative; min-height: 236px; }
+.p-clo-room {
+  position: absolute; left: 3%; top: 8px; width: 56%; border: 2px dashed #94a3b8;
+  border-radius: 10px; background: #fff; padding: 8px 10px; transition: opacity .7s, transform .7s;
+}
+.p-clo-roomname { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; font-weight: 700; color: #0a84ff; }
+.p-clo-count {
+  margin-top: 6px; display: inline-block; background: #3b82f6; color: #fff; font-weight: 700;
+  font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 13px;
+  border-radius: 8px; padding: 4px 12px;
+}
+.p-clo-count.p-clo-glow { animation: p-clo-glow .8s ease 2; }
+@keyframes p-clo-glow { 50% { box-shadow: 0 0 0 6px rgba(59,130,246,.35); } }
+.p-clo-count.p-clo-pulse { animation: p-clo-pulse .4s ease; }
+@keyframes p-clo-pulse { 40% { transform: scale(1.15); } }
+.p-clo-done { opacity: .38; transform: translateY(14px); }
+.p-clo-bag { position: absolute; right: 5%; top: 6px; font-size: 36px; text-align: center; line-height: 1.1; }
+.p-clo-bagname { display: block; font-size: 11.5px; color: #92400e; font-weight: 700; }
+.p-clo-wire {
+  position: absolute; left: 34%; right: 16%; top: 34px; height: 3px; border-radius: 2px;
+  background: linear-gradient(90deg, #f59e0b, #d97706); display: none; transform-origin: left center;
+}
+.p-clo-wire.p-clo-on { display: block; animation: p-clo-wiregrow .6s ease; }
+@keyframes p-clo-wiregrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.p-clo-actor { position: absolute; left: 42%; top: 96px; font-size: 26px; text-align: center; line-height: 1.2; }
+.p-clo-actorname { display: block; font-size: 12px; font-weight: 700; color: #475569; }
+.p-clo-right .p-clo-ltitle { letter-spacing: 1px; }
+.p-clo-rtag { position: absolute; left: 3%; right: 3%; bottom: 4px; text-align: center; font-size: 12.5px; font-weight: 700; color: #b45309; min-height: 22px; }
+.p-clo-caption { font-size: 13px; color: #0a84ff; font-weight: 600; min-height: 20px; margin-top: 8px; }
+.p-clo-flag { font-size: 12px; color: #64748b; text-align: center; margin-top: 6px; }
+.p-clo-left:hover, .p-clo-right:hover { border-color: #bcd8fb; }
+.p-clo-room::after {
+  content: '出生地：作用域'; display: block; margin-top: 6px;
+  font-size: 11px; color: #94a3b8;
+}
+.p-clo-bag { transition: transform .4s ease; }
+.p-clo-wire.p-clo-on ~ .p-clo-bag { transform: translateY(4px); }
+.p-clo-actor { animation: p-clo-actorin .8s ease 1; }
+@keyframes p-clo-actorin { from { transform: translateX(-40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (max-width: 640px) {
+  .p-clo-left, .p-clo-right { flex-basis: 100%; }
+}
+</style>
+</head>
+<body data-layer="l1" data-module="swift-basics" data-point="swift-closures">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L1 入门 · Swift 语言基础</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>闭包</h1>
+    <div class="tag-row">
+      <span class="tag tag-hf">面试高频</span>
+      <span class="tag tag-adv">进阶</span>
+    </div>
+    <p class="kp-meta">Swift 语言基础 · 预计 25 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>闭包是「没有名字的小函数」：把一段代码装进花括号，就能像值一样存进变量、当参数传来传去。它还带一个特殊能力——能记住并使用它「出生地点」的变量，哪怕出生地已经解散。</p>
+    <p>为什么需要它？iOS 开发里到处是「某件事发生之后做什么」：按钮按下后、网络数据回来后、动画结束后。系统只提供时机，不知道你想干什么，于是把「要做的事」写成闭包当参数传给系统——这是 Swift 回调的基本形态。</p>
+    <p>怎么用？五条主线：</p>
+    <ol>
+      <li>完整形态：<code>{ (参数) -&gt; 返回类型 in 代码 }</code>，<code>in</code> 之前是「签名」、之后是「正文」。</li>
+      <li>类型能从上下文推断时，逐步瘦身：参数类型和返回类型可省 → 参数名可省换成 <code>$0</code>、<code>$1</code>（第 1、2 个参数）→ <code>return</code> 和括号可省，如 <code>{ $0 + $1 }</code>。</li>
+      <li>尾随闭包：闭包是函数的最后一个参数时，可以把 <code>{}</code> 挪到括号外面，这是实际开发里最常见的写法。</li>
+      <li>捕获：闭包体内用到外部的变量时，会把那个变量「抓进背包」——外部函数都已经返回了，背包里的变量还活着、还能继续变。</li>
+      <li>埋伏笔：被抓的变量会因此多活一段不确定的时间，谁被抓住谁就多一分「放不掉」的风险——这正是 L2 循环引用问题的源头，今天记住现象即可。</li>
+    </ol>
+    <p>第 3 节动画分左右两个舞台：左边看闭包语法在流水线上逐工位瘦身，右边看闭包小人把 count 变量抓进背包后，函数结束了它还能一直加一。</p>
+    <p>新手三个高频坑，提前打预防针：</p>
+    <ul>
+      <li>把 <code>{ $0 + $1 }</code> 单独一行赋值却没写类型——上下文推断不出类型就报错，短写法是有前提的。</li>
+      <li>以为闭包写在函数里就立刻执行——闭包是「递出去的一段代码」，时机到了才执行（回调的本质）。</li>
+      <li>每次调用 <code>makeCounter()</code> 都生成一个全新的 count——两个计数器互不相干，各自有各自的背包。</li>
+    </ul>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：外卖备注纸条</strong><p>你（调用者）给骑手（系统函数）一张纸条「送达后放快递柜并拍照」（闭包），骑手继续跑自己的主流程，到达约定时机才按纸条办事。→ 映射：闭包作为参数传递、在指定时机才执行（延迟执行）。边界：纸条上的事与骑手无关、写完就完，而闭包还能「抓住」并继续操作它身边的外部变量，比纸条更有生命力。</p></div>
+    <div class="analogy-card"><strong>类比 2：带背包的临时工</strong><p>闭包像被雇来干一件事的临时工，上岗时顺手把老家（出生函数）里的几样工具（用到的变量）装进背包随身携带。之后哪怕老家房子拆了（函数返回、作用域结束），背包里的工具照样能用、状态还在。→ 映射：捕获让变量突破作用域存活。边界：临时工自己挑带什么，Swift 则自动分析你用了哪些变量、替你决定抓哪些。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-closures-stage">
+        <!-- 左舞台：瘦身流水线，代码卡逐工位变短 -->
+        <!-- 右舞台：捕获剧场，闭包把 count 抓进背包，函数返回后 count 仍可累加 -->
+        <div class="p-clo-scene">
+          <div class="p-clo-left">
+            <div class="p-clo-ltitle">🏭 瘦身流水线</div>
+            <div class="p-clo-card" id="p-clo-card">{ (a: Int, b: Int) -&gt; Int in return a + b }</div>
+            <div class="p-clo-stations">
+              <div class="p-clo-station" id="p-clo-st0">完整形态</div>
+              <div class="p-clo-station" id="p-clo-st1">类型推断</div>
+              <div class="p-clo-station" id="p-clo-st2">简写参数</div>
+              <div class="p-clo-station" id="p-clo-st3">尾随闭包</div>
+            </div>
+            <div class="p-clo-rule" id="p-clo-rule">工位 1 · 完整形态：签名 + in + 正文</div>
+            <div class="p-clo-flag">左边可用「上一步 / 下一步」逐工位推进</div>
+          </div>
+          <div class="p-clo-right">
+            <div class="p-clo-ltitle">🎒 捕获剧场</div>
+            <div class="p-clo-stagebox">
+              <div class="p-clo-room" id="p-clo-room">
+                <div class="p-clo-roomname">func makeCounter()</div>
+                <div class="p-clo-count" id="p-clo-count">count = 0</div>
+              </div>
+              <div class="p-clo-wire" id="p-clo-wire"></div>
+              <div class="p-clo-bag">🎒<span class="p-clo-bagname">闭包的背包</span></div>
+              <div class="p-clo-actor">🧑‍🔧<span class="p-clo-actorname">闭包小人</span></div>
+              <div class="p-clo-rtag" id="p-clo-rtag"></div>
+            </div>
+            <div class="p-clo-flag">固定标语：闭包把变量抓进了背包——函数结束了，它还活着</div>
+          </div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-clo-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-clo-prev">⬅ 上一步</button>
+        <button type="button" class="demo-btn" id="p-clo-next">下一步 ➡</button>
+        <button type="button" class="demo-btn" id="p-clo-run">运行闭包</button>
+        <button type="button" class="demo-btn" id="p-clo-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：左看语法瘦身（类型推断 → $0/$1 → 尾随闭包），右看捕获——捕获线把 count 连进背包、函数房变灰下沉后，点「运行闭包」count 依然 1、2、3 地涨。</p>
+      <p class="demo-note">对号入座：<code>{ (a: Int, b: Int) -&gt; Int in return a + b }</code> 瘦身三次变成 <code>{ $0 + $1 }</code>；右边每按一次「运行闭包」，就相当于跑一遍 <code>count += 1</code>。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>// 1. 同一个"两数相加"闭包的三种写法
+let full: (Int, Int) -&gt; Int = { (a: Int, b: Int) -&gt; Int in return a + b }
+let mid = { (a: Int, b: Int) in a + b }        // 类型已声明, 省略标注与 return
+let shortest: (Int, Int) -&gt; Int = { $0 + $1 }  // $0/$1 是第1、2个参数
+print(full(3, 5), mid(2, 3), shortest(3, 5))   // 8 5 8
+
+// 2. 尾随闭包: 闭包是最后一个参数时, 挪到括号外
+func doHomework(task: String, onFinish: () -&gt; Void) {
+    print("完成作业: \(task)")
+    onFinish()                // 时机到了, 才执行传进来的闭包
+}
+doHomework(task: "数学") {
+    print("去打球!")          // 开发中最常见的写法
+}
+
+// 3. 捕获: 闭包记住出生地的变量(函数返回后依然存活)
+func makeCounter() -&gt; () -&gt; Int {
+    var count = 0
+    return {
+        count += 1            // 把外部的 count 抓进了"背包"
+        return count
+    }
+}
+let counter = makeCounter()
+print(counter(), counter())   // 1 2 —— makeCounter 早已返回, count 却还在</code></pre>
+    <p style="font-size:14px; color:#475569;">运行结果对照：三种写法输出 8、5、8；最后一句输出「1 2」——调用 <code>counter()</code> 时 <code>makeCounter</code> 这个函数早已返回，count 却被抓进背包活得好好的，这正是捕获。</p>
+    <ul style="font-size:14px; color:#475569;">
+      <li><code>doHomework(task: "数学") { ... }</code> 先打印「完成作业: 数学」，时机到了才执行闭包打印「去打球!」——顺序不会乱。</li>
+      <li>再写一个 <code>let counter2 = makeCounter()</code>，counter2 从 1 开始数——每个闭包抓的是自己那一份 count。</li>
+    </ul>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "let add: (Int, Int) -> Int = { $0 * $1 }，那么 add(3, 4) 的结果是？",
+      "options": [
+        "7",
+        "12",
+        "34",
+        "编译错误"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错误，7 是 $0 + $1 的结果，本例闭包体是乘法。",
+        "1": "正确，$0 绑定第一个参数 3、$1 绑定第二个参数 4，闭包体执行 3 × 4 = 12。",
+        "2": "错误，$0/$1 是两个独立参数的速写名，不是数字拼接。",
+        "3": "错误，闭包的参数与返回类型和声明 (Int, Int) -> Int 完全匹配，编译合法。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "闭包捕获外部变量后，如果函数已经返回，闭包再使用该变量时会因为「变量已销毁」而崩溃。",
+      "answer": false,
+      "explain": {
+        "true": "选「正确」不对：这是把普通局部变量的规则套到了被捕获的变量上，事实恰好相反——捕获会让变量在闭包存活期间一直活着。",
+        "false": "正确。计数器闭包能 1、2、3 不断累加，正说明变量被闭包持有、持续存活；「用了就崩」描述的是悬空指针类问题，Swift 的捕获机制保证变量被闭包持有。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "{ a, b in a + b } 和 { $0 + $1 } 在什么前提下才能互相替换？为什么 Swift 允许写这么短？",
+      "keywords": ["类型推断", "$0", "一致", "上下文"],
+      "reference": "前提是闭包的类型已经能从上下文推断出来（比如赋值目标有明确类型，或它正作为某个函数的参数），并且两者的参数个数、顺序、类型完全一致。因为类型确定之后，参数叫什么名字不再携带额外信息，Swift 就允许用 $0、$1 按位置速写。短写法 = 类型推断 + 位置参数名两条规则叠加，而不是闭包真的「没有参数」。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/swift-basics/swift-functions.html">函数与参数</a><span class="rel-why">闭包 = 没名字的函数；先掌握参数、返回值和「传一段行为当参数」的思路，闭包只是换了件衣服。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l1-basics/swift-basics/swift-optionals.html">可选类型与安全解包</a><span class="rel-why">回调里拿到的结果经常「可能没有」，闭包配解包是下一课的日常组合。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l2-advanced/memory-arc/closure-capture.html">闭包捕获与 @escaping</a><span class="rel-why">「闭包会抓住变量不放」是本课最重要的一句伏笔——L2 将讲清捕获列表与循环引用。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">闭包 = 无名函数 + 背包装变量</p>
+      <p style="margin-top:10px; font-size:14px; color:#475569;">配套记忆卡：瘦身三连——类型推断砍标注、$0/$1 砍参数名、尾随闭包砍括号内位置；捕获意味着「变量多活一段不确定的时间」。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（Swift 面试必问，且是引出内存管理话题的标准跳板——答完语法能否主动提到「捕获」，直接决定面试深度）</p>
+      <div class="followup"><strong>可能的追问：</strong>闭包捕获变量时，捕获的是「值」还是「变量本身」？</div>
+      <div class="followup"><strong>可能的追问：</strong>函数有多个闭包参数时，尾随闭包怎么写？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>捕获的是变量本身，闭包内外看到并修改的是同一份，计数器能累加就是证明；只有最后一个闭包参数可省标签尾随，其余必须带标签写在括号内，Swift 5.3 起支持多个尾随闭包按标签逐一排列。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：函数与变量名加 p_clo_ 前缀。无 console 报错；重置恢复初始状态；重放前清理定时器。 */
+(function () {
+  'use strict';
+  var p_clo_timers = [];
+  var p_clo_step = 0;
+  var p_clo_count = 0;
+  /* 工位状态：4 段代码与规则说明一一对应 */
+  var p_clo_states = [
+    { code: '{ (a: Int, b: Int) -> Int in return a + b }', rule: '工位 1 · 完整形态：签名 + in + 正文' },
+    { code: '{ a, b in a + b }', rule: '工位 2 · 类型已推断：参数类型与 -> Int 淡出' },
+    { code: '{ $0 + $1 }', rule: '工位 3 · 简写参数：$0 是第 1 个参数，$1 是第 2 个' },
+    { code: 'doHomework(task: "数学") { 去打球() }', rule: '工位 4 · 尾随闭包：最后一个参数挪到括号外' }
+  ];
+  function p_clo_get(id) { return document.getElementById(id); }
+  function p_clo_at(fn, ms) { p_clo_timers.push(setTimeout(fn, ms)); }
+  function p_clo_clearTimers() {
+    for (var i = 0; i < p_clo_timers.length; i++) clearTimeout(p_clo_timers[i]);
+    p_clo_timers = [];
+  }
+  function p_clo_setStep(n) {
+    if (n < 0) n = 0;
+    if (n > 3) n = 3;
+    p_clo_step = n;
+    var card = p_clo_get('p-clo-card');
+    card.textContent = p_clo_states[n].code;
+    card.classList.remove('p-clo-cardanim');
+    void card.offsetWidth;
+    card.classList.add('p-clo-cardanim');
+    for (var i = 0; i < 4; i++) {
+      p_clo_get('p-clo-st' + i).classList.toggle('p-clo-active', i === n);
+    }
+    p_clo_get('p-clo-rule').textContent = p_clo_states[n].rule;
+    p_clo_get('p-clo-prev').disabled = (n === 0);
+    p_clo_get('p-clo-next').disabled = (n === 3);
+  }
+  /* 右舞台：捕获过程（闭包走出时把 count 连进背包，函数房变灰下沉） */
+  /* 分镜：count 亮起 → 捕获线连进背包 → 函数房下沉 → 允许运行闭包 */
+  function p_clo_runCapture() {
+    var room = p_clo_get('p-clo-room');
+    var count = p_clo_get('p-clo-count');
+    var rtag = p_clo_get('p-clo-rtag');
+    count.classList.add('p-clo-glow');
+    rtag.textContent = '';
+    p_clo_at(function () { p_clo_get('p-clo-wire').classList.add('p-clo-on'); }, 700);
+    p_clo_at(function () {
+      room.classList.add('p-clo-done');
+      rtag.textContent = '函数已返回 —— 但 count 被抓进了背包，还活着';
+    }, 1600);
+    p_clo_at(function () {
+      p_clo_get('p-clo-run').disabled = false;
+    }, 2000);
+  }
+  /* 点击「运行闭包」：count += 1，证明变量还活着 */
+  function p_clo_runOnce() {
+    p_clo_count += 1;
+    var count = p_clo_get('p-clo-count');
+    count.textContent = 'count = ' + p_clo_count;
+    count.classList.remove('p-clo-pulse');
+    void count.offsetWidth;
+    count.classList.add('p-clo-pulse');
+    p_clo_get('p-clo-rtag').textContent = '第 ' + p_clo_count + ' 次运行：count += 1 → 返回 ' + p_clo_count;
+  }
+  function p_clo_reset() {
+    /* 重置：清定时器、工位回到 1、函数房恢复、背包线断开、count 归零 */
+    p_clo_clearTimers();
+    p_clo_count = 0;
+    p_clo_setStep(0);
+    p_clo_get('p-clo-room').classList.remove('p-clo-done');
+    var count = p_clo_get('p-clo-count');
+    count.textContent = 'count = 0';
+    count.classList.remove('p-clo-glow');
+    count.classList.remove('p-clo-pulse');
+    p_clo_get('p-clo-wire').classList.remove('p-clo-on');
+    p_clo_get('p-clo-rtag').textContent = '';
+    p_clo_get('p-clo-run').disabled = true;
+  }
+  /* 播放 = 左舞台逐工位瘦身 + 右舞台完整捕获过程 */
+  function p_clo_playAll() {
+    p_clo_reset();
+    /* 工位 1 → 4 依次推进 */
+    p_clo_at(function () { p_clo_setStep(1); }, 500);
+    p_clo_at(function () { p_clo_setStep(2); }, 1400);
+    p_clo_at(function () { p_clo_setStep(3); }, 2300);
+    /* 瘦身完毕，切到捕获剧场 */
+    p_clo_at(function () { p_clo_runCapture(); }, 3400);
+  }
+  /* 按钮绑定：播放 / 逐工位 / 运行闭包 / 重置 */
+  p_clo_get('p-clo-play').addEventListener('click', p_clo_playAll);
+  p_clo_get('p-clo-prev').addEventListener('click', function () { p_clo_setStep(p_clo_step - 1); });
+  p_clo_get('p-clo-next').addEventListener('click', function () { p_clo_setStep(p_clo_step + 1); });
+  p_clo_get('p-clo-run').addEventListener('click', p_clo_runOnce);
+  p_clo_get('p-clo-reset').addEventListener('click', p_clo_reset);
+  /* 初始画面 */
+  p_clo_reset();
+})();
+</script>
+</body>
+</html>

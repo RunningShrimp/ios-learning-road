@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>组件间通信与路由 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-module-communication- */
+.p-module-communication-stagebox { position:relative; height:300px; border:1px dashed #cbd5e1; border-radius:10px; background:#f8fafc; overflow:hidden; }
+.p-module-communication-mod { position:absolute; width:24%; min-width:112px; text-align:center; border:2px solid #64748b; border-radius:10px; padding:7px 4px; font-size:12.5px; background:#fff; color:#334155; transition:box-shadow .3s, border-color .3s; }
+.p-module-communication-mod small { display:block; font-size:10.5px; color:#94a3b8; }
+.p-module-communication-mod.p-module-communication-hl { box-shadow:0 0 0 3px rgba(10,132,255,.3); border-color:#0a84ff; }
+.p-module-communication-mid { position:absolute; left:50%; transform:translateX(-50%); width:34%; min-width:170px; text-align:center; border-radius:10px; padding:7px 4px; font-size:12.5px; }
+.p-module-communication-mid small { display:block; font-size:10.5px; color:#64748b; }
+.p-module-communication-seg { position:absolute; opacity:0; transition:opacity .4s; border:0 dashed #94a3b8; }
+.p-module-communication-seg.p-module-communication-show { opacity:1; }
+.p-module-communication-seg.p-module-communication-green { border-color:#16a34a; }
+.p-module-communication-seg.p-module-communication-blue { border-color:#2563eb; }
+.p-module-communication-seg.p-module-communication-orange { border-color:#f97316; }
+.p-module-communication-note { position:absolute; transform:translate(-50%,-50%); padding:4px 10px; border-radius:99px; font-size:11.5px; font-weight:600; background:#fff; border:2px solid #64748b; color:#334155; opacity:0; transition:left .8s ease-in-out, top .8s ease-in-out, opacity .4s; z-index:3; max-width:190px; text-align:center; }
+.p-module-communication-note.p-module-communication-green { border-color:#16a34a; background:#f0fdf4; color:#166534; }
+.p-module-communication-note.p-module-communication-blue { border-color:#2563eb; background:#eff6ff; color:#1e40af; }
+.p-module-communication-note.p-module-communication-orange { border-color:#f97316; background:#fff7ed; color:#c2410c; }
+.p-module-communication-lsn { display:block; margin-top:4px; font-size:11.5px; border:1px solid #cbd5e1; border-radius:99px; padding:2px 8px; background:#fff; color:#64748b; transition:all .3s; }
+.p-module-communication-lsn.p-module-communication-lit { border-color:#f97316; background:#fff7ed; color:#c2410c; }
+.p-module-communication-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+.p-module-communication-tab { border:1px solid #cbd5e1; background:#fff; border-radius:999px; padding:4px 12px; font-size:12.5px; cursor:pointer; color:#475569; }
+.p-module-communication-tab.p-module-communication-on { background:#0a84ff; border-color:#0a84ff; color:#fff; }
+.p-module-communication-board { margin-top:10px; border:1px dashed #cbd5e1; border-radius:8px; background:#fff; padding:8px 10px; font-size:12px; }
+.p-module-communication-board ul { list-style:none; margin:6px 0 0; padding:0; display:flex; flex-direction:column; gap:5px; }
+.p-module-communication-board li { border-left:3px solid #94a3b8; padding:3px 8px; background:#f8fafc; border-radius:0 6px 6px 0; color:#475569; }
+.p-module-communication-cap { margin-top:10px; text-align:center; font-size:13px; color:#334155; background:#fff; border:1px dashed #b9c8de; border-radius:8px; padding:8px 12px; min-height:22px; }
+</style>
+</head>
+<body data-layer="l3" data-module="reactive-modular" data-point="module-communication">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L3 架构 · 响应式与组件化</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>组件间通信与路由</h1>
+    <div class="tag-row">
+      <span class="tag tag-arch">架构必会</span>
+      <span class="tag tag-adv">进阶</span>
+    </div>
+    <p class="kp-meta">响应式与组件化 · 预计 25 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>模块拆开后不能互相 import，就得靠“<strong>中间人</strong>”传话。三种经典方案：<strong>URL 路由</strong>（字符串地址注册和打开页面）、<strong>协议注册</strong>（Mediator 中介者暴露协议、模块登记实现）、<strong>NotificationCenter</strong>（广播站：谁都能发、谁关心谁听）。本节目标是理解原理与取舍，不展开具体开源库。</p>
+    <p>为什么需要它？拆分是手段，协作才是目的——订单模块要跳转登录页、要拿用户信息，但物理上已无法 import 对方。没有统一的通信方案，模块化只算拆了一半；而选错方案（比如全用广播）会让调用链路难追踪、难维护。</p>
+    <p>怎么用：</p>
+    <ul>
+      <li><strong>URL 路由</strong>：每个页面注册一个字符串地址（如 "app://order/detail?id=100"）；跳转时路由中心解析字符串、查表找到页面并打开，参数随 URL 携带。</li>
+      <li><strong>协议注册</strong>：公共层定义协议（如 UserModuleProtocol）；业务模块启动时向 Mediator 登记“协议 → 自己的实现”；调用方从 Mediator 按协议取对象再调用，双方只认识协议。</li>
+      <li><strong>NotificationCenter</strong>：一方 post 通知名（可带 userInfo），多方监听同名通知各自响应，适合“一对多广播”。</li>
+      <li><strong>选型口诀</strong>：页面跳转优先 URL 路由；跨模块取服务/调方法优先协议注册；纯事件广播（如“退出登录了，大家各自清缓存”）用 NotificationCenter；滥用 post 要克制。</li>
+    </ul>
+    <p>三条通道长什么样、各差在哪？看第 3 节动画，同一个“订单找登录办事”的场景走三种路径。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：前台问路、通讯录打电话、大群发广播（三方案合一）</strong><p>在大公司找别的部门办事——按“门牌地址”去前台问路（URL 路由：靠地址找人，一定能走到地方，但只解决“到达”，事情内容只能塞在地址参数里，门牌写错前台就查无此人）；查公司通讯录按“职位”打电话（协议注册：按能力找人，对面坐的是谁不重要，能办事就行，号码记错通话直接失败还能及时发现）；往部门大群里吼一嗓子（NotificationCenter：谁看到谁响应，发消息的人根本不知道、也不能保证谁会理）。<em>类比不成立的地方</em>：前台和通讯录是“点对点、有回音”，群广播是“多对多、无回音”；真实系统里路由表和注册表要在启动时登记维护，字符串/协议名写错只能到运行时才发现，比通讯录更容易“过期失效”。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-module-communication-stage">
+        <div class="p-module-communication-tabs">
+          <button type="button" class="p-module-communication-tab" id="p-module-communication-tab-url">URL 路由</button>
+          <button type="button" class="p-module-communication-tab" id="p-module-communication-tab-proto">协议注册</button>
+          <button type="button" class="p-module-communication-tab" id="p-module-communication-tab-notify">广播</button>
+        </div>
+        <div class="p-module-communication-stagebox">
+          <div class="p-module-communication-mod" id="p-module-communication-order" style="left:2%; top:4%;">📦 订单模块<small>想找登录办事</small></div>
+          <div class="p-module-communication-mod" id="p-module-communication-login" style="right:2%; top:4%; left:auto;">🔑 登录模块<small>被找的人</small></div>
+          <div class="p-module-communication-mid" id="p-module-communication-mediator" style="top:20%; border:2px solid #0ea5e9; background:#f0f9ff;">🔌 路由中心 / Mediator<small>地址注册表 · 名片注册表（接线台）</small></div>
+          <div class="p-module-communication-mid" id="p-module-communication-notify" style="top:58%; border:2px solid #f97316; background:#fff7ed;">📢 通知中心<small>广播台：谁都能发，谁关心谁听</small></div>
+          <div id="p-module-communication-listeners" style="position:absolute; right:2%; top:52%; width:24%; min-width:112px; font-size:11px; color:#94a3b8;">订阅者喇叭：
+            <span class="p-module-communication-lsn" id="p-module-communication-lsn-order">📦 订单</span>
+            <span class="p-module-communication-lsn" id="p-module-communication-lsn-cart">🛒 购物车</span>
+            <span class="p-module-communication-lsn" id="p-module-communication-lsn-home">🏠 首页</span>
+          </div>
+          <i class="p-module-communication-seg" id="p-module-communication-segA" style="left:26%; top:11%; width:8%; border-top-width:2px;"></i>
+          <i class="p-module-communication-seg" id="p-module-communication-segB" style="left:67%; top:11%; width:8%; border-top-width:2px;"></i>
+          <i class="p-module-communication-seg" id="p-module-communication-segC" style="left:86%; top:20%; height:36%; border-left-width:2px;"></i>
+          <i class="p-module-communication-seg" id="p-module-communication-segD" style="left:67%; top:63%; width:19%; border-top-width:2px;"></i>
+          <i class="p-module-communication-seg" id="p-module-communication-segE" style="left:67%; top:70%; width:8%; border-top-width:2px;"></i>
+          <span class="p-module-communication-note" id="p-module-communication-note"></span>
+        </div>
+        <div class="p-module-communication-board">
+          <b>📋 优缺点记录板</b>（每条通道演示完自动盖章）
+          <ul id="p-module-communication-boardlist"></ul>
+        </div>
+        <div class="p-module-communication-cap" id="p-module-communication-cap">点「▶ 播放」依次看三条通道；也可点上方标签单独重看某一条</div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-module-communication-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-module-communication-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：同一个场景“订单模块找登录模块办事”——绿线是 URL 路由（递地址纸条、查表跳页），蓝线是协议注册（登录模块把“名片”登记给 Mediator，订单凭协议取人），橙线是广播（登录成功大喊 didLogin，三个订阅者喇叭同时亮）。每条通道播完在记录板盖一枚优缺点章。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>// ===== 公共层：只定义协议，谁也不依赖 =====
+protocol UserModuleProtocol {
+    func login(completion: @escaping (Bool) -&gt; Void)
+}
+
+// ===== Mediator（中介者）：保存“协议 -&gt; 实现”的注册表 =====
+final class Mediator {
+    static let shared = Mediator()
+    private var services: [String: Any] = [:]
+    func register(_ type: Any.Type, _ impl: Any) {
+        services["\(type)"] = impl          // 启动时各模块来登记“名片”
+    }
+    func resolve&lt;T&gt;(_ type: T.Type) -&gt; T? {
+        services["\(type)"] as? T           // 调用方凭协议取实现
+    }
+}
+
+// ===== 登录模块：启动时注册自己的实现 =====
+class LoginService: UserModuleProtocol {
+    func login(completion: @escaping (Bool) -&gt; Void) { completion(true) }
+}
+Mediator.shared.register(UserModuleProtocol.self, LoginService())
+
+// ===== 订单模块：只认识协议，不 import 登录模块 =====
+if let user = Mediator.shared.resolve(UserModuleProtocol.self) {
+    user.login { ok in print("登录结果: \(ok)") }
+}</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "关于三种组件间通信方案，下列说法正确的是？",
+      "options": [
+        "URL 路由的页面地址是字符串，注册与调用不一致在编译期就会报错",
+        "协议注册方案中，调用方要 import 实现模块、拿到具体类再调用",
+        "NotificationCenter 适合“退出登录”这类多个模块都要各自清理的广播场景",
+        "NotificationCenter 的 observer 不手动移除，在现代 iOS 系统上必然立刻崩溃"
+      ],
+      "answer": 2,
+      "explain": {
+        "0": "错。字符串天生没有编译期检查，写错要到运行时跳转失败才暴露——这正是路由的主要缺点。",
+        "1": "错。协议注册的精髓恰恰是调用方只依赖公共层的协议、不 import 实现模块，实现对象由 Mediator 交给它。",
+        "2": "对。一对多广播正是通知中心的强项，发送方无需知道监听方是谁。",
+        "3": "错。iOS 9 之后系统会自动清理已释放对象的监听；主要风险是链路难追踪、语义混乱，而非必然崩溃。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「为了解耦彻底，项目应统一只用 NotificationCenter 通信——它最简单，谁都能发、谁都能收。」",
+      "answer": false,
+      "explain": {
+        "true": "如果选“正确”，就是把“能通信”当成了“通信得好”：通知是广播，发送方不知道谁在听、链路无法追踪。",
+        "false": "对。大量使用通知后“这个通知被谁监听”变成悬案；页面跳转和取服务分别更适合路由与协议注册，通知只该用于真正的多播事件。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "订单模块在用户点“结算”时需要：a) 未登录则跳转到登录页；b) 登录成功后刷新自己的订单列表。请分别为 a、b 选择一种通信方案并说明理由。",
+      "keywords": ["a 路由或协议注册", "b NotificationCenter", "一对多广播", "发送方无需知道监听方"],
+      "reference": "a 属于“打开页面/调服务”，用 URL 路由或协议注册均可：只跳页面用路由很自然（字符串地址打开页面）；若还要拿登录结果回调，协议注册更稳（有编译期类型检查）。b 属于“一个事件、多个模块关心”，用 NotificationCenter：登录模块 post 一个 didLogin，订单模块监听后自行刷新，登录模块完全不需要知道订单模块存在。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="modularization.html">模块化与组件化</a><span class="rel-why">必须先懂“为什么模块之间不能直接 import”，通信方案才有存在的理由。</span></div>
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l3-architecture/architecture-patterns/dependency-injection.html">依赖注入与协议解耦</a><span class="rel-why">协议注册本质是 DI 的“注册表”版本——依赖抽象、由中介交付实现。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">「跳页走路由，办事找协议，广播用通知。」</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（组件化面试的“下半场”必问，常紧跟“怎么拆分”之后；三种方案的取舍能直接区分背概念的人和真做过的人）</p>
+      <div class="followup"><strong>可能的追问：</strong>URL 路由的字符串没有编译期检查，线上写错地址怎么办？</div>
+      <div class="followup"><strong>可能的追问：</strong>NotificationCenter 大量使用会有什么问题？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>路由写错：任说一条——路由地址集中常量管理、构建期校验路由表、跳转失败兜底页。通知滥用：链路难追踪、监听与发送时序难保证、通知名散落各处难维护；补一句“重要业务链路别用广播”即可。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：订单找登录办事的三条通道对比（p_module_communication_ 前缀） */
+(function () {
+  'use strict';
+  var p_module_communication_timers = [];
+  var p_module_communication_running = false;
+  var p_module_communication_paused = false;
+  var p_module_communication_steps = [];
+  var p_module_communication_idx = 0;
+  var $ = function (id) { return document.getElementById('p-module-communication-' + id); };
+  var p_mc_playBtn = $('play');
+  var p_mc_resetBtn = $('reset');
+  var p_mc_cap = $('cap');
+  var p_mc_note = $('note');
+  var p_mc_board = $('boardlist');
+  var p_mc_order = $('order');
+  var p_mc_login = $('login');
+  var p_mc_segs = { segA: $('segA'), segB: $('segB'), segC: $('segC'), segD: $('segD'), segE: $('segE') };
+  var p_mc_pos = {
+    order: { left: '14%', top: '11%' },
+    login: { left: '86%', top: '11%' },
+    mediator: { left: '50%', top: '29%' },
+    notify: { left: '50%', top: '65%' }
+  };
+  var p_mc_defaultCap = '点「▶ 播放」依次看三条通道；也可点上方标签单独重看某一条';
+
+  function p_mc_after(d, fn) { p_module_communication_timers.push(setTimeout(fn, d)); }
+  function p_mc_clearTimers() {
+    p_module_communication_timers.forEach(function (t) { clearTimeout(t); });
+    p_module_communication_timers = [];
+  }
+  function p_mc_capSet(t) { if (p_mc_cap) p_mc_cap.textContent = t; }
+
+  function p_mc_noteTo(pos, text, color) {
+    if (!p_mc_note) return;
+    p_mc_note.className = 'p-module-communication-note p-module-communication-' + color;
+    p_mc_note.textContent = text;
+    p_mc_note.style.left = pos.left;
+    p_mc_note.style.top = pos.top;
+    p_mc_note.style.opacity = '1';
+  }
+  function p_mc_hideNote() { if (p_mc_note) p_mc_note.style.opacity = '0'; }
+  function p_mc_showSegs(names, color) {
+    Object.keys(p_mc_segs).forEach(function (k) {
+      var el = p_mc_segs[k];
+      if (!el) return;
+      el.classList.remove('p-module-communication-green', 'p-module-communication-blue', 'p-module-communication-orange');
+      if (names.indexOf(k) >= 0) {
+        el.classList.add('p-module-communication-show', 'p-module-communication-' + color);
+      }
+    });
+  }
+  function p_mc_hideSegs() {
+    Object.keys(p_mc_segs).forEach(function (k) {
+      if (p_mc_segs[k]) p_mc_segs[k].classList.remove('p-module-communication-show');
+    });
+  }
+  function p_mc_hl(el, on) { if (el) el.classList.toggle('p-module-communication-hl', on); }
+  function p_mc_lightChip(id, on) {
+    var el = $('lsn-' + id);
+    if (el) el.classList.toggle('p-module-communication-lit', on);
+  }
+  function p_mc_unlightAll() {
+    ['order', 'cart', 'home'].forEach(function (k) { p_mc_lightChip(k, false); });
+  }
+  function p_mc_record(key, text, color) {
+    if (!p_mc_board) return;
+    var li = p_mc_board.querySelector('li[data-ch="' + key + '"]');
+    if (!li) {
+      li = document.createElement('li');
+      li.setAttribute('data-ch', key);
+      p_mc_board.appendChild(li);
+    }
+    li.textContent = text;
+    li.style.borderLeftColor = color;
+  }
+  function p_mc_resetTransient() {
+    p_mc_hideNote();
+    p_mc_hideSegs();
+    p_mc_hl(p_mc_order, false);
+    p_mc_hl(p_mc_login, false);
+    p_mc_unlightAll();
+  }
+  function p_mc_clearBoard() { if (p_mc_board) p_mc_board.innerHTML = ''; }
+
+  function p_mc_urlSteps() {
+    return [
+      { d: 300, f: function () {
+          p_mc_resetTransient();
+          p_mc_showSegs(['segA', 'segB'], 'green');
+          p_mc_noteTo(p_mc_pos.order, 'open://login?from=order', 'green');
+          p_mc_capSet('①（URL 路由）订单模块递出地址纸条：open://login?from=order');
+      } },
+      { d: 1300, f: function () {
+          p_mc_noteTo(p_mc_pos.mediator, '翻地址注册表…', 'green');
+          p_mc_capSet('② 路由中心解析字符串，翻「地址注册表」查到 login 对应的页面');
+      } },
+      { d: 1300, f: function () {
+          p_mc_noteTo(p_mc_pos.login, '送达！', 'green');
+          p_mc_hl(p_mc_login, true);
+          p_mc_capSet('③ 查表命中：送达登录模块，登录页打开（参数随 URL 携带）');
+      } },
+      { d: 1400, f: function () {
+          p_mc_record('url', 'URL 路由 — 优：跳页直观、参数随地址带 ｜ 缺：字符串写错，运行时才炸', '#16a34a');
+          p_mc_capSet('盖章：字符串注册，写错要到运行时跳转失败才暴露');
+      } }
+    ];
+  }
+  function p_mc_protoSteps() {
+    return [
+      { d: 300, f: function () {
+          p_mc_resetTransient();
+          p_mc_showSegs(['segB'], 'blue');
+          p_mc_noteTo(p_mc_pos.login, '名片：UserModuleProtocol 实现', 'blue');
+          p_mc_capSet('①（协议注册）登录模块启动时，把「名片」登记给 Mediator');
+      } },
+      { d: 1300, f: function () {
+          p_mc_noteTo(p_mc_pos.mediator, '存入注册表', 'blue');
+          p_mc_capSet('② Mediator 存进注册表：协议 → 实现');
+      } },
+      { d: 1300, f: function () {
+          p_mc_showSegs(['segA', 'segB'], 'blue');
+          p_mc_noteTo(p_mc_pos.order, 'resolve(协议) → 对象', 'blue');
+          p_mc_hl(p_mc_order, true);
+          p_mc_capSet('③ 订单模块凭协议取对象直接调用——双方只认协议，编译器帮你查错');
+      } },
+      { d: 1400, f: function () {
+          p_mc_record('proto', '协议注册 — 优：只依赖协议，编译器查错 ｜ 缺：注册表与启动登记要维护', '#2563eb');
+          p_mc_capSet('盖章：调用方不 import 实现模块，类型安全靠协议保证');
+      } }
+    ];
+  }
+  function p_mc_notifySteps() {
+    return [
+      { d: 300, f: function () {
+          p_mc_resetTransient();
+          p_mc_showSegs(['segC'], 'orange');
+          p_mc_noteTo(p_mc_pos.login, 'didLogin!', 'orange');
+          p_mc_capSet('①（广播）登录成功，向通知中心大喊：didLogin!');
+      } },
+      { d: 1300, f: function () {
+          p_mc_showSegs(['segC', 'segD'], 'orange');
+          p_mc_noteTo(p_mc_pos.notify, '播给所有订阅者', 'orange');
+          p_mc_capSet('② 通知中心把消息播给所有订阅者（可带 userInfo）');
+      } },
+      { d: 1300, f: function () {
+          p_mc_showSegs(['segE'], 'orange');
+          p_mc_lightChip('order', true);
+          p_mc_capSet('③ 谁关心谁响应——喊话的人根本不知道、也不能保证谁会听');
+      } },
+      { d: 400, f: function () { p_mc_lightChip('cart', true); } },
+      { d: 400, f: function () { p_mc_lightChip('home', true); } },
+      { d: 900, f: function () {
+          p_mc_record('notify', 'NotificationCenter — 优：一对多广播，发方无需知道听方 ｜ 缺：链路难追踪', '#f97316');
+          p_mc_capSet('盖章：一对多方便，但链路难追踪，滥用会变「悬案」');
+      } }
+    ];
+  }
+
+  function p_mc_schedule(i) {
+    if (i >= p_module_communication_steps.length) {
+      p_module_communication_running = false;
+      p_module_communication_paused = false;
+      if (p_mc_playBtn) p_mc_playBtn.textContent = '▶ 再来一遍';
+      return;
+    }
+    p_module_communication_idx = i;
+    p_mc_after(p_module_communication_steps[i].d, function () {
+      if (!p_module_communication_running) return;
+      p_module_communication_steps[i].f();
+      p_mc_schedule(i + 1);
+    });
+  }
+
+  function p_mc_start(steps) {
+    p_module_communication_steps = steps;
+    p_module_communication_idx = 0;
+    p_module_communication_paused = false;
+    p_module_communication_running = true;
+    if (p_mc_playBtn) p_mc_playBtn.textContent = '⏸ 暂停';
+    p_mc_schedule(0);
+  }
+
+  function p_mc_reset() {
+    p_mc_clearTimers();
+    p_module_communication_running = false;
+    p_module_communication_paused = false;
+    p_module_communication_idx = 0;
+    p_mc_resetTransient();
+    p_mc_clearBoard();
+    p_mc_capSet(p_mc_defaultCap);
+    if (p_mc_playBtn) p_mc_playBtn.textContent = '▶ 播放';
+  }
+
+  if (p_mc_playBtn) p_mc_playBtn.addEventListener('click', function () {
+    if (p_module_communication_running) {
+      p_mc_clearTimers();
+      p_module_communication_running = false;
+      p_module_communication_paused = true;
+      p_mc_playBtn.textContent = '▶ 继续';
+      return;
+    }
+    if (!p_module_communication_paused) {
+      p_mc_resetTransient();
+      var all = p_mc_urlSteps().concat(p_mc_protoSteps(), p_mc_notifySteps());
+      all.push({ d: 1300, f: function () {
+        p_mc_capSet('没有银弹，按场景选：跳页走路由，办事找协议，广播用通知');
+      } });
+      p_module_communication_steps = all;
+      p_module_communication_idx = 0;
+    }
+    p_module_communication_paused = false;
+    p_module_communication_running = true;
+    if (p_mc_playBtn) p_mc_playBtn.textContent = '⏸ 暂停';
+    p_mc_schedule(p_module_communication_idx);
+  });
+  if (p_mc_resetBtn) p_mc_resetBtn.addEventListener('click', p_mc_reset);
+  if ($('tab-url')) $('tab-url').addEventListener('click', function () {
+    p_mc_clearTimers();
+    p_module_communication_paused = false;
+    p_mc_resetTransient();
+    p_mc_start(p_mc_urlSteps());
+  });
+  if ($('tab-proto')) $('tab-proto').addEventListener('click', function () {
+    p_mc_clearTimers();
+    p_module_communication_paused = false;
+    p_mc_resetTransient();
+    p_mc_start(p_mc_protoSteps());
+  });
+  if ($('tab-notify')) $('tab-notify').addEventListener('click', function () {
+    p_mc_clearTimers();
+    p_module_communication_paused = false;
+    p_mc_resetTransient();
+    p_mc_start(p_mc_notifySteps());
+  });
+  p_mc_resetTransient();
+})();
+</script>
+</body>
+</html>

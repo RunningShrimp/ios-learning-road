@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MVC 模式 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：slug 为 mvc-pattern，类名前缀 p-mvc-pattern- */
+.p-mvc-pattern-scene { border: 1px solid #dbe4f0; border-radius: 12px; background: #f8fbff; padding: 10px; }
+.p-mvc-pattern-caption { text-align: center; font-weight: 700; color: #0a84ff; min-height: 22px; font-size: 13.5px; }
+.p-mvc-pattern-world { position: relative; min-height: 330px; margin-top: 4px; }
+.p-mvc-pattern-box { position: absolute; border: 2.5px solid #94a3b8; border-radius: 12px; background: #fff; text-align: center; padding: 8px 6px; transition: transform .6s, background .6s, border-color .6s, box-shadow .6s; }
+.p-mvc-pattern-boxtitle { font-size: 12.5px; font-weight: 800; color: #334155; }
+.p-mvc-pattern-boxsub { font-size: 11px; font-weight: 700; color: #94a3b8; margin-top: 2px; }
+.p-mvc-pattern-view { left: 1%; top: 40%; width: 27%; border-color: #16a34a; }
+.p-mvc-pattern-controller { left: 36.5%; top: 34%; width: 27%; border-color: #f59e0b; }
+.p-mvc-pattern-model { left: 72%; top: 40%; width: 27%; border-color: #0a84ff; }
+.p-mvc-pattern-big { font-size: 26px; font-weight: 900; color: #15803d; margin: 6px 0 2px; }
+.p-mvc-pattern-big.p-mvc-pattern-flash { animation: p-mvc-pattern-flash .8s ease 1; }
+@keyframes p-mvc-pattern-flash { 30% { transform: scale(1.35); color: #0a84ff; } }
+.p-mvc-pattern-count { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 15px; font-weight: 800; color: #0a84ff; margin: 12px 0 6px; }
+.p-mvc-pattern-arrow { position: absolute; }
+.p-mvc-pattern-arrow .p-mvc-pattern-lbl { display: block; text-align: center; font-size: 10.5px; font-weight: 800; margin-bottom: 3px; }
+.p-mvc-pattern-arrow .p-mvc-pattern-line { position: relative; height: 4px; border-radius: 2px; background: #e2e8f0; transition: background .4s; }
+.p-mvc-pattern-arrow .p-mvc-pattern-line::after { content: ''; position: absolute; right: -2px; top: -4px; border-top: 6px solid transparent; border-bottom: 6px solid transparent; border-left: 9px solid #e2e8f0; transition: border-left-color .4s; }
+.p-mvc-pattern-arrow .p-mvc-pattern-dot { position: absolute; top: -4px; left: 0; width: 12px; height: 12px; border-radius: 50%; transition: left 1.1s ease; }
+.p-mvc-pattern-arrow.p-mvc-pattern-green .p-mvc-pattern-lbl { color: #16a34a; }
+.p-mvc-pattern-arrow.p-mvc-pattern-blue .p-mvc-pattern-lbl { color: #0a84ff; }
+.p-mvc-pattern-arrow.p-mvc-pattern-green .p-mvc-pattern-line::after { border-left-color: #86efac; }
+.p-mvc-pattern-arrow.p-mvc-pattern-blue .p-mvc-pattern-line::after { border-left-color: #93c5fd; }
+.p-mvc-pattern-arrow.p-mvc-pattern-flow-green .p-mvc-pattern-line { background: #16a34a; }
+.p-mvc-pattern-arrow.p-mvc-pattern-flow-green .p-mvc-pattern-line::after { border-left-color: #16a34a; }
+.p-mvc-pattern-arrow.p-mvc-pattern-flow-green .p-mvc-pattern-dot { background: #16a34a; left: calc(100% - 12px); }
+.p-mvc-pattern-arrow.p-mvc-pattern-flow-blue .p-mvc-pattern-line { background: #0a84ff; }
+.p-mvc-pattern-arrow.p-mvc-pattern-flow-blue .p-mvc-pattern-line::after { border-left-color: #0a84ff; }
+.p-mvc-pattern-arrow.p-mvc-pattern-flow-blue .p-mvc-pattern-dot { background: #0a84ff; left: calc(100% - 12px); }
+.p-mvc-pattern-a1 { left: 28.5%; top: 47%; width: 8%; }
+.p-mvc-pattern-a2 { left: 63.5%; top: 47%; width: 8%; }
+.p-mvc-pattern-a3 { left: 15%; top: 16%; width: 35%; }
+.p-mvc-pattern-a3 .p-mvc-pattern-line::after { right: auto; left: -2px; border-left: none; border-right: 9px solid #93c5fd; }
+.p-mvc-pattern-a3 .p-mvc-pattern-dot { left: calc(100% - 12px); }
+.p-mvc-pattern-a3.p-mvc-pattern-flow-blue .p-mvc-pattern-line::after { border-right-color: #0a84ff; }
+.p-mvc-pattern-a3.p-mvc-pattern-flow-blue .p-mvc-pattern-dot { left: 0; }
+.p-mvc-pattern-hand { position: absolute; left: 12%; top: 30%; font-size: 20px; opacity: 0; transition: opacity .4s; z-index: 7; }
+.p-mvc-pattern-hand.p-mvc-pattern-show { opacity: 1; animation: p-mvc-pattern-tap 1s ease infinite; }
+@keyframes p-mvc-pattern-tap { 50% { transform: translateY(4px); } }
+.p-mvc-pattern-fat { position: absolute; font-size: 10.5px; font-weight: 800; color: #b91c1c; background: #fff; border: 1.5px dashed #f87171; border-radius: 999px; padding: 2px 7px; opacity: 0; transition: opacity .5s; z-index: 5; }
+.p-mvc-pattern-fat.p-mvc-pattern-show { opacity: 1; }
+.p-mvc-pattern-f1 { left: 8%; top: 1%; }
+.p-mvc-pattern-f2 { left: 36%; top: 1%; }
+.p-mvc-pattern-f3 { left: 62%; top: 1%; }
+.p-mvc-pattern-f4 { left: 14%; top: 84%; }
+.p-mvc-pattern-f5 { left: 56%; top: 84%; }
+.p-mvc-pattern-controller.p-mvc-pattern-swelled { transform: scale(1.42); z-index: 6; background: #fee2e2; border-color: #dc2626; box-shadow: 0 0 0 8px rgba(220,38,38,.15); }
+.p-mvc-pattern-slogan { margin-top: 8px; font-size: 11.5px; font-weight: 700; text-align: center; color: #475569; background: #fffbeb; border: 1.5px solid #f59e0b; border-radius: 8px; padding: 5px; }
+.p-mvc-pattern-modes { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+.p-mvc-pattern-modebtn { border: 1.5px solid #cbd5e1; background: #fff; color: #64748b; border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.p-mvc-pattern-modebtn.p-mvc-pattern-on { border-color: #dc2626; color: #dc2626; background: #fef2f2; }
+</style>
+</head>
+<body data-layer="l3" data-module="architecture-patterns" data-point="mvc-pattern">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L3 架构 · 架构模式</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>MVC 模式</h1>
+    <div class="tag-row">
+      <span class="tag tag-hf">面试高频</span>
+      <span class="tag tag-arch">架构必会</span>
+    </div>
+    <p class="kp-meta">架构模式 · 预计 25 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>MVC 把代码分成三个角色：<strong>Model 管数据和业务规则，View 管显示，Controller（控制器）站在中间协调</strong>——接收 View 的事件、更新 Model、再让 View 刷新。三个角色各说各的方言，中间全靠 Controller 翻译。</p>
+    <p>为什么需要它？不分角色时，UI 代码和数据代码搅在一起：改数据要读懂 UI、改 UI 又怕碰坏数据。MVC 是苹果官方默认姿势，iOS 老项目几乎全是它——它是看懂存量代码的地基，也是理解后面 MVVM、VIPER 的对照起点。</p>
+    <p>怎么用？三条分工 + 一条消息方向：</p>
+    <ol>
+      <li><strong>Model</strong>：struct/class，纯数据 + 业务规则，完全不知道 View 的存在；</li>
+      <li><strong>View</strong>：UIView/UITableViewCell，只管画自己、可复用，不碰业务数据；</li>
+      <li><strong>Controller</strong>：UIViewController，同时持有 Model 和 View，负责两头传话；</li>
+      <li><strong>消息方向（苹果版）</strong>：View 通过 target-action / delegate / 通知把用户事件交给 Controller → Controller 更新 Model → Controller 再驱动 View 更新；View 和 Model 之间不直接通信。</li>
+    </ol>
+    <p>最后要警惕 <strong>Massive View Controller（胖 VC）</strong>：网络调用、格式化、跳转、弹窗、delegate 回调这些「不好归类」的胶水逻辑，因为 Controller 既摸得到 View 又摸得到 Model，最后全塞给它——第 3 节动画会演它怎么被撑胖的。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：服务员在厨房与顾客之间传话</strong><p>顾客（View）说「微辣、不要香菜」，服务员（Controller）把需求翻译成厨房指令，厨房（Model）做好菜，服务员端上桌。→ 映射：顾客不进厨房、厨房不知道顾客长什么样，全靠中间的服务员传话——对应 View 与 Model 不直接通信、Controller 居中协调。类比的边界：真实服务员还同时管好几桌，MVC 的 Controller 通常一屏一个；更要紧的是，现实服务员不会替厨师「判断火候」，而 iOS 的 Controller 常常胖到连火候都归它管——这正是 Massive View Controller 要吐槽的地方。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-mvc-pattern-stage">
+        <div class="p-mvc-pattern-scene">
+          <div class="p-mvc-pattern-caption" id="p-mvc-pattern-caption">点击「▶ 播放」，看一次点击事件在三个盒子间怎么流转</div>
+          <div class="p-mvc-pattern-world">
+            <div class="p-mvc-pattern-box p-mvc-pattern-view">
+              <div class="p-mvc-pattern-boxtitle">View（界面）</div>
+              <div class="p-mvc-pattern-big" id="p-mvc-pattern-vnum">--</div>
+              <div class="p-mvc-pattern-boxsub">只管显示</div>
+            </div>
+            <div class="p-mvc-pattern-box p-mvc-pattern-controller" id="p-mvc-pattern-cbox">
+              <div class="p-mvc-pattern-boxtitle">Controller（协调者）</div>
+              <div class="p-mvc-pattern-boxsub">传话 + 干活</div>
+            </div>
+            <div class="p-mvc-pattern-box p-mvc-pattern-model">
+              <div class="p-mvc-pattern-boxtitle">Model（数据）</div>
+              <div class="p-mvc-pattern-count">count = <span id="p-mvc-pattern-mnum">0</span></div>
+              <div class="p-mvc-pattern-boxsub">只管数据</div>
+            </div>
+            <div class="p-mvc-pattern-arrow p-mvc-pattern-green p-mvc-pattern-a1" id="p-mvc-pattern-a1">
+              <span class="p-mvc-pattern-lbl">用户事件</span>
+              <div class="p-mvc-pattern-line"><span class="p-mvc-pattern-dot"></span></div>
+            </div>
+            <div class="p-mvc-pattern-arrow p-mvc-pattern-blue p-mvc-pattern-a2" id="p-mvc-pattern-a2">
+              <span class="p-mvc-pattern-lbl">更新数据</span>
+              <div class="p-mvc-pattern-line"><span class="p-mvc-pattern-dot"></span></div>
+            </div>
+            <div class="p-mvc-pattern-arrow p-mvc-pattern-blue p-mvc-pattern-a3" id="p-mvc-pattern-a3">
+              <span class="p-mvc-pattern-lbl">刷新界面</span>
+              <div class="p-mvc-pattern-line"><span class="p-mvc-pattern-dot"></span></div>
+            </div>
+            <div class="p-mvc-pattern-hand" id="p-mvc-pattern-hand">👆</div>
+            <div class="p-mvc-pattern-fat p-mvc-pattern-f1" id="p-mvc-pattern-f1">网络请求 ⇢</div>
+            <div class="p-mvc-pattern-fat p-mvc-pattern-f2" id="p-mvc-pattern-f2">数据格式化 ⇢</div>
+            <div class="p-mvc-pattern-fat p-mvc-pattern-f3" id="p-mvc-pattern-f3">delegate 回调 ⇢</div>
+            <div class="p-mvc-pattern-fat p-mvc-pattern-f4" id="p-mvc-pattern-f4">⇠ 页面跳转</div>
+            <div class="p-mvc-pattern-fat p-mvc-pattern-f5" id="p-mvc-pattern-f5">⇠ 弹窗</div>
+          </div>
+          <div class="p-mvc-pattern-slogan">View 只管显示 · Model 只管数据 · Controller 传话 + 干活</div>
+          <div class="p-mvc-pattern-modes">
+            <button type="button" class="p-mvc-pattern-modebtn" id="p-mvc-pattern-fatbtn">胖 VC 开关：关</button>
+          </div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-mvc-pattern-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-mvc-pattern-pause">⏸ 暂停</button>
+        <button type="button" class="demo-btn" id="p-mvc-pattern-reset">↺ 重置</button>
+        <button type="button" class="demo-btn" id="p-mvc-pattern-onemore">👆 再点一次</button>
+      </div>
+      <p class="demo-note">动画说明：绿色箭头是「用户事件」上行，蓝色箭头是 Controller 更新 Model、再驱动 View 刷新；「再点一次」手动触发一轮，打开「胖 VC 开关」看杂活如何把 Controller 撑成 Massive View Controller。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>// ---- Model：数据 + 业务规则，完全不知道 View 的存在 ----
+struct CounterModel {
+    private(set) var count = 0
+    mutating func increment() { count += 1 }              // 业务规则收在 Model
+}
+
+// ---- View：只管显示与收集事件，不含业务 ----
+final class CountView: UIView {
+    let label = UILabel()
+    let button = UIButton(type: .system)
+    var onTapped: (() -&gt; Void)?                           // 事件经闭包/delegate 传给 Controller
+    // button.addTarget(self, action: #selector(tap), for: .touchUpInside) 后由此转发
+    @objc private func tap() { onTapped?() }
+}
+
+// ---- Controller：持有 M 与 V，两头传话（胶水代码都长在这）----
+final class CounterViewController: UIViewController {
+    private var model = CounterModel()                    // 持有 Model
+    private let countView = CountView(frame: .zero)       // 持有 View
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        countView.onTapped = { [weak self] in self?.didTap() }   // View → Controller
+    }
+    private func didTap() {
+        model.increment()                                 // Controller 改 Model
+        countView.label.text = "点击了 \(model.count) 次" // Model → View，由 Controller 驱动
+    }
+}</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "用户点了一个按钮，苹果版 MVC 中消息最先流向谁、最终由谁让界面变化？",
+      "options": [
+        "View 直接改 Model，Model 再通知 View 刷新",
+        "View 通过 target-action/delegate 把事件交给 Controller，Controller 更新 Model 后再驱动 View 更新",
+        "Model 主动监听 View 的事件并自行刷新界面",
+        "Controller 把事件原样转发给系统，由系统统一改 View"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错。这是经典 Smalltalk MVC 才有的观察者路径；苹果版 MVC 中 View 与 Model 互不通信，必须经过 Controller。",
+        "1": "对。这正是苹果版 MVC 的标准消息方向。",
+        "2": "错。Model 根本不知道 View 的存在，方向完全反了。",
+        "3": "错。不存在这样的「系统中转」，更新 View 的正是 Controller 自己写的代码。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「Massive View Controller 说明 MVC 模式本身的三角色设计是错的。」",
+      "answer": false,
+      "explain": {
+        "true": "选「正确」不对：三角色的定义本身分工清晰，把锅甩给模式定义没有抓住根源。",
+        "false": "正确。MVC 三个角色的定义本身分工清晰，没有设计错误；胖的根源是苹果生态里 delegate、生命周期等回调都以 Controller 为唯一落点，且缺少 ViewModel/Interactor 这类角色承接展示逻辑与业务逻辑——这是「使用与演化问题」，不是模式定义错误。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "为什么 iOS 的 Controller 天然容易变胖？请说出至少两个原因和一个缓解手段。",
+      "keywords": ["唯一中间人", "delegate", "生命周期", "胶水", "ViewModel"],
+      "reference": "因为 Controller 是 View 与 Model 之间唯一的中间人：它既能摸到 View 又能摸到 Model，生命周期方法、delegate/通知回调又都落在它身上，于是网络请求、数据格式化、跳转、弹窗等胶水代码全被塞进来。缓解手段：把数据加工抽成 ViewModel、把展示拆成子 View/Cell、用 extension 分文件等。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="what-is-architecture.html">为什么需要架构</a><span class="rel-why">先建立「分层、职责、依赖方向」的视角，MVC 才能看成分工方案而不是套路背默。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="mvvm-pattern.html">MVVM 与数据绑定</a><span class="rel-why">MVC 的胖 VC 痛点直接催生了 ViewModel 这个新角色。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">V 管脸，M 管数据，C 居中传话</p>
+      <p style="margin-top:10px; font-size:14px; color:#475569;">配套记忆卡：苹果版消息方向 = 事件上行（target-action/delegate）→ C 改 M → C 驱动 V；View 与 Model 永不直接说话。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（iOS 面试基础必考：存量项目全是 MVC，它还是 MVVM/VIPER 的对照起点，答不好直接暴露基础）</p>
+      <div class="followup"><strong>可能的追问：</strong>苹果版 MVC 和教科书（Smalltalk）MVC 的区别是什么？</div>
+      <div class="followup"><strong>可能的追问：</strong>delegate 和 target-action 在 MVC 里扮演什么角色？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>经典 MVC 允许 Model 通过观察者直接通知 View；苹果版中 View 与 Model 不通信，一切经过 Controller。delegate 与 target-action 都是 View 把用户事件传给 Controller 的「上行通道」。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：slug 为 mvc-pattern，JS 名前缀 p_mvc_pattern_。
+   无 console 报错；重置恢复初始状态；重放前清理定时器。 */
+(function () {
+  'use strict';
+  var p_mvc_pattern_timers = [];
+  var p_mvc_pattern_cursor = 0;
+  var p_mvc_pattern_playing = false;
+  var p_mvc_pattern_count = 0;
+  var p_mvc_pattern_fat = false;
+  function p_mvc_pattern_get(id) { return document.getElementById(id); }
+  function p_mvc_pattern_clear() {
+    for (var i = 0; i < p_mvc_pattern_timers.length; i++) clearTimeout(p_mvc_pattern_timers[i]);
+    p_mvc_pattern_timers = [];
+  }
+  function p_mvc_pattern_caption(t) { p_mvc_pattern_get('p-mvc-pattern-caption').textContent = t; }
+  function p_mvc_pattern_clearFlows() {
+    ['a1', 'a2', 'a3'].forEach(function (s) {
+      var el = p_mvc_pattern_get('p-mvc-pattern-' + s);
+      el.classList.remove('p-mvc-pattern-flow-green');
+      el.classList.remove('p-mvc-pattern-flow-blue');
+    });
+  }
+  function p_mvc_pattern_resetVisuals() {
+    p_mvc_pattern_clearFlows();
+    p_mvc_pattern_get('p-mvc-pattern-hand').classList.remove('p-mvc-pattern-show');
+    p_mvc_pattern_get('p-mvc-pattern-vnum').textContent = '--';
+    p_mvc_pattern_get('p-mvc-pattern-vnum').classList.remove('p-mvc-pattern-flash');
+    p_mvc_pattern_get('p-mvc-pattern-mnum').textContent = '0';
+    p_mvc_pattern_count = 0;
+    p_mvc_pattern_setFat(false);
+  }
+  function p_mvc_pattern_step1() {
+    p_mvc_pattern_clearFlows();
+    p_mvc_pattern_get('p-mvc-pattern-hand').classList.add('p-mvc-pattern-show');
+    p_mvc_pattern_caption('① 用户点按钮：View 只负责收集事件（View 只管显示）');
+  }
+  function p_mvc_pattern_step2() {
+    p_mvc_pattern_get('p-mvc-pattern-a1').classList.add('p-mvc-pattern-flow-green');
+    p_mvc_pattern_caption('② 绿色上行通道：target-action / delegate 把事件交给 Controller');
+  }
+  function p_mvc_pattern_step3() {
+    p_mvc_pattern_get('p-mvc-pattern-a2').classList.add('p-mvc-pattern-flow-blue');
+    p_mvc_pattern_get('p-mvc-pattern-mnum').textContent = String(p_mvc_pattern_count + 1);
+    p_mvc_pattern_caption('③ Controller 更新 Model：count 变成 ' + (p_mvc_pattern_count + 1));
+  }
+  function p_mvc_pattern_step4() {
+    p_mvc_pattern_get('p-mvc-pattern-a3').classList.add('p-mvc-pattern-flow-blue');
+    var vnum = p_mvc_pattern_get('p-mvc-pattern-vnum');
+    vnum.classList.remove('p-mvc-pattern-flash');
+    void vnum.offsetWidth;
+    vnum.textContent = String(p_mvc_pattern_count + 1);
+    vnum.classList.add('p-mvc-pattern-flash');
+    p_mvc_pattern_caption('④ Controller 驱动 View 刷新：大字变成 ' + (p_mvc_pattern_count + 1));
+  }
+  function p_mvc_pattern_step5() {
+    p_mvc_pattern_count = p_mvc_pattern_count + 1;
+    p_mvc_pattern_clearFlows();
+    p_mvc_pattern_caption('节奏：事件上行 → 数据更新 → 界面刷新；View 和 Model 从不直接说话');
+  }
+  var p_mvc_pattern_steps = [
+    { d: 1200, f: p_mvc_pattern_step1 },
+    { d: 1300, f: p_mvc_pattern_step2 },
+    { d: 1300, f: p_mvc_pattern_step3 },
+    { d: 1300, f: p_mvc_pattern_step4 },
+    { d: 1500, f: p_mvc_pattern_step5 }
+  ];
+  function p_mvc_pattern_tick() {
+    if (!p_mvc_pattern_playing) return;
+    var step = p_mvc_pattern_steps[p_mvc_pattern_cursor];
+    step.f();
+    p_mvc_pattern_cursor = (p_mvc_pattern_cursor + 1) % p_mvc_pattern_steps.length;
+    p_mvc_pattern_timers.push(setTimeout(p_mvc_pattern_tick, step.d));
+  }
+  function p_mvc_pattern_play() {
+    if (p_mvc_pattern_playing) return;
+    p_mvc_pattern_playing = true;
+    p_mvc_pattern_tick();
+  }
+  function p_mvc_pattern_pause() {
+    p_mvc_pattern_playing = false;
+    p_mvc_pattern_clear();
+  }
+  function p_mvc_pattern_reset() {
+    p_mvc_pattern_pause();
+    p_mvc_pattern_cursor = 0;
+    p_mvc_pattern_resetVisuals();
+    p_mvc_pattern_caption('点击「▶ 播放」，看一次点击事件在三个盒子间怎么流转');
+  }
+  function p_mvc_pattern_runOnce() {
+    p_mvc_pattern_pause();
+    p_mvc_pattern_cursor = 0;
+    var chain = [p_mvc_pattern_step1, p_mvc_pattern_step2, p_mvc_pattern_step3, p_mvc_pattern_step4, p_mvc_pattern_step5];
+    var delays = [1000, 1200, 1200, 1200, 1400];
+    var acc = 0;
+    for (var i = 0; i < chain.length; i++) {
+      acc += delays[i];
+      (function (fn, ms) {
+        p_mvc_pattern_timers.push(setTimeout(function () {
+          fn();
+          if (fn === p_mvc_pattern_step5) p_mvc_pattern_caption('手动触发的一轮结束：点「再点一次」继续，或「▶ 播放」循环演示');
+        }, ms));
+      })(chain[i], acc);
+    }
+  }
+  function p_mvc_pattern_setFat(on) {
+    p_mvc_pattern_fat = on;
+    var cbox = p_mvc_pattern_get('p-mvc-pattern-cbox');
+    cbox.classList.toggle('p-mvc-pattern-swelled', on);
+    ['f1', 'f2', 'f3', 'f4', 'f5'].forEach(function (s) {
+      p_mvc_pattern_get('p-mvc-pattern-' + s).classList.toggle('p-mvc-pattern-show', on);
+    });
+    var btn = p_mvc_pattern_get('p-mvc-pattern-fatbtn');
+    btn.classList.toggle('p-mvc-pattern-on', on);
+    btn.textContent = on ? '胖 VC 开关：开' : '胖 VC 开关：关';
+    if (on) p_mvc_pattern_caption('胖 VC 演示：网络/格式化/跳转/弹窗/delegate 全扎进 Controller → Massive View Controller');
+  }
+  p_mvc_pattern_get('p-mvc-pattern-play').addEventListener('click', p_mvc_pattern_play);
+  p_mvc_pattern_get('p-mvc-pattern-pause').addEventListener('click', p_mvc_pattern_pause);
+  p_mvc_pattern_get('p-mvc-pattern-reset').addEventListener('click', p_mvc_pattern_reset);
+  p_mvc_pattern_get('p-mvc-pattern-onemore').addEventListener('click', p_mvc_pattern_runOnce);
+  p_mvc_pattern_get('p-mvc-pattern-fatbtn').addEventListener('click', function () { p_mvc_pattern_setFat(!p_mvc_pattern_fat); });
+  p_mvc_pattern_reset();
+})();
+</script>
+</body>
+</html>

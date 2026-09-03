@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>@State 与 @Binding · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-swiftui-state- */
+.p-swiftui-state-root { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
+.p-swiftui-state-top { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
+.p-swiftui-state-phone {
+  width: 190px; border: 2px solid #cbd5e1; border-radius: 18px; background: #fff;
+  padding: 14px 10px 16px; display: flex; flex-direction: column; align-items: center; gap: 10px; position: relative;
+}
+.p-swiftui-state-block {
+  width: 150px; height: 84px; border-radius: 12px; background: #d8dde5; color: #64748b;
+  display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px;
+  transition: background .6s ease, color .6s ease;
+}
+.p-swiftui-state-block.on { background: #0a84ff; color: #fff; }
+.p-swiftui-state-temp { font-size: 22px; font-weight: 800; color: #334155; }
+.p-swiftui-state-switch {
+  width: 58px; height: 32px; border-radius: 999px; background: #d1d5db; position: relative;
+  cursor: pointer; transition: background .3s ease; flex: none;
+}
+.p-swiftui-state-switch.on { background: #34c759; }
+.p-swiftui-state-knob {
+  position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .3s ease;
+}
+.p-swiftui-state-switch.on .p-swiftui-state-knob { transform: translateX(26px); }
+.p-swiftui-state-bubble {
+  position: absolute; top: -12px; left: 50%; z-index: 5; white-space: nowrap; pointer-events: none;
+  transform: translateX(-50%) scale(.8); opacity: 0; transition: all .35s ease;
+  background: #e8f7ee; border: 1px solid #b5e0c5; color: #166534; border-radius: 999px;
+  padding: 3px 12px; font-size: 12px; font-weight: 700;
+}
+.p-swiftui-state-bubble.on { opacity: 1; transform: translateX(-50%) scale(1); }
+.p-swiftui-state-arrow { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 78px; }
+.p-swiftui-state-arrow .p-swiftui-state-arrowlabel { font-size: 12px; font-weight: 700; color: #475569; font-family: "SF Mono", Menlo, monospace; }
+.p-swiftui-state-beam {
+  width: 66px; height: 8px; border-radius: 4px;
+  background: repeating-linear-gradient(90deg, #cbd5e1 0 8px, #e2e8f0 8px 16px);
+}
+.p-swiftui-state-arrow.flow .p-swiftui-state-beam {
+  background: repeating-linear-gradient(90deg, #0a84ff 0 8px, #93c5fd 8px 16px);
+  background-size: 32px 100%;
+  animation: p-swiftui-state-beammove .7s linear infinite;
+}
+@keyframes p-swiftui-state-beammove { from { background-position: 0 0; } to { background-position: 32px 0; } }
+.p-swiftui-state-blackbox {
+  border: 2px dashed #94a3b8; border-radius: 12px; background: #f8fafc; padding: 12px 14px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 210px;
+}
+.p-swiftui-state-bbtitle { font-size: 12.5px; font-weight: 700; color: #334155; }
+.p-swiftui-state-bbcode {
+  font-size: 12px; font-family: "SF Mono", Menlo, Consolas, monospace; background: #eef2f7;
+  padding: 4px 8px; border-radius: 6px; color: #1f2937;
+}
+.p-swiftui-state-bbcode.flash { animation: p-swiftui-state-flash .7s ease; }
+@keyframes p-swiftui-state-flash { from { background: #fde68a; transform: scale(1.07); } to { background: #eef2f7; transform: none; } }
+.p-swiftui-state-bulb { font-size: 28px; filter: grayscale(1); opacity: .35; transition: all .4s ease; }
+.p-swiftui-state-bulb.on { filter: none; opacity: 1; }
+.p-swiftui-state-bbnote { font-size: 11.5px; color: #94a3b8; text-align: center; }
+.p-swiftui-state-caption { font-size: 13px; color: #475569; min-height: 20px; text-align: center; font-weight: 600; }
+.p-swiftui-state-child {
+  width: 100%; max-width: 560px; border: 1px solid #e5e9f0; border-radius: 12px;
+  padding: 10px 16px; background: #fff; display: flex; flex-direction: column; gap: 6px;
+}
+.p-swiftui-state-childtitle { font-size: 12px; color: #64748b; }
+.p-swiftui-state-hidflow .p-swiftui-state-arrow { visibility: hidden; }
+</style>
+</head>
+<body data-layer="l1" data-module="swiftui-ui" data-point="swiftui-state">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L1 入门 · SwiftUI 基础 UI</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>@State 与 @Binding</h1>
+    <div class="tag-row">
+      <span class="tag tag-hf">面试高频</span>
+    </div>
+    <p class="kp-meta">SwiftUI 基础 UI · 预计 25 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>上一课的页面是「死」的——Text 写什么就永远是什么。这一课给它装上「记忆」：<strong>@State 是给 View 装的小记忆</strong>——它的值一变，SwiftUI 自动重算 body，屏幕跟着变；<strong>@Binding 是共享这格记忆的一根线</strong>——别的 View 拿到 Binding 后能读也能写，但记忆本体仍住在原来的 View 里。</p>
+    <p>为什么需要它？App 需要「点一下收藏变红、开关一拨就变绿」。有了状态驱动，你只需要改数据，UI 会自己跟上，再也用不着手动刷新，也天然不会出现「数据和界面对不上」的 bug。</p>
+    <p>怎么用？五步走：</p>
+    <ol>
+      <li>在 View 里声明：<code>@State private var count = 0</code>（建议加 private，状态归本 View 私有）；</li>
+      <li>在 body 里读它来显示（如 <code>Text("\(count)")</code>），在按钮动作里改它（<code>count += 1</code>）；</li>
+      <li>不写任何刷新代码——值一变，body 自动重算，UI 自动更新；</li>
+      <li>子 View 要修改父 View 的状态：父传 <code>count</code>（变量前加 <code>$</code>），子用 <code>@Binding var count</code> 接收；</li>
+      <li>记住 $ 符号：它把「值」变成「双向绑定的线」，TextField、Slider、Toggle 等输入类控件都靠它工作。</li>
+    </ol>
+    <p>第 3 节动画是本模块的「招牌菜」：一根拨杆拨下去，你能亲眼看到数据先变、UI 后变的完整链条。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：温控器</strong><p>房间温度就是 @State——全屋只有它真正「存值」。温控器屏幕显示温度（UI 读状态）；你按上下键改的是设定值（改状态），空调随之自动开停（UI 自动更新），你从不需要跑去厨房亲手拨空调。→ 数据一变，所有相关方自动响应。<strong>类比哪里不成立：</strong>温控器只有一台主机；而 @Binding 更像「分装的控制面板」——卧室面板也能改客厅主机的设定，但值本身只存在主机一处，面板再多也只是「遥控器」，不会复制出一份数据。</p></div>
+    <div class="analogy-card"><strong>类比 2：点菜后厨房自动出餐</strong><p>你（用户交互）点单（改状态），订单传到厨房，厨房按新订单自动出餐上桌（body 重新求值、屏幕刷新）。→ 全程没有「服务员手动端着旧菜挨桌问要不要换」。<strong>类比哪里不成立：</strong>SwiftUI 比真厨房更可靠——状态一变必定重算 body（屏幕层面还会做差异比对，只更新真正变化的部分，效率有保障）。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <p>动画分 4 幕：① OFF 状态，色块灰、黑匣子 <code>isOn = false</code>、灯灭；② 点拨杆，黑匣子先跳成 true 并闪烁，一道数据流光束沿 $isOn 箭头飞向 UI；③ 色块平滑变蓝、温度变 26°，气泡冒出「UI 自动更新了！」；④ 下方子 View 面板的滑杆来回拖动，$isOn 双向发光（子改父值），主屏再次联动变色。拨杆和滑杆都可以直接上手玩。</p>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-swiftui-state-stage">
+        <div class="p-swiftui-state-root">
+          <div class="p-swiftui-state-top">
+            <div class="p-swiftui-state-phone">
+              <div class="p-swiftui-state-bubble" id="p-swiftui-state-bubble">UI 自动更新了！</div>
+              <div class="p-swiftui-state-block" id="p-swiftui-state-block">主屏色块</div>
+              <div class="p-swiftui-state-temp" id="p-swiftui-state-temp">--°</div>
+              <div class="p-swiftui-state-switch" id="p-swiftui-state-switch"><div class="p-swiftui-state-knob"></div></div>
+            </div>
+            <div class="p-swiftui-state-arrow" id="p-swiftui-state-arrow">
+              <span class="p-swiftui-state-arrowlabel">⇄ $isOn</span>
+              <div class="p-swiftui-state-beam"></div>
+              <span class="p-swiftui-state-arrowlabel" style="font-weight:400;color:#94a3b8;">$ = 双向的线</span>
+            </div>
+            <div class="p-swiftui-state-blackbox">
+              <div class="p-swiftui-state-bbtitle">变量黑匣子（状态住这里）</div>
+              <code class="p-swiftui-state-bbcode" id="p-swiftui-state-code">@State var isOn = <b id="p-swiftui-state-val">false</b></code>
+              <div class="p-swiftui-state-bulb" id="p-swiftui-state-bulb">💡</div>
+              <div class="p-swiftui-state-bbnote">改的不是 UI，是 @State<br>状态一变 → body 重算 → 屏幕刷新</div>
+            </div>
+          </div>
+          <div class="p-swiftui-state-caption" id="p-swiftui-state-caption">点拨杆或拖动下方滑杆试试：先变的是数据，后变的是 UI</div>
+          <div class="p-swiftui-state-child">
+            <div class="p-swiftui-state-childtitle">子 View 面板（@Binding var isOn）—— 数据住原家，Binding 只是遥控器</div>
+            <input type="range" id="p-swiftui-state-slider" min="0" max="100" value="0">
+          </div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-swiftui-state-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-swiftui-state-reset">↺ 重置</button>
+        <button type="button" class="demo-btn" id="p-swiftui-state-flow">隐藏数据流向</button>
+      </div>
+      <p class="demo-note">动画说明：盯住黑匣子里的值和光束出现的先后——永远是「改状态在前，UI 变色在后」，这就是状态驱动的全部秘密。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>import SwiftUI
+
+struct ContentView: View {
+    @State private var isOn = false          // 状态住在父 View 里
+    @State private var brightness = 50.0
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Circle()
+                .fill(isOn ? .yellow : .gray)    // 读状态 → 决定长相
+                .frame(width: 100, height: 100)
+            Text("亮度：\(Int(brightness))")
+            LightSwitch(isOn: $isOn)         // $ 把状态变成双向的线
+            HStack {
+                Text("0")
+                Slider(value: $brightness, in: 0...100)  // 输入控件同样用 $
+                Text("100")
+            }
+        }
+        .padding()
+    }
+}
+
+// 子 View：不拥有状态，只拿"遥控器"
+struct LightSwitch: View {
+    @Binding var isOn: Bool                  // 借用外面的状态
+    var body: some View {
+        Button(isOn ? "关灯" : "开灯") {
+            isOn.toggle()                    // 写状态 → 父的 UI 自动变
+        }
+        .buttonStyle(.borderedProminent)
+    }
+}</code></pre>
+    <p>读一遍数据流向：Circle 的颜色由 isOn 派生；子 View LightSwitch 拿到的是 $isOn 这根线，它 toggle 改的是父 View 里那格记忆；Slider 也是同一套路。全程没有一行「刷新 UI」的代码——这正是声明式的红利。</p>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "关于 @State 与 @Binding 的用法，正确的是？",
+      "options": [
+        "@State 就是全局变量，适合在任意多个页面间共享数据",
+        "子 View 要修改父 View 的状态，父传值时变量前加 $，子 View 用 @Binding 接收",
+        "修改 @State 后必须手动调用刷新方法，UI 才会更新",
+        "接收方也要加 $，写成 @Binding $var count"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错，@State 定位是页面内部私有状态；把它当全局存储跨页面共享是典型误用，共享数据要用后续课程的模型/环境方案。",
+        "1": "对，$ 生成双向绑定，子 View 读写的就是「同一格记忆」。",
+        "2": "错，SwiftUI 没有也不需要「刷新方法」，状态变化自动触发 body 重算。",
+        "3": "错，$ 只用在「传出」一侧；接收方写 @Binding var count，属性包装器本身已表明它是绑定。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "View 是 struct、会被不断重建，但 @State 存的值在重建后不会丢。",
+      "answer": true,
+      "explain": {
+        "true": "正确。@State 的真实存储由 SwiftUI 托管在 View 结构体外部，结构体只是取值入口，重建 View 不影响已存的值。",
+        "false": "不对。如果把状态写成普通 var，每次重建都回到初始值，界面永远「点了没反应」；@State 的值由框架托管，重建不丢。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "父 View 有 @State var name，子 ChildView 既要显示又要修改它，该怎么写？并一句话说明数据流向。",
+      "keywords": ["$name", "@Binding", "单向数据流", "唯一数据源"],
+      "reference": "父写 ChildView(name: $name)，子声明 @Binding var name: String，子内直接读写 name。数据流向仍是单向数据流：状态只在父 View，UI 由状态派生；子通过 Binding 这条双向线「往回写」，最终父的状态仍是唯一数据源。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/swiftui-ui/swiftui-layout.html">布局：Stack 与 Frame</a><span class="rel-why">状态一变 body 就会重算、重新排版——先会「摆」，才看得懂「重摆」。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l1-basics/swiftui-ui/swiftui-list-nav.html">List 与 NavigationStack</a><span class="rel-why">列表页要用 @State 存数据数组、点行传值——不懂状态驱动就看不懂「数据驱动列表」。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l3-architecture/architecture-patterns/mvvm-pattern.html">MVVM 与数据绑定</a><span class="rel-why">L3 的 MVVM 本质是把本课的「状态+逻辑」搬进专门的 ViewModel，是同一思想的进阶版。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">数据一变，UI 自变；父有记忆，子拿遥控</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>@State/@Binding 是 SwiftUI 状态管理的地基，也是区分「真懂声明式」和「背语法」的分水岭，几乎必问。</p>
+      <div class="followup"><strong>可能的追问：</strong>为什么 @State 建议加 private？View 是 struct 被反复重建，状态为什么不丢？</div>
+      <div class="followup"><strong>可能的追问：</strong>给子 View 传值时加 $ 与不加 $ 有什么区别？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>真实存储由框架托管在结构体外部，struct 只是入口；private 强制「状态归本 View 所有」，守住单向数据流，防止外部乱改。加 $ 传的是 Binding，子能读写同一份状态；不加 $ 传的是当前值的快照，子改不动源头。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画：状态拨杆 → 数据流 → UI 联动变色（模块招牌）。前缀 p_swiftui_state_。 */
+(function () {
+  var p_swiftui_state_timer = null;
+  var p_swiftui_state_animTimer = null;
+  var p_swiftui_state_bubbleTimer = null;
+  var p_swiftui_state_beamTimer = null;
+  var p_swiftui_state_step = 0;
+  var p_swiftui_state_playing = false;
+  var p_swiftui_state_on = false;
+
+  var p_swiftui_state_stage = document.getElementById('p-swiftui-state-stage');
+  var p_swiftui_state_switchEl = document.getElementById('p-swiftui-state-switch');
+  var p_swiftui_state_block = document.getElementById('p-swiftui-state-block');
+  var p_swiftui_state_temp = document.getElementById('p-swiftui-state-temp');
+  var p_swiftui_state_val = document.getElementById('p-swiftui-state-val');
+  var p_swiftui_state_code = document.getElementById('p-swiftui-state-code');
+  var p_swiftui_state_bulb = document.getElementById('p-swiftui-state-bulb');
+  var p_swiftui_state_bubble = document.getElementById('p-swiftui-state-bubble');
+  var p_swiftui_state_arrow = document.getElementById('p-swiftui-state-arrow');
+  var p_swiftui_state_slider = document.getElementById('p-swiftui-state-slider');
+  var p_swiftui_state_caption = document.getElementById('p-swiftui-state-caption');
+  var p_swiftui_state_playBtn = document.getElementById('p-swiftui-state-play');
+  var p_swiftui_state_resetBtn = document.getElementById('p-swiftui-state-reset');
+  var p_swiftui_state_flowBtn = document.getElementById('p-swiftui-state-flow');
+
+  function p_swiftui_state_beam() {
+    p_swiftui_state_arrow.classList.add('flow');
+    if (p_swiftui_state_beamTimer) clearTimeout(p_swiftui_state_beamTimer);
+    p_swiftui_state_beamTimer = setTimeout(function () {
+      p_swiftui_state_arrow.classList.remove('flow');
+    }, 900);
+  }
+  function p_swiftui_state_set(on, quiet) {
+    p_swiftui_state_on = on;
+    p_swiftui_state_switchEl.classList.toggle('on', on);
+    p_swiftui_state_block.classList.toggle('on', on);
+    p_swiftui_state_bulb.classList.toggle('on', on);
+    p_swiftui_state_temp.textContent = on ? '26°' : '--°';
+    p_swiftui_state_val.textContent = on ? 'true' : 'false';
+    if (!quiet) {
+      p_swiftui_state_code.classList.remove('flash');
+      void p_swiftui_state_code.offsetWidth;
+      p_swiftui_state_code.classList.add('flash');
+    }
+    p_swiftui_state_beam();
+    if (on) {
+      p_swiftui_state_bubble.classList.add('on');
+      if (p_swiftui_state_bubbleTimer) clearTimeout(p_swiftui_state_bubbleTimer);
+      p_swiftui_state_bubbleTimer = setTimeout(function () {
+        p_swiftui_state_bubble.classList.remove('on');
+      }, 1500);
+    } else {
+      p_swiftui_state_bubble.classList.remove('on');
+    }
+  }
+  function p_swiftui_state_clearTimers() {
+    if (p_swiftui_state_timer) { clearTimeout(p_swiftui_state_timer); p_swiftui_state_timer = null; }
+    if (p_swiftui_state_animTimer) { clearInterval(p_swiftui_state_animTimer); p_swiftui_state_animTimer = null; }
+    if (p_swiftui_state_bubbleTimer) { clearTimeout(p_swiftui_state_bubbleTimer); p_swiftui_state_bubbleTimer = null; }
+    if (p_swiftui_state_beamTimer) { clearTimeout(p_swiftui_state_beamTimer); p_swiftui_state_beamTimer = null; }
+    p_swiftui_state_arrow.classList.remove('flow');
+  }
+  function p_swiftui_state_clear() {
+    p_swiftui_state_clearTimers();
+    p_swiftui_state_set(false, true);
+    p_swiftui_state_caption.textContent = '点拨杆或拖动下方滑杆试试：先变的是数据，后变的是 UI';
+    p_swiftui_state_step = 0;
+  }
+  function p_swiftui_state_startSliderAnim() {
+    if (p_swiftui_state_animTimer) clearInterval(p_swiftui_state_animTimer);
+    var sv = 100, dir = -1, tick = 0;
+    p_swiftui_state_animTimer = setInterval(function () {
+      sv += dir * 5;
+      tick++;
+      p_swiftui_state_slider.value = sv;
+      p_swiftui_state_set(sv >= 50, true);
+      if (tick % 6 === 0) p_swiftui_state_beam();
+      if (sv <= 0) dir = 1;
+      if (sv >= 100 && dir > 0) {
+        clearInterval(p_swiftui_state_animTimer);
+        p_swiftui_state_animTimer = null;
+      }
+    }, 40);
+  }
+  var p_swiftui_state_steps = [
+    function () {
+      if (p_swiftui_state_on) p_swiftui_state_set(false, true);
+      p_swiftui_state_slider.value = 0;
+      p_swiftui_state_caption.textContent = 'OFF：色块灰、isOn = false、灯灭——UI 是状态的镜子';
+    },
+    function () {
+      p_swiftui_state_set(true, false);
+      p_swiftui_state_slider.value = 100;
+      p_swiftui_state_caption.textContent = '点拨杆：黑匣子先记下 true，数据流沿 $isOn 飞向 UI';
+    },
+    function () {
+      p_swiftui_state_caption.textContent = '子 View 拖滑杆：$isOn 双向发光（子改父值），主屏联动变色';
+      p_swiftui_state_startSliderAnim();
+    }
+  ];
+  function p_swiftui_state_run(i) {
+    p_swiftui_state_steps[i]();
+    p_swiftui_state_step = i + 1;
+    if (i === p_swiftui_state_steps.length - 1) {
+      p_swiftui_state_timer = setTimeout(function () {
+        p_swiftui_state_clear();
+        if (p_swiftui_state_playing) p_swiftui_state_run(0);
+      }, 3200);
+    } else {
+      p_swiftui_state_timer = setTimeout(function () { p_swiftui_state_run(i + 1); }, 1600);
+    }
+  }
+  function p_swiftui_state_play() {
+    if (p_swiftui_state_playing) return;
+    p_swiftui_state_playing = true;
+    p_swiftui_state_playBtn.textContent = '⏸ 暂停';
+    if (p_swiftui_state_step >= p_swiftui_state_steps.length) p_swiftui_state_clear();
+    p_swiftui_state_run(p_swiftui_state_step);
+  }
+  function p_swiftui_state_pause() {
+    p_swiftui_state_playing = false;
+    p_swiftui_state_clearTimers();
+    p_swiftui_state_playBtn.textContent = '▶ 播放';
+  }
+  function p_swiftui_state_reset() {
+    p_swiftui_state_clearTimers();
+    p_swiftui_state_playing = false;
+    p_swiftui_state_clear();
+    p_swiftui_state_playBtn.textContent = '▶ 播放';
+  }
+  p_swiftui_state_playBtn.addEventListener('click', function () {
+    if (p_swiftui_state_playing) { p_swiftui_state_pause(); } else { p_swiftui_state_play(); }
+  });
+  p_swiftui_state_resetBtn.addEventListener('click', p_swiftui_state_reset);
+  p_swiftui_state_flowBtn.addEventListener('click', function () {
+    var hidden = p_swiftui_state_stage.classList.toggle('p-swiftui-state-hidflow');
+    p_swiftui_state_flowBtn.textContent = hidden ? '显示数据流向' : '隐藏数据流向';
+  });
+  p_swiftui_state_switchEl.addEventListener('click', function () {
+    p_swiftui_state_set(!p_swiftui_state_on, false);
+    p_swiftui_state_slider.value = p_swiftui_state_on ? 100 : 0;
+    p_swiftui_state_caption.textContent = '点拨杆：改的不是 UI，是 @State → body 重算 → 屏幕刷新';
+  });
+  p_swiftui_state_slider.addEventListener('input', function (e) {
+    var v = +e.target.value;
+    p_swiftui_state_set(v >= 50, true);
+    p_swiftui_state_beam();
+    p_swiftui_state_caption.textContent = '拖滑杆（' + v + '）：子 View 通过 $isOn 往回写，父 UI 联动';
+  });
+})();
+</script>
+</body>
+</html>

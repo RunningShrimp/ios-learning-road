@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Keychain 与敏感数据 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：slug 为 keychain，类名前缀 p-keychain- */
+.p-keychain-scene { border: 1px solid #dbe4f0; border-radius: 12px; background: #f8fbff; padding: 10px; }
+.p-keychain-caption { text-align: center; font-weight: 700; color: #0a84ff; min-height: 22px; font-size: 13.5px; }
+.p-keychain-world { position: relative; height: 300px; margin-top: 4px; }
+.p-keychain-apt { position: absolute; left: 2%; top: 6%; width: 44%; height: 74%; border: 2px dashed #94a3b8; border-radius: 12px; background: #fff; transition: opacity 1s ease, transform 1s ease, filter 1s ease; }
+.p-keychain-aptname { position: absolute; left: 8px; top: -10px; background: #f8fbff; font-size: 11px; font-weight: 800; color: #475569; padding: 0 6px; white-space: nowrap; }
+.p-keychain-apt.p-keychain-collapse { opacity: .12; transform: scale(.94); filter: grayscale(1); }
+.p-keychain-interior { transition: opacity .8s ease; }
+.p-keychain-apt.p-keychain-empty .p-keychain-interior { opacity: .18; }
+.p-keychain-board { position: absolute; left: 6%; top: 14%; width: 50%; height: 32%; border: 3px solid #8b5e34; background: #fffbeb; border-radius: 6px; font-size: 10px; font-weight: 700; color: #b45309; padding: 2px 4px; box-sizing: border-box; }
+.p-keychain-wardrobe { position: absolute; right: 6%; top: 14%; width: 32%; height: 32%; border: 1.5px solid #cbd5e1; background: #f8fafc; border-radius: 6px; font-size: 10px; font-weight: 700; color: #64748b; text-align: center; padding-top: 8px; box-sizing: border-box; }
+.p-keychain-desk { position: absolute; left: 6%; top: 58%; font-size: 10px; font-weight: 700; color: #64748b; }
+.p-keychain-alert { position: absolute; z-index: 7; left: 28%; top: 22%; font-size: 11px; font-weight: 800; color: #fff; background: #dc2626; border-radius: 8px; padding: 3px 9px; opacity: 0; transform: scale(.6); transition: all .4s; white-space: nowrap; }
+.p-keychain-alert.p-keychain-show { opacity: 1; transform: scale(1); }
+.p-keychain-hotel { position: absolute; left: 54%; top: 6%; width: 44%; height: 74%; border: 2px solid #fbbf24; background: #fffbeb; border-radius: 12px; }
+.p-keychain-hotelname { position: absolute; left: 8px; top: -10px; background: #f8fbff; font-size: 11px; font-weight: 800; color: #92400e; padding: 0 6px; white-space: nowrap; }
+.p-keychain-safe { position: absolute; left: 24%; top: 26%; width: 52%; height: 46%; border: 3px solid #92400e; background: #fef3c7; border-radius: 10px; text-align: center; font-size: 12px; font-weight: 800; color: #92400e; padding-top: 10px; box-sizing: border-box; }
+.p-keychain-safe small { display: block; font-weight: 400; font-size: 9.5px; color: #b45309; margin-top: 2px; }
+.p-keychain-shield { position: absolute; left: 60%; top: 8%; font-size: 11px; font-weight: 800; color: #15803d; background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 999px; padding: 2px 8px; opacity: .15; transition: opacity .5s, transform .5s; white-space: nowrap; }
+.p-keychain-shield.p-keychain-on { opacity: 1; transform: scale(1.08); }
+.p-keychain-thief { position: absolute; z-index: 6; left: 27%; top: 0; font-size: 24px; opacity: 0; transform: translateX(24px); transition: opacity .5s, transform .5s; }
+.p-keychain-thief.p-keychain-peek { opacity: 1; transform: translateX(0); animation: p-keychain-bob 1.2s ease-in-out infinite; }
+@keyframes p-keychain-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.p-keychain-user { position: absolute; z-index: 6; left: 6%; top: 84%; font-size: 24px; opacity: 0; transition: left 1.2s ease, opacity .5s; }
+.p-keychain-user.p-keychain-show { opacity: 1; }
+.p-keychain-card { position: absolute; z-index: 5; font-size: 11px; font-weight: 800; color: #b91c1c; background: #fef2f2; border: 1.5px solid #ef4444; border-radius: 8px; padding: 5px 8px; box-shadow: 0 2px 6px rgba(15,23,42,.08); transition: left 1s ease, top 1s ease, opacity .5s; white-space: nowrap; }
+.p-keychain-card small { display: block; font-weight: 400; color: #ef4444; font-size: 9px; }
+.p-keychain-toast { position: absolute; z-index: 7; left: 55%; top: 82%; font-size: 11px; font-weight: 800; color: #15803d; background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 999px; padding: 3px 10px; opacity: 0; transform: translateY(8px); transition: all .5s; white-space: nowrap; }
+.p-keychain-toast.p-keychain-show { opacity: 1; transform: none; }
+.p-keychain-lane { position: relative; height: 44px; margin-top: 10px; border-top: 1.5px dashed #cbd5e1; overflow: hidden; }
+.p-keychain-lanename { position: absolute; left: 6px; top: 4px; font-size: 10px; color: #94a3b8; }
+.p-keychain-truck { position: absolute; left: 100%; top: 12px; font-size: 12px; font-weight: 800; color: #9a3412; background: #ffedd5; border: 1.5px solid #fdba74; border-radius: 999px; padding: 3px 10px; white-space: nowrap; transition: left 1.4s ease; }
+.p-keychain-fixed { margin-top: 8px; font-size: 12px; color: #b45309; font-weight: 700; text-align: center; }
+.p-keychain-modes { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+.p-keychain-modebtn { border: 1.5px solid #cbd5e1; background: #fff; color: #64748b; border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+</style>
+</head>
+<body data-layer="l2" data-module="persistence" data-point="keychain">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L2 进阶 · 数据持久化</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>Keychain 与敏感数据</h1>
+    <div class="tag-row">
+      <span class="tag tag-arch">架构必会</span>
+      <span class="tag tag-adv">进阶</span>
+    </div>
+    <p class="kp-meta">数据持久化 · 预计 20 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>Keychain（钥匙串）是 iOS 系统提供的<strong>加密存储服务</strong>，专门保管少量敏感数据：密码、令牌、密钥。存取过程中的加解密由系统代劳，数据不躺在 App 沙盒的普通文件里。</p>
+    <p>为什么需要它？UserDefaults 和普通文件都在沙盒里，本质是明文文件——备份里能看到，越狱设备上也可能被读走。而密码令牌一旦泄露，损失是账号级的。所以系统准备了一个「系统级的保险箱」。</p>
+    <p>怎么用（保守的用法概念）：</p>
+    <ul>
+      <li><strong>先判断数据性质</strong>：密码/令牌/密钥 → Keychain；普通偏好 → UserDefaults；大量结构化数据 → 文件/数据库；</li>
+      <li><strong>理解四个语义操作</strong>：存（add）、读（get）、改（update）、删（delete）。底层是系统的安全接口（SecItem 系列底层接口），实际项目里通常封装成几个语义化方法，或使用成熟的开源封装库，业务代码不直接碰底层；</li>
+      <li><strong>记住三个特点</strong>：系统级加密保存；独立于 App 沙盒文件；App 卸载后通常保留，重装后还能读到（跨安装保留）；</li>
+      <li><strong>只存小体积的敏感值</strong>，别把它当数据库用。</li>
+    </ul>
+    <p>第 3 节动画把它演成「酒店保险箱」：密码贴白板会被小偷看见；存进保险箱盾牌亮起；卸载 App 整间公寓塌了，保险箱却纹丝不动；重装后还能凭旧凭证取回——安全特性也是产品坑。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：酒店保险箱</strong><p>贵重物品（密码/令牌）放进前台保险箱，由酒店安保系统（系统级加密）统一保管 → 不像放在自家抽屉（UserDefaults/普通文件）里，谁进屋都能翻。→ 类比不成立的地方：保险箱只放小件贵重物，塞不进大衣柜的大件——Keychain 只适合少量敏感小数据，不是数据库。</p></div>
+    <div class="analogy-card"><strong>类比 2：保险箱挂在酒店名下，不挂你的房间</strong><p>即使你退房（卸载 App）、房间（沙盒）被彻底清空，保险箱里的东西仍在 → 再次入住（重装 App）还能取回。→ 类比不成立的地方：这也是个坑——测试和换手时可能遇到「旧数据还在」的意外，产品要「卸载即忘记」就得自己想办法。</p></div>
+    <div class="analogy-card"><strong>类比 3：安保等级不同</strong><p>抽屉只防家人乱翻，保险箱防的是外贼 → 沙盒只能挡住其他 App 越界，挡不住越狱环境、备份文件泄露与调试读取。→ 类比不成立的地方：现实保险箱也有被撬的可能，这里强调的是「安全等级差着量级」，而不是绝对安全。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-keychain-stage">
+        <div class="p-keychain-scene">
+          <div class="p-keychain-caption" id="p-keychain-caption">点击「▶ 播放」看完整故事，或用下方分镜按钮逐步演示</div>
+          <div class="p-keychain-world">
+            <div class="p-keychain-apt" id="p-keychain-apt">
+              <span class="p-keychain-aptname">🏠 App 沙盒（你的房间）</span>
+              <div class="p-keychain-board p-keychain-interior">白板（UserDefaults）</div>
+              <div class="p-keychain-wardrobe p-keychain-interior">🗄 衣柜<br>（普通文件）</div>
+              <div class="p-keychain-desk p-keychain-interior">🪑 桌子（tmp）</div>
+            </div>
+            <div class="p-keychain-alert" id="p-keychain-alert">🚨 明文暴露！</div>
+            <div class="p-keychain-hotel">
+              <span class="p-keychain-hotelname">🏨 系统前台（不随 App 走）</span>
+              <div class="p-keychain-safe">🔐 Keychain 保险箱<small>系统级加密保管，只存小的敏感值</small></div>
+              <span class="p-keychain-shield" id="p-keychain-shield">🛡 系统加密</span>
+            </div>
+            <div class="p-keychain-thief" id="p-keychain-thief">🦹</div>
+            <div class="p-keychain-user" id="p-keychain-user">🧑</div>
+            <div class="p-keychain-card" id="p-keychain-card">🔑 登录令牌<small>敏感小数据</small></div>
+            <div class="p-keychain-toast" id="p-keychain-toast">✅ 跨安装保留：重装后仍能读到</div>
+          </div>
+          <div class="p-keychain-lane">
+            <span class="p-keychain-lanename">楼下道路</span>
+            <div class="p-keychain-truck" id="p-keychain-truck">🚚 卸载 App（搬家卡车）</div>
+          </div>
+          <div class="p-keychain-fixed">固定标语：UserDefaults/文件 = 自家抽屉（明文）；Keychain = 系统保险箱（加密）；卸载 ≠ 清空 Keychain</div>
+          <div class="p-keychain-modes">
+            <button type="button" class="p-keychain-modebtn" id="p-keychain-scene-board">1️⃣ 贴白板（错误示范）</button>
+            <button type="button" class="p-keychain-modebtn" id="p-keychain-scene-safe">2️⃣ 存保险箱</button>
+            <button type="button" class="p-keychain-modebtn" id="p-keychain-scene-uninstall">3️⃣ 卸载 App</button>
+            <button type="button" class="p-keychain-modebtn" id="p-keychain-scene-reinstall">4️⃣ 重装 App</button>
+          </div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-keychain-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-keychain-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：密码贴白板立刻被小偷盯上（明文暴露）；存进保险箱后盾牌亮起、小偷离开；卸载 App 时整间公寓塌陷清空、保险箱纹丝不动；重装后公寓重建但内部全空，旧令牌仍能从保险箱取回。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>import Foundation
+
+// 【错误示范】把令牌存进 UserDefaults——千万别这么做
+let ud = UserDefaults.standard
+let fakeToken = "这是演示用的假令牌，真实令牌绝不能这样存"
+ud.set(fakeToken, forKey: "accessToken")
+// 为什么错：UserDefaults 本质是沙盒里的一个明文 plist，
+// 备份文件里能看到，越狱设备上也可能被读走。
+
+// 【正确思路】敏感数据交给 Keychain（由系统加密保管）。
+// 底层是系统的安全接口（SecItem 系列底层接口），
+// 实际项目通常封装成 4 个语义化方法供业务使用：
+//   KeychainStore.save(token, for: "accessToken")
+//   let token = KeychainStore.read(for: "accessToken")
+//   KeychainStore.update(token, for: "accessToken")
+//   KeychainStore.delete(for: "accessToken")
+// （封装内部才碰底层接口，业务代码只认这 4 个方法。）
+
+// 【注意】Keychain 有个反直觉的点：
+// App 卸载后沙盒被整体删除，
+// 但 Keychain 里的数据通常保留，重装后仍能读到。
+// 所以它既安全，也可能藏着「你忘了的旧数据」。</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "下列关于 Keychain 的说法，哪一项是正确的？",
+      "options": [
+        "Keychain 数据保存在 App 沙盒的 Documents 目录里",
+        "App 被卸载后，Keychain 中属于该 App 的数据一定立即被清除",
+        "Keychain 的内容由系统负责加密存储，适合保存密码与令牌",
+        "Keychain 适合缓存大量聊天记录"
+      ],
+      "answer": 2,
+      "explain": {
+        "0": "错。Keychain 由系统统一加密保管，不是沙盒内的普通文件。",
+        "1": "错。恰恰相反，Keychain 数据通常在卸载后保留，重装后仍可读取。",
+        "2": "对。这正是它的定位：系统级保险箱，管小而敏感的值。",
+        "3": "错。它只适合少量敏感小数据，大量数据应使用文件或数据库。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「token 存 UserDefaults 和存 Keychain 功能上都能取到，用哪个只是习惯问题。」",
+      "answer": false,
+      "explain": {
+        "true": "选「正确」不对：虽然都能存取字符串，但安全等级完全不同，敏感数据选错位置属于安全缺陷，不是习惯问题。",
+        "false": "正确。UserDefaults 是沙盒里的明文 plist，备份与越狱场景下可能被读取；Keychain 由系统加密保管。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "用户反馈「卸载 App 重新安装后，之前登录的账号还自动登录了」，从持久化角度解释可能的原因。",
+      "keywords": ["Keychain", "卸载", "保留", "token", "沙盒"],
+      "reference": "很可能是登录令牌被存进了 Keychain。卸载 App 时沙盒被整体删除，但 Keychain 中的条目通常保留，重装后读取 token 依旧有效，于是实现自动登录。如果产品希望「卸载即忘记用户」，就不应把会话凭证放在 Keychain，或在首次启动时做额外校验与清理。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l2-advanced/persistence/sandbox.html">沙盒与目录结构</a><span class="rel-why">先理解「沙盒里的文件是明文、会随备份流动」，才能明白敏感数据为什么要交给沙盒之外的系统级存储。</span></div>
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l2-advanced/persistence/userdefaults.html">UserDefaults 轻量存储</a><span class="rel-why">知道 UserDefaults 是明文 plist，才懂「密码不能上白板」这条铁律的由来。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">敏感小值进保险箱；卸载重装，它还在。</p>
+      <p style="margin-top:10px; font-size:14px; color:#475569;">配套记忆卡：四个语义操作 = 存 add / 读 get / 改 update / 删 delete；业务代码只认封装方法，不碰 SecItem 底层。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（「密码该存哪」是安全意识类高频题，答「UserDefaults」基本直接扣分）</p>
+      <div class="followup"><strong>可能的追问：</strong>Keychain 里的数据在 App 卸载后还在吗？这带来什么问题？</div>
+      <div class="followup"><strong>可能的追问：</strong>UserDefaults 不是也在沙盒里吗，为什么说不安全？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>Keychain 数据通常在卸载后还在、重装可读——既是安全特点，也是「卸载即忘记」类需求的坑，需要业务自己处理。UserDefaults 所在的沙盒防的是其他 App 的越界访问，防不住越狱环境、备份文件泄露与调试读取，而且 plist 本身是明文。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：函数与变量名加 p_keychain_ 前缀（slug: keychain）。
+   无 console 报错；重置恢复初始状态；重放前清理旧定时器。 */
+(function () {
+  'use strict';
+  var p_keychain_timers = [];
+
+  function p_keychain_get(id) { return document.getElementById(id); }
+  function p_keychain_clear() {
+    for (var i = 0; i < p_keychain_timers.length; i++) clearTimeout(p_keychain_timers[i]);
+    p_keychain_timers = [];
+  }
+  function p_keychain_later(fn, d) { p_keychain_timers.push(setTimeout(fn, d)); }
+  function p_keychain_caption(t) { p_keychain_get('p-keychain-caption').textContent = t; }
+
+  var p_keychain_card = p_keychain_get('p-keychain-card');
+  var p_keychain_from = { l: '10%', t: '84%' };
+  var p_keychain_atBoard = { l: '8%', t: '16%' };
+  var p_keychain_atSafe = { l: '66%', t: '34%' };
+  var p_keychain_atUser = { l: '50%', t: '68%' };
+
+  function p_keychain_moveCard(pos, instant) {
+    if (instant) p_keychain_card.style.transition = 'none';
+    p_keychain_card.style.left = pos.l;
+    p_keychain_card.style.top = pos.t;
+    if (instant) {
+      void p_keychain_card.offsetWidth;
+      p_keychain_card.style.transition = '';
+    }
+  }
+
+  /* 不带动画地把令牌放进保险箱并点亮盾牌（分镜 3/4 的前置状态） */
+  function p_keychain_placeInSafe() {
+    p_keychain_moveCard(p_keychain_atSafe, true);
+    p_keychain_get('p-keychain-shield').classList.add('p-keychain-on');
+  }
+
+  function p_keychain_silentReset() {
+    p_keychain_clear();
+    p_keychain_moveCard(p_keychain_from, true);
+    p_keychain_card.style.opacity = '1';
+    var apt = p_keychain_get('p-keychain-apt');
+    apt.classList.remove('p-keychain-collapse', 'p-keychain-empty');
+    p_keychain_get('p-keychain-shield').classList.remove('p-keychain-on');
+    p_keychain_get('p-keychain-thief').classList.remove('p-keychain-peek');
+    p_keychain_get('p-keychain-alert').classList.remove('p-keychain-show');
+    p_keychain_get('p-keychain-toast').classList.remove('p-keychain-show');
+    var user = p_keychain_get('p-keychain-user');
+    user.classList.remove('p-keychain-show');
+    user.style.transition = 'none';
+    user.style.left = '6%';
+    void user.offsetWidth;
+    user.style.transition = '';
+    var truck = p_keychain_get('p-keychain-truck');
+    truck.style.transition = 'none';
+    truck.style.left = '100%';
+    void truck.offsetWidth;
+    truck.style.transition = '';
+  }
+
+  /* 分镜 1：贴白板（错误示范） */
+  function p_keychain_fxBoard() {
+    p_keychain_caption('① 偷懒方案：把令牌贴上自家白板');
+    p_keychain_later(function () {
+      p_keychain_moveCard(p_keychain_atBoard, false);
+      p_keychain_caption('UserDefaults / 普通文件 = 自家抽屉，本质是明文 plist');
+    }, 400);
+    p_keychain_later(function () {
+      p_keychain_get('p-keychain-thief').classList.add('p-keychain-peek');
+      p_keychain_caption('小偷凑过来了……');
+    }, 1500);
+    p_keychain_later(function () {
+      p_keychain_get('p-keychain-alert').classList.add('p-keychain-show');
+      p_keychain_caption('🚨 明文暴露：备份文件、越狱环境都可能把它读走');
+    }, 2500);
+  }
+
+  /* 分镜 2：存保险箱 */
+  function p_keychain_fxSafe() {
+    p_keychain_caption('② 正确方案：令牌飞进 Keychain 保险箱');
+    p_keychain_later(function () {
+      p_keychain_moveCard(p_keychain_atSafe, false);
+      p_keychain_get('p-keychain-shield').classList.add('p-keychain-on');
+      p_keychain_caption('存（add）：由系统加密保管，业务代码只认封装方法');
+    }, 400);
+    p_keychain_later(function () {
+      p_keychain_get('p-keychain-thief').classList.add('p-keychain-peek');
+      p_keychain_caption('小偷不死心，又来看了一眼……');
+    }, 1600);
+    p_keychain_later(function () {
+      p_keychain_get('p-keychain-thief').classList.remove('p-keychain-peek');
+      p_keychain_caption('盾牌亮起，小偷悻悻离开：读 get / 改 update / 删 delete 同理');
+    }, 2800);
+  }
+
+  /* 分镜 3：卸载 App */
+  function p_keychain_fxUninstall() {
+    p_keychain_caption('③ 卸载 App：搬家卡车驶来');
+    p_keychain_later(function () {
+      p_keychain_get('p-keychain-truck').style.left = '8%';
+    }, 400);
+    p_keychain_later(function () {
+      p_keychain_get('p-keychain-apt').classList.add('p-keychain-collapse');
+      p_keychain_caption('沙盒被整体删除：白板、衣柜、tmp 全部清空');
+    }, 1900);
+    p_keychain_later(function () {
+      p_keychain_caption('保险箱纹丝不动——由系统保管，独立于 App');
+    }, 3100);
+  }
+
+  /* 分镜 4：重装 App */
+  function p_keychain_fxReinstall() {
+    p_keychain_caption('④ 重装 App：公寓原样重建，但内部全空');
+    p_keychain_later(function () {
+      var apt = p_keychain_get('p-keychain-apt');
+      apt.classList.remove('p-keychain-collapse');
+      apt.classList.add('p-keychain-empty');
+      p_keychain_get('p-keychain-truck').style.left = '100%';
+      p_keychain_caption('UserDefaults、文件都没了——沙盒确实清空了');
+    }, 500);
+    p_keychain_later(function () {
+      var user = p_keychain_get('p-keychain-user');
+      user.classList.add('p-keychain-show');
+      user.style.left = '46%';
+      p_keychain_caption('用户回到保险箱前：旧令牌还在吗？');
+    }, 1800);
+    p_keychain_later(function () {
+      p_keychain_moveCard(p_keychain_atUser, false);
+      p_keychain_get('p-keychain-toast').classList.add('p-keychain-show');
+      p_keychain_caption('✅ 跨安装保留：令牌仍能读到——安全特性，也是产品要处理的坑');
+    }, 3100);
+  }
+
+  function p_keychain_play() {
+    p_keychain_silentReset();
+    p_keychain_fxBoard();
+    p_keychain_later(p_keychain_fxSafe, 4600);
+    p_keychain_later(p_keychain_fxUninstall, 9200);
+    p_keychain_later(p_keychain_fxReinstall, 14200);
+  }
+  function p_keychain_reset() {
+    p_keychain_silentReset();
+    p_keychain_caption('点击「▶ 播放」看完整故事，或用下方分镜按钮逐步演示');
+  }
+  p_keychain_get('p-keychain-play').addEventListener('click', p_keychain_play);
+  p_keychain_get('p-keychain-reset').addEventListener('click', p_keychain_reset);
+  p_keychain_get('p-keychain-scene-board').addEventListener('click', function () {
+    p_keychain_silentReset();
+    p_keychain_fxBoard();
+  });
+  p_keychain_get('p-keychain-scene-safe').addEventListener('click', function () {
+    p_keychain_silentReset();
+    p_keychain_fxSafe();
+  });
+  p_keychain_get('p-keychain-scene-uninstall').addEventListener('click', function () {
+    p_keychain_silentReset();
+    p_keychain_placeInSafe();
+    p_keychain_fxUninstall();
+  });
+  p_keychain_get('p-keychain-scene-reinstall').addEventListener('click', function () {
+    p_keychain_silentReset();
+    p_keychain_placeInSafe();
+    p_keychain_fxReinstall();
+  });
+  p_keychain_reset();
+})();
+</script>
+</body>
+</html>

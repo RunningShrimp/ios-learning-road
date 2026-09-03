@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>函数与参数 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-func- */
+.p-func-scene { min-height: 310px; display: flex; flex-direction: column; gap: 8px; }
+.p-func-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.p-func-caller { flex: 0 0 64px; text-align: center; font-size: 26px; font-weight: 700; color: #475569; line-height: 1.2; }
+.p-func-machine { flex: 1 1 320px; border: 2px solid #b9c8dd; border-radius: 14px; background: linear-gradient(#ffffff, #f2f7ff); padding: 10px 12px; }
+.p-func-mname { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-weight: 700; color: #0a84ff; font-size: 14px; text-align: center; }
+.p-func-code { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; background: #1e2430; color: #7dd3fc; border-radius: 8px; padding: 5px 10px; margin-top: 6px; min-height: 28px; text-align: center; }
+.p-func-hl { animation: p-func-hl .8s ease 1; }
+@keyframes p-func-hl { 30% { box-shadow: 0 0 0 3px rgba(125,211,252,.45); } }
+.p-func-body { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.p-func-inlets { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+.p-func-inlet { display: flex; align-items: center; gap: 8px; }
+.p-func-plate { flex: 0 0 108px; text-align: center; font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; font-weight: 700; color: #7c3aed; background: #f3e8ff; border: 1px solid #ddb6fe; border-radius: 7px; padding: 2px 6px; transition: opacity .4s, transform .4s; }
+.p-func-plate em { font-style: normal; font-size: 11px; color: #b45309; }
+.p-func-hide { opacity: 0; transform: translateX(-14px); }
+.p-func-port { flex: 1; min-width: 0; min-height: 34px; border: 2px dashed #b9c8dd; border-radius: 8px; display: flex; align-items: center; padding: 0 8px; background: #fff; }
+.p-func-auto { border-color: #f59e0b; box-shadow: 0 0 0 3px rgba(245,158,11,.25); }
+.p-func-box { display: inline-block; padding: 3px 12px; border-radius: 7px; color: #fff; font-weight: 700; font-size: 13px; animation: p-func-drop .4s ease; }
+.p-func-b1 { background: #ef4444; }
+.p-func-b2 { background: #7c3aed; }
+.p-func-b3 { background: #0d9488; }
+@keyframes p-func-drop { from { transform: translateY(-18px); opacity: 0; } to { transform: none; opacity: 1; } }
+.p-func-gear { flex: 0 0 40px; text-align: center; font-size: 26px; }
+.p-func-spin { animation: p-func-rot 1s linear infinite; }
+@keyframes p-func-rot { to { transform: rotate(360deg); } }
+.p-func-out { flex: 0 0 150px; }
+.p-func-result { border: 2px solid #16a34a; background: #f0fdf4; color: #166534; border-radius: 9px; padding: 6px 10px; font-size: 13px; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.p-func-pop { animation: p-func-pop .45s ease; }
+@keyframes p-func-pop { 40% { transform: scale(1.06); } }
+.p-func-caption { font-size: 13px; color: #0a84ff; font-weight: 600; min-height: 20px; }
+.p-func-machine:hover { border-color: #8fb3e0; }
+.p-func-plate.p-func-hide { pointer-events: none; }
+@media (max-width: 640px) {
+  .p-func-body { flex-wrap: wrap; }
+  .p-func-out { flex: 1 1 100%; }
+}
+</style>
+</head>
+<body data-layer="l1" data-module="swift-basics" data-point="swift-functions">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L1 入门 · Swift 语言基础</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>函数与参数</h1>
+    <div class="tag-row">
+      <span class="tag tag-hf">面试高频</span>
+    </div>
+    <p class="kp-meta">Swift 语言基础 · 预计 15 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>函数是把一段常用操作打包成的「机器」：给它原料（参数），它吐出成品（返回值），名字就是启动按钮。用 <code>func</code> 定义一次，之后随处呼叫——<code>add(3, 5)</code> 一敲，机器就转。</p>
+    <p>为什么需要它？同样的逻辑复制粘贴三遍，改需求就要改三处，漏一处就是 bug。打包成函数后一处定义、处处调用，改一处全局生效；而且一个好名字让代码「自己解释自己」——<code>brew(tea: "红茶")</code> 不用注释也能读懂。</p>
+    <p>怎么用？五个要点：</p>
+    <ol>
+      <li>定义：<code>func 名字(参数列表) -&gt; 返回类型 { }</code>；没有返回值时 <code>-&gt; 类型</code> 整段省略。</li>
+      <li>Swift 参数有「外部标签」和「内部名」：<code>func order(drink name: String)</code> 里 <code>drink</code> 是调用者看的标签、<code>name</code> 是函数内用的名字；写 <code>_</code> 可以省略标签，如 <code>func add(_ a: Int, _ b: Int)</code>。</li>
+      <li>默认参数：参数后面加 <code>= 默认值</code>，调用时可以不传，如 <code>sugar: Int = 3</code>——常用值不用每次都写。</li>
+      <li>调用时按标签传值：<code>order(drink: "拿铁", size: "大")</code>，标签让调用处读起来像一句话。</li>
+      <li>参数默认是常量，函数内不能重新赋值；想修改外部变量属于进阶用法（inout），入门阶段记住「函数一般不改变传入的东西」即可。</li>
+    </ol>
+    <p>第 3 节动画会拆开这台机器：看三个参数箱怎么飞进对应标签口、不传的参数怎么自动补默认值、省略标签后调用又变成什么样。</p>
+    <p>新手三个高频坑，提前打预防针：</p>
+    <ul>
+      <li>调用时漏写外部标签：<code>order("拿铁", "大")</code> 直接编译报错——定义里没写 <code>_</code> 就必须带标签。</li>
+      <li>默认参数放中间会打乱调用顺序，习惯上把带默认值的参数放在参数列表末尾。</li>
+      <li>以为函数内改参数能影响外面——参数是常量拷贝，改不动外面（inout 是进阶话题）。</li>
+    </ul>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：奶茶店点单机</strong><p>屏幕上写着「饮料：____ 大小：____」（外部标签，给点单的顾客看），后厨手册里写的是「饮品单 → 出杯」（内部名，给做的人看）；「甜度默认五分」就是默认参数——顾客不特别说明就按标准来。→ 映射：外部标签让每次调用都像填一张可读的表单。边界：点单机允许空着字段乱填，Swift 的参数个数和类型在编译期就查死，少传错传都过不了编译。</p></div>
+    <div class="analogy-card"><strong>类比 2：榨汁机</strong><p>投进去水果（参数），出来果汁（返回值），中间怎么搅的你看不见也不关心（封装）。→ 映射：函数内部细节对外隐藏，只暴露「输入→输出」。边界：真榨汁机会「消耗」掉水果，而 Swift 函数拿到的是传入值的拷贝，外面的水果完好无损（这为值类型语义埋下伏笔）。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-functions-stage">
+        <!-- 分镜 1：完整调用，三个参数箱飞入 drink / sweet / ice 对应标签口 -->
+        <!-- 分镜 2：省略 ice，ice 口自动亮起补上默认箱「加冰」 -->
+        <!-- 分镜 3：机器切换 add(_:_:)，标签牌收起，两个数字箱直接滑入 -->
+        <div class="p-func-scene">
+          <div class="p-func-row">
+            <div class="p-func-caller">🧑<br>调用者</div>
+            <div class="p-func-machine" id="p-func-machine">
+              <div class="p-func-mname" id="p-func-name">makeCoffee(drink:sweet:ice:)</div>
+              <div class="p-func-code" id="p-func-code">…</div>
+              <div class="p-func-body">
+                <div class="p-func-inlets">
+                  <div class="p-func-inlet">
+                    <span class="p-func-plate" id="p-func-plate-drink">drink</span>
+                    <div class="p-func-port" id="p-func-port-drink"></div>
+                  </div>
+                  <div class="p-func-inlet">
+                    <span class="p-func-plate" id="p-func-plate-sweet">sweet</span>
+                    <div class="p-func-port" id="p-func-port-sweet"></div>
+                  </div>
+                  <div class="p-func-inlet">
+                    <span class="p-func-plate" id="p-func-plate-ice">ice <em>默认 = 加冰</em></span>
+                    <div class="p-func-port" id="p-func-port-ice"></div>
+                  </div>
+                </div>
+                <div class="p-func-gear" id="p-func-gear">⚙️</div>
+                <div class="p-func-out">
+                  <div class="p-func-result" id="p-func-result">出料口待命</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="p-func-caption" id="p-func-caption">…</div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-func-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-func-b-full">完整调用</button>
+        <button type="button" class="demo-btn" id="p-func-b-default">用默认参数</button>
+        <button type="button" class="demo-btn" id="p-func-b-nolabel">省略标签对比</button>
+        <button type="button" class="demo-btn" id="p-func-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：参数箱飞入带标签的进料口，机器转动后从右侧吐出标着 <code>-&gt; String</code> 的返回值；重点看不传 ice 时默认参数如何自动补位，以及标签牌收起后 <code>add(3, 5)</code> 的极简调用。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>// 1. 基本形态: 参数 -&gt; 返回值
+func add(_ a: Int, _ b: Int) -&gt; Int {
+    return a + b              // return 把结果"吐出去"
+}
+let sum = add(3, 5)           // 参数用了 _, 调用时不写标签
+print(sum)                    // 8
+
+// 2. 外部标签(调用者看) + 内部名(函数内用)
+func order(drink name: String, size: String) -&gt; String {
+    return "一杯\(size)的\(name)"    // 函数内只用内部名
+}
+let receipt = order(drink: "拿铁", size: "大")   // 调用时必须写外部标签
+print(receipt)                // 一杯大的拿铁
+
+// 3. 默认参数: 不传就用默认值
+func brew(tea: String, sugar: Int = 3) -&gt; String {
+    return "\(tea), \(sugar) 分糖"
+}
+print(brew(tea: "红茶"))             // 红茶, 3 分糖
+print(brew(tea: "绿茶", sugar: 0))   // 绿茶, 0 分糖
+
+// 4. 无返回值: -&gt; 整段省略
+func greet(name: String) {
+    print("你好, \(name)!")   // 只做事, 不回传结果
+}
+greet(name: "小D")</code></pre>
+    <p style="font-size:14px; color:#475569;">运行结果对照：<code>print(sum)</code> 输出 8；<code>print(receipt)</code> 输出「一杯大的拿铁」——注意调用处写的是外部标签 drink/size，函数体里用的是内部名 name/size。</p>
+    <ul style="font-size:14px; color:#475569;">
+      <li><code>brew(tea: "红茶")</code> 输出「红茶, 3 分糖」——sugar 没传，默认值 3 顶上。</li>
+      <li><code>greet(name: "小D")</code> 没有 <code>-&gt; 类型</code>，只做事不回传；硬写 <code>let x = greet(name: "小D")</code> 只会接到一个没用的空值 <code>()</code>，编译器还会警告「x 的类型是 ()」——不回传结果的函数就不要去接。</li>
+    </ul>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "已知 func move(to x: Int, by offset: Int) -> Int { return x + offset }，正确的调用是？",
+      "options": [
+        "move(3, 5)",
+        "move(to: 3, by: 5)",
+        "move(x: 3, offset: 5)",
+        "move(to: 3, offset: 5)"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错误，to 和 by 是显式标签，调用时不能省略，除非定义时写了 _。",
+        "1": "正确，调用时按外部标签完整传值。",
+        "2": "错误，内部名 x/offset 只在函数体内用，调用处写的是外部标签 to/by。",
+        "3": "错误，第二个参数的外部标签是 by，不能中途换成内部名 offset。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "func pay(amount: Int = 100)，调用时写 pay() 会报错，因为少传了参数。",
+      "answer": false,
+      "explain": {
+        "true": "选「正确」不对：amount 有默认值 100，不传就自动用它，pay() 完全合法。",
+        "false": "正确。pay() 等价于 pay(amount: 100)——默认参数正是为了「常用值不用每次都写」；只有没有任何默认值且必传的参数缺失时才会报错。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "Swift 为什么要设计「外部参数标签」，而不是像 C 那样只按位置传参？",
+      "keywords": ["可读", "编译", "含义", "句子"],
+      "reference": "标签让调用处读起来像自然语言，move(to: 3, by: 5) 一眼看出每个数字的用途，而 move(3, 5) 里两个裸数字含义全靠猜。同时编译器按名字检查参数，传错位、漏传在编译期就能发现。这是 Swift「可读性优先」设计哲学的体现，也在为阅读系统 API 打基础——iOS 的 API 几乎都带标签。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/swift-basics/swift-collections.html">集合：数组、字典与集合</a><span class="rel-why">函数最常见的输入和输出就是集合——先手里有数据，才有「处理数据的机器」可谈。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l1-basics/swift-basics/swift-closures.html">闭包</a><span class="rel-why">闭包就是「没有名字的函数」：参数、返回值、调用时机全部沿用本课概念，只是写法从 func 换成 {}，本课不牢、闭包必崩。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">标签给人看，默认可省略</p>
+      <p style="margin-top:10px; font-size:14px; color:#475569;">配套记忆卡：func 机器三件套——外部标签（调用处像句子）、默认参数（不传就用它）、返回值（-&gt; 类型，没有就省略）。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（参数标签与默认参数是 Swift 区别于其他语言的招牌特性，常结合「你会怎么设计一个 API」来考察）</p>
+      <div class="followup"><strong>可能的追问：</strong>@discardableResult 是干什么的？</div>
+      <div class="followup"><strong>可能的追问：</strong>函数参数为什么不能直接重新赋值？真要改外面的变量怎么办？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>@discardableResult 允许调用者忽略返回值而不产生警告，用于「结果可要可不要」的函数设计；参数默认是常量，防止函数内部意外篡改输入，需要时用 inout 显式声明。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：函数与变量名加 p_func_ 前缀。无 console 报错；重置恢复初始状态；重放前清理定时器。 */
+(function () {
+  'use strict';
+  var p_func_timers = [];
+  function p_func_get(id) { return document.getElementById(id); }
+  function p_func_at(fn, ms) { p_func_timers.push(setTimeout(fn, ms)); }
+  function p_func_clearTimers() {
+    for (var i = 0; i < p_func_timers.length; i++) clearTimeout(p_func_timers[i]);
+    p_func_timers = [];
+  }
+  function p_func_cap(t) { p_func_get('p-func-caption').textContent = t; }
+  /* 机器上方的调用代码：每次更新闪一次高亮 */
+  function p_func_code(t) {
+    var el = p_func_get('p-func-code');
+    el.textContent = t;
+    el.classList.remove('p-func-hl');
+    void el.offsetWidth;
+    el.classList.add('p-func-hl');
+  }
+  /* 参数箱落入进料口 */
+  function p_func_box(portId, text, cls) {
+    p_func_get(portId).innerHTML = '<span class="p-func-box ' + cls + '">' + text + '</span>';
+  }
+  /* 返回值从出料口弹出 */
+  function p_func_result(text) {
+    var r = p_func_get('p-func-result');
+    r.textContent = text;
+    r.classList.remove('p-func-pop');
+    void r.offsetWidth;
+    r.classList.add('p-func-pop');
+  }
+  function p_func_setGear(on) { p_func_get('p-func-gear').classList.toggle('p-func-spin', on); }
+  function p_func_clearPorts() {
+    p_func_get('p-func-port-drink').innerHTML = '';
+    p_func_get('p-func-port-sweet').innerHTML = '';
+    p_func_get('p-func-port-ice').innerHTML = '';
+    p_func_get('p-func-port-ice').classList.remove('p-func-auto');
+  }
+  function p_func_restore() {
+    p_func_clearTimers();
+    p_func_clearPorts();
+    var plates = ['p-func-plate-drink', 'p-func-plate-sweet', 'p-func-plate-ice'];
+    for (var i = 0; i < plates.length; i++) {
+      p_func_get(plates[i]).classList.remove('p-func-hide');
+    }
+    /* 标签牌复位、机器名复位、齿轮停转、出料口清空 */
+    p_func_get('p-func-name').textContent = 'makeCoffee(drink:sweet:ice:)';
+    p_func_setGear(false);
+    var r = p_func_get('p-func-result');
+    r.textContent = '出料口待命';
+    r.classList.remove('p-func-pop');
+    p_func_cap('点击按钮：看参数标签、默认参数与返回值如何流动');
+  }
+  /* 步骤 1：完整调用 */
+  function p_func_runFull() {
+    p_func_code('makeCoffee(drink: "拿铁", sweet: 5, ice: true)');
+    p_func_cap('步骤 1：完整调用——三个参数箱依次飞入对应标签口');
+    p_func_at(function () { p_func_box('p-func-port-drink', '"拿铁"', 'p-func-b1'); }, 300);
+    p_func_at(function () { p_func_box('p-func-port-sweet', '5', 'p-func-b2'); }, 800);
+    p_func_at(function () { p_func_box('p-func-port-ice', 'true', 'p-func-b3'); }, 1300);
+    p_func_at(function () {
+      p_func_setGear(true);
+      p_func_cap('机器转动中……');
+    }, 1900);
+    p_func_at(function () {
+      p_func_setGear(false);
+      p_func_result('🥤 一杯大杯拿铁 · -> String');
+      p_func_cap('右侧出料口吐出返回值');
+    }, 2700);
+  }
+  /* 步骤 2：省略默认参数 */
+  /* 只飞入 drink 和 sweet 两箱，ice 口自动亮起并补上「加冰」默认箱 */
+  function p_func_runDefault() {
+    p_func_code('makeCoffee(drink: "拿铁", sweet: 5)');
+    p_func_cap('步骤 2：ice 没传——默认参数自动补位');
+    p_func_at(function () { p_func_box('p-func-port-drink', '"拿铁"', 'p-func-b1'); }, 300);
+    p_func_at(function () { p_func_box('p-func-port-sweet', '5', 'p-func-b2'); }, 800);
+    p_func_at(function () {
+      p_func_get('p-func-port-ice').classList.add('p-func-auto');
+      p_func_cap('ice 口自动亮起：默认 = 加冰');
+    }, 1400);
+    p_func_at(function () { p_func_box('p-func-port-ice', '加冰', 'p-func-b3'); }, 1800);
+    p_func_at(function () { p_func_setGear(true); }, 2300);
+    p_func_at(function () {
+      p_func_setGear(false);
+      p_func_result('🥤 一杯大杯拿铁（加冰）· -> String');
+      p_func_cap('默认参数：常用值不用每次都写');
+    }, 3000);
+  }
+  /* 步骤 3：省略标签对比 */
+  function p_func_runNoLabel() {
+    var plates = ['p-func-plate-drink', 'p-func-plate-sweet', 'p-func-plate-ice'];
+    for (var i = 0; i < plates.length; i++) {
+      p_func_get(plates[i]).classList.add('p-func-hide');
+    }
+    p_func_get('p-func-name').textContent = 'add(_:_:)';
+    p_func_code('add(3, 5)');
+    p_func_cap('步骤 3：用 _ 省略标签——调用变短，但少了说明');
+    p_func_at(function () { p_func_box('p-func-port-drink', '3', 'p-func-b2'); }, 400);
+    p_func_at(function () { p_func_box('p-func-port-sweet', '5', 'p-func-b2'); }, 900);
+    p_func_at(function () { p_func_setGear(true); }, 1400);
+    p_func_at(function () {
+      p_func_setGear(false);
+      p_func_result('8 · Int');
+      p_func_cap('对比：标签让调用读起来像一句话；_ 换来短，牺牲了说明');
+    }, 2100);
+  }
+  function p_func_playAll() {
+    p_func_restore();
+    p_func_runFull();
+    p_func_at(p_func_runDefault, 3400);
+    p_func_at(p_func_runNoLabel, 6800);
+  }
+  /* 按钮绑定：播放全流程 / 三个分镜入口 / 重置 */
+  p_func_get('p-func-play').addEventListener('click', p_func_playAll);
+  p_func_get('p-func-b-full').addEventListener('click', function () { p_func_restore(); p_func_runFull(); });
+  p_func_get('p-func-b-default').addEventListener('click', function () { p_func_restore(); p_func_runDefault(); });
+  p_func_get('p-func-b-nolabel').addEventListener('click', function () { p_func_restore(); p_func_runNoLabel(); });
+  p_func_get('p-func-reset').addEventListener('click', p_func_restore);
+  /* 初始画面 */
+  p_func_restore();
+})();
+</script>
+</body>
+</html>

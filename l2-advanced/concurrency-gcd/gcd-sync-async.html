@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>串行/并发与 sync/async · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-gcd-sync-async- */
+.p-gcd-sync-async-topbar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:10px; font-size:13px; color:#475569; }
+.p-gcd-sync-async-tb { border:1px solid #cbd5e1; background:#fff; border-radius:999px; padding:3px 11px; font-size:12.5px; cursor:pointer; }
+.p-gcd-sync-async-tb.p-gcd-sync-async-on { background:#0a84ff; color:#fff; border-color:#0a84ff; }
+.p-gcd-sync-async-reroll { border:1px solid #f59e0b; background:#fffbeb; color:#b45309; border-radius:999px; padding:3px 11px; font-size:12.5px; cursor:pointer; }
+.p-gcd-sync-async-wrap { display:flex; gap:12px; flex-wrap:wrap; }
+.p-gcd-sync-async-code { flex:0 0 200px; border:1px solid #cbd5e1; border-radius:10px; background:#0f172a; padding:10px; }
+.p-gcd-sync-async-code > b { color:#93c5fd; font-size:12.5px; display:block; margin-bottom:6px; }
+.p-gcd-sync-async-line { font-family:ui-monospace,Menlo,monospace; font-size:12px; color:#e2e8f0; line-height:26px; border-radius:6px; padding:0 6px; transition:background .25s; }
+.p-gcd-sync-async-line.p-gcd-sync-async-cur { background:rgba(59,130,246,.35); }
+.p-gcd-sync-async-submitter { margin-top:8px; color:#fbbf24; font-size:12px; }
+.p-gcd-sync-async-spin { display:none; font-size:11px; color:#f87171; animation:p-gcd-sync-async-rotate 1.2s linear infinite; }
+.p-gcd-sync-async-spin.p-gcd-sync-async-on { display:inline-block; }
+@keyframes p-gcd-sync-async-rotate { to { transform:rotate(360deg); } }
+.p-gcd-sync-async-banner { margin-top:8px; font-size:11.5px; border-radius:7px; padding:5px 8px; min-height:30px; color:#cbd5e1; }
+.p-gcd-sync-async-banner.p-gcd-sync-async-bsync { background:rgba(239,68,68,.25); color:#fecaca; }
+.p-gcd-sync-async-banner.p-gcd-sync-async-basync { background:rgba(34,197,94,.2); color:#bbf7d0; }
+.p-gcd-sync-async-qcol { flex:1 1 260px; border:1px dashed #cbd5e1; border-radius:10px; background:#fff; padding:10px; }
+.p-gcd-sync-async-qcol > b { font-size:12.5px; color:#334155; display:block; margin-bottom:6px; }
+.p-gcd-sync-async-qnote { font-size:11px; color:#94a3b8; margin-bottom:8px; }
+.p-gcd-sync-async-lane { display:flex; align-items:center; gap:8px; margin-bottom:8px; transition:opacity .3s; }
+.p-gcd-sync-async-lane.p-gcd-sync-async-dim { opacity:.35; }
+.p-gcd-sync-async-w { flex:none; font-size:18px; }
+.p-gcd-sync-async-lanebody { flex:1; display:flex; gap:6px; align-items:center; min-height:44px; flex-wrap:wrap; }
+.p-gcd-sync-async-task { font-size:11px; border-radius:7px; padding:4px 8px; background:#dbeafe; border:1.5px solid #93c5fd; color:#1e40af; text-align:center; }
+.p-gcd-sync-async-task b { display:block; }
+.p-gcd-sync-async-task .p-gcd-sync-async-tm { display:block; font-size:9.5px; color:#64748b; }
+.p-gcd-sync-async-task.p-gcd-sync-async-run { box-shadow:0 0 0 2px #0a84ff; background:#eff6ff; }
+.p-gcd-sync-async-task.p-gcd-sync-async-done { background:#dcfce7; border-color:#86efac; color:#166534; }
+.p-gcd-sync-async-task.p-gcd-sync-async-done::after { content:" ✓"; }
+.p-gcd-sync-async-bcol { flex:0 0 160px; border:1px dashed #cbd5e1; border-radius:10px; background:#fff; padding:10px; }
+.p-gcd-sync-async-bcol > b { font-size:12.5px; color:#334155; display:block; margin-bottom:6px; }
+.p-gcd-sync-async-board { min-height:60px; font-size:15px; font-weight:700; color:#0a84ff; }
+.p-gcd-sync-async-clockline { font-size:12px; color:#64748b; margin-top:4px; font-family:ui-monospace,Menlo,monospace; }
+.p-gcd-sync-async-total { font-size:12.5px; color:#b45309; margin-top:4px; font-weight:600; }
+.p-gcd-sync-async-cap { margin-top:10px; text-align:center; font-size:14px; color:#334155; background:#fff; border:1px dashed #b9c8de; border-radius:8px; padding:8px 12px; min-height:22px; }
+</style>
+</head>
+<body data-layer="l2" data-module="concurrency-gcd" data-point="gcd-sync-async">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L2 进阶 · 多线程与 GCD</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>串行/并发与 sync/async</h1>
+    <div class="tag-row">
+      <span class="tag tag-hf">面试高频</span>
+    </div>
+    <p class="kp-meta">多线程与 GCD · 预计 25 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p><strong>sync/async</strong> 描述的是「<strong>提交方式</strong>」：sync 把任务交给队列后<strong>原地等它做完</strong>才返回；async 交完立刻返回，继续往下走。<strong>串行/并发</strong>描述的是「<strong>队列属性</strong>」：串行队列同一时刻只执行一个任务，并发队列可以同时执行多个。这是两个<strong>互相独立</strong>的维度，组合出四种行为——这是全 GCD 最重要的推演模型。</p>
+    <p>为什么需要它？打印顺序题、卡顿排查、死锁分析，全部建立在四种组合的推演之上。把「<strong>提交方式管当前线程等不等、队列类型管任务之间并行与否</strong>」这层正交关系想透，下一节的死锁就只剩一个推论。（推演默认前提：代码在 App 主线程调用，主队列由 RunLoop 正常驱动。）</p>
+    <p>怎么用：</p>
+    <ul>
+      <li>日常默认用 <strong>async</strong>；需要任务结果立刻参与后续逻辑、且任务很轻时才考虑 sync。</li>
+      <li>推演口诀：<strong>先看提交方式（当前线程停不停），再看队列类型（任务能不能同时跑）</strong>。</li>
+      <li>串行 + async：任务按提交顺序执行，当前线程不等。</li>
+      <li>串行 + sync：任务按提交顺序执行，当前线程等——在队列自己的任务里再 sync 自己会死锁。</li>
+      <li>并发 + async：任务可能同时跑，完成顺序不定；并发 + sync：当前线程等，该任务本身可能与其他任务并行。</li>
+    </ul>
+    <p>四种组合到底长什么样？第 3 节动画可以自由切换「串行/并发 × sync/async」亲自看一遍。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：奶茶店取餐</strong><p>sync = 下单后站在柜台前死等，杯子没到手绝不挪步（当前线程被阻塞）；async = 拿了取餐号就回座位刷手机，叫到号再去取（提交后立刻继续往下执行）。sync/async 是「你的提交姿势」，不影响店里做奶茶的快慢。<em>类比不成立的地方</em>：async 不等于更快——如果你下一步必须用这杯奶茶，async 就得再配「叫号」机制（回调、group、await）。</p></div>
+    <div class="analogy-card"><strong>类比 2：单柜台 vs 多柜台</strong><p>串行队列 = 只开一个窗口，按号排队，顺序绝对保证；并发队列 = 开 5 个窗口同时做，谁先完成看运气。串行/并发是「柜台属性」，与提交姿势正交，两者组合出四种行为。<em>类比不成立的地方</em>：多柜台的「开始顺序」仍大致按取号，只是「完成顺序」无保证——别把「并发」理解成「乱序开始」。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-gcd-sync-async-stage">
+        <div class="p-gcd-sync-async-topbar">
+          <span>队列：</span>
+          <button type="button" class="p-gcd-sync-async-tb p-gcd-sync-async-on" data-q="serial" id="p-gcd-sync-async-qserial">串行</button>
+          <button type="button" class="p-gcd-sync-async-tb" data-q="conc" id="p-gcd-sync-async-qconc">并发</button>
+          <span>提交：</span>
+          <button type="button" class="p-gcd-sync-async-tb p-gcd-sync-async-on" data-s="async" id="p-gcd-sync-async-sasync">async</button>
+          <button type="button" class="p-gcd-sync-async-tb" data-s="sync" id="p-gcd-sync-async-ssync">sync</button>
+          <button type="button" class="p-gcd-sync-async-reroll" id="p-gcd-sync-async-reroll">🎲 再来一次（随机结果）</button>
+        </div>
+        <div class="p-gcd-sync-async-wrap">
+          <div class="p-gcd-sync-async-code">
+            <b>你的代码（当前线程）</b>
+            <div class="p-gcd-sync-async-line" data-l="0">① 提交任务 1</div>
+            <div class="p-gcd-sync-async-line" data-l="1">② 提交任务 2</div>
+            <div class="p-gcd-sync-async-line" data-l="2">③ 提交任务 3</div>
+            <div class="p-gcd-sync-async-line" data-l="3">④ print("结束")</div>
+            <div class="p-gcd-sync-async-submitter">🧑‍💻 提交者<span class="p-gcd-sync-async-spin" id="p-gcd-sync-async-spin">⌛ 原地等待中</span></div>
+            <div class="p-gcd-sync-async-banner" id="p-gcd-sync-async-banner"></div>
+          </div>
+          <div class="p-gcd-sync-async-qcol">
+            <b>队列轨道（<span id="p-gcd-sync-async-qtypelabel">串行：只有 1 条传送带</span>）</b>
+            <div class="p-gcd-sync-async-lane" id="p-gcd-sync-async-lane1"><span class="p-gcd-sync-async-w">👷1</span><div class="p-gcd-sync-async-lanebody"></div></div>
+            <div class="p-gcd-sync-async-lane p-gcd-sync-async-dim" id="p-gcd-sync-async-lane2"><span class="p-gcd-sync-async-w">👷2</span><div class="p-gcd-sync-async-lanebody"></div></div>
+            <div class="p-gcd-sync-async-lane p-gcd-sync-async-dim" id="p-gcd-sync-async-lane3"><span class="p-gcd-sync-async-w">👷3</span><div class="p-gcd-sync-async-lanebody"></div></div>
+          </div>
+          <div class="p-gcd-sync-async-bcol">
+            <b>完成顺序看板</b>
+            <div class="p-gcd-sync-async-board" id="p-gcd-sync-async-board">（还没人完成）</div>
+            <div class="p-gcd-sync-async-clockline">t = <span id="p-gcd-sync-async-clock">0</span> ms</div>
+            <div class="p-gcd-sync-async-total" id="p-gcd-sync-async-total">总耗时 —</div>
+          </div>
+        </div>
+        <div class="p-gcd-sync-async-cap" id="p-gcd-sync-async-cap">选好「串行/并发 × sync/async」组合，点「▶ 播放」看任务提交与完成的真实顺序</div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-gcd-sync-async-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-gcd-sync-async-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：左侧代码逐行高亮（sync 时提交者原地转圈等），中间轨道显示任务何时开始、何时完成，右侧看板按完成先后记账。切到「并发 + async」用「再来一次」多看几遍——完成顺序每次都可能不同。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>let serial = DispatchQueue(label: "com.demo.serial")  // 串行队列：一次只跑一个任务
+let conc = DispatchQueue.global()                     // 并发队列：可多个任务同时跑
+
+// 串行 + async：提交后立即返回，任务按提交顺序执行
+serial.async {
+    print("B1 开始")        // 一定先于 B2 执行（串行 FIFO）
+    sleep(1)                // 模拟耗时 1 秒
+    print("B1 结束")
+}
+serial.async { print("B2") } // 必须等 B1 结束才开始
+
+// 并发 + async：几乎同时开跑，完成顺序不确定
+conc.async { print("C1 开始"); sleep(2); print("C1 结束") }
+conc.async { print("C2 开始"); print("C2 结束") }      // C2 大概率先结束，但不承诺
+
+// sync：阻塞当前线程，任务做完才继续往下走
+conc.sync { print("D 当前线程在这里停住，直到我打印完") }
+print("E")               // 一定在 D 之后打印
+
+// 千万别在主线程对主队列 sync——经典死锁，下一节细讲
+// DispatchQueue.main.sync { }</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "在 App 主线程的某个方法中依次执行（主队列由 RunLoop 正常驱动，q 为自定义串行队列）：print(\"1\") → q.sync { print(\"2\") } → q.async { print(\"3\") } → q.sync { print(\"4\") } → print(\"5\") → DispatchQueue.main.async { print(\"6\") }。输出顺序是？",
+      "options": [
+        "1 2 3 4 5 6",
+        "1 2 4 3 5 6",
+        "1 3 2 4 5 6",
+        "1 2 3 4 6 5"
+      ],
+      "answer": 0,
+      "explain": {
+        "0": "对。sync{2} 时队列空闲，任务执行完 sync 才返回；async{3} 虽是异步提交，但随后的 sync{4} 必须等串行队列轮到自己，而串行 FIFO 决定了 3 一定先于 4 完成；5 在 sync{4} 返回后打印；6 排进主队列，要等当前方法所在的整个主队列任务结束后才执行，必然在 5 之后。",
+        "1": "错。sync{4} 的任务是排在 3 之后提交的，串行队列必须先执行完 3 才轮到 4，4 不可能插到 3 前面。",
+        "2": "错。async{3} 是在 sync{2} 返回之后才提交的，串行队列不可能执行一个尚未入队的任务，2 必然先于 3。",
+        "3": "错。6 是 main.async 提交到主队列的任务，必须等当前这段代码（含 print(\"5\")）作为主队列任务执行完毕后才会运行，不可能抢在 5 前面。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「async 提交的任务，一定会在提交语句执行完后立即开始执行」。",
+      "answer": false,
+      "explain": {
+        "true": "不对。async 只保证「当前线程不停下来等」，不保证任务立即运行。",
+        "false": "正确。串行队列要等前面的任务做完才轮到它，并发队列也可能暂时没有可用的调度资源——把「提交后不等待」误解成「立即执行」，是两种不同的概念。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "串行 + sync 与并发 + sync，有什么共同点和不同点？",
+      "keywords": ["都阻塞当前线程", "等待任务完成", "串行=同时仅一个", "并发=可与其他任务并行", "串行自嵌套 sync 有死锁风险"],
+      "reference": "共同点是两者都会阻塞当前线程，等任务执行完才继续往下走。不同点：串行队列同时只执行这一个任务，且在队列自身任务内再对同一队列 sync 会死锁；并发队列上这个 sync 任务还可能与队列中其他任务并行执行，不会因等待而互相卡死。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="thread-basics.html">进程、线程与队列</a><span class="rel-why">串行/并发、队列 vs 线程的概念都已就位，本页只做「组合推演」。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="gcd-deadlock.html">死锁与主线程阻塞</a><span class="rel-why">四种组合推演到位后，死锁只是「串行队列里 sync 自己」这一个特例，学习成本极低。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">「sync 死等，async 走人；串行排队，并发抢跑。」</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（「打印顺序题」是 iOS 面试的保留节目，一题同时检验串行/并发、sync/async、主队列三层理解）</p>
+      <div class="followup"><strong>可能的追问：</strong>sync 提交的任务在哪个线程执行？</div>
+      <div class="followup"><strong>可能的追问：</strong>async 一定比 sync 快吗？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>sync 语义上只承诺「当前线程等它完成」；实现上常见直接在当前线程内联执行以省一次切换，但这是实现细节不是承诺，不要依赖。async 不是更快——若后续逻辑必须依赖结果，async 反而要额外配等待机制，选型看业务依赖关系。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：串行/并发 × sync/async 四组合执行顺序（p_gcd_sync_async_ 前缀） */
+(function () {
+  'use strict';
+  var p_gcd_sync_async_tick = null;
+  var p_gcd_sync_async_clock = 0;
+  var p_gcd_sync_async_events = [];
+  var p_gcd_sync_async_ei = 0;
+  var p_gcd_sync_async_q = 'serial';
+  var p_gcd_sync_async_s = 'async';
+  var p_gcd_sync_async_running = false;
+  var p_gcd_sync_async_paused = false;
+  var p_gcd_sync_async_finished = false;
+  var p_gcd_sync_async_order = [];
+  var $ = function (id) { return document.getElementById('p-gcd-sync-async-' + id); };
+  var p_gcd_sync_async_playBtn = $('play');
+  var p_gcd_sync_async_resetBtn = $('reset');
+  var p_gcd_sync_async_cap = $('cap');
+  var p_gcd_sync_async_banner = $('banner');
+  var p_gcd_sync_async_spin = $('spin');
+  var p_gcd_sync_async_board = $('board');
+  var p_gcd_sync_async_clockEl = $('clock');
+  var p_gcd_sync_async_totalEl = $('total');
+  var p_gcd_sync_async_qLabel = $('qtypelabel');
+  var p_gcd_sync_async_reroll = $('reroll');
+  var p_gcd_sync_async_lines = Array.prototype.slice.call(document.querySelectorAll('.p-gcd-sync-async-line'));
+  var p_gcd_sync_async_lanes = [$('lane1'), $('lane2'), $('lane3')];
+  var p_gcd_sync_async_defaultCap = '选好「串行/并发 × sync/async」组合，点「▶ 播放」看任务提交与完成的真实顺序';
+
+  function p_gcd_sync_async_shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function p_gcd_sync_async_buildEvents() {
+    var ev = [];
+    var SUB = 200, DUR = 700;
+    var durations = p_gcd_sync_async_q === 'serial' ? [DUR, DUR, DUR] : p_gcd_sync_async_shuffle([500, 750, 1050]);
+    var lanes = p_gcd_sync_async_q === 'serial' ? [1, 1, 1] : [1, 2, 3];
+    var submitT = [], starts = [], ends = [], prevEnd = 0, i;
+    if (p_gcd_sync_async_s === 'async') {
+      for (i = 0; i < 3; i++) submitT[i] = i * SUB;
+      submitT[3] = 3 * SUB + 100;
+    } else {
+      var t = 0;
+      for (i = 0; i < 3; i++) { submitT[i] = t; t += DUR + 120; }
+      submitT[3] = 3 * DUR + 3 * 120;
+    }
+    for (i = 0; i < 3; i++) {
+      starts[i] = p_gcd_sync_async_q === 'serial' ? Math.max(prevEnd, submitT[i]) : submitT[i];
+      ends[i] = starts[i] + durations[i];
+      prevEnd = Math.max(prevEnd, ends[i]);
+    }
+    for (i = 0; i < 4; i++) {
+      (function (l) {
+        ev.push({ t: submitT[l], f: function () { p_gcd_sync_async_hl(l); } });
+      })(i);
+    }
+    for (i = 0; i < 3; i++) {
+      (function (k) {
+        ev.push({ t: submitT[k], f: function () { p_gcd_sync_async_create(k, lanes[k]); } });
+        ev.push({ t: starts[k], f: function () { p_gcd_sync_async_start(k, starts[k]); } });
+        ev.push({ t: ends[k], f: function () { p_gcd_sync_async_end(k, ends[k]); } });
+        if (p_gcd_sync_async_s === 'sync') {
+          ev.push({ t: submitT[k], f: function () { p_gcd_sync_async_spin.classList.add('p-gcd-sync-async-on'); } });
+          ev.push({ t: ends[k], f: function () { p_gcd_sync_async_spin.classList.remove('p-gcd-sync-async-on'); } });
+        }
+      })(i);
+    }
+    var endAll = Math.max(ends[2], submitT[3]);
+    ev.push({ t: 0, f: function () {
+      p_gcd_sync_async_banner.textContent = p_gcd_sync_async_s === 'sync' ? '当前线程在等，代码停在这一行' : '提交完成，代码已往下走';
+      p_gcd_sync_async_banner.className = 'p-gcd-sync-async-banner ' + (p_gcd_sync_async_s === 'sync' ? 'p-gcd-sync-async-bsync' : 'p-gcd-sync-async-basync');
+      p_gcd_sync_async_cap.textContent = p_gcd_sync_async_s === 'async'
+        ? 'async：三行提交一口气走完（' + (p_gcd_sync_async_q === 'serial' ? '串行队列任务仍按 1→2→3 排队' : '并发队列任务同时上跑道') + '）'
+        : 'sync：提交任务 1 后提交者原地转圈——等它做完才走下一行';
+    } });
+    if (p_gcd_sync_async_q === 'conc' && p_gcd_sync_async_s === 'async') {
+      ev.push({ t: Math.min.apply(null, ends), f: function () { p_gcd_sync_async_cap.textContent = '注意看：先提交的任务不一定先完成——并发队列只保证「能同时跑」，不保证完成顺序'; } });
+    }
+    ev.push({ t: endAll + 420, f: function () {
+      var orderStr = p_gcd_sync_async_order.join(' → ');
+      var txt;
+      if (p_gcd_sync_async_q === 'serial' && p_gcd_sync_async_s === 'async') txt = '串行+async：提交一口气完成，任务严格按 1→2→3 执行，总耗时 ≈ ' + endAll + ' ms';
+      else if (p_gcd_sync_async_q === 'conc' && p_gcd_sync_async_s === 'async') txt = '并发+async：完成顺序 ' + orderStr + '——点「🎲 再来一次」多看几遍，顺序可能变化';
+      else if (p_gcd_sync_async_q === 'serial') txt = '串行+sync：每提交一个就死等它做完，顺序严格但总耗时最长（≈ ' + endAll + ' ms）';
+      else txt = '并发+sync：提交者每提交一个都等它做完再提交下一个——此刻跑道都空着，仍是一个一个跑';
+      p_gcd_sync_async_cap.textContent = txt;
+      p_gcd_sync_async_totalEl.textContent = '总耗时 ≈ ' + endAll + ' ms（全部任务完成）';
+    } });
+    ev.push({ t: endAll + 430, f: function () {
+      p_gcd_sync_async_tickStop();
+      p_gcd_sync_async_running = false;
+      p_gcd_sync_async_paused = false;
+      p_gcd_sync_async_finished = true;
+      if (p_gcd_sync_async_playBtn) p_gcd_sync_async_playBtn.textContent = '▶ 再来一遍';
+    } });
+    ev.sort(function (a, b) { return a.t - b.t; });
+    p_gcd_sync_async_events = ev;
+    p_gcd_sync_async_ei = 0;
+  }
+
+  function p_gcd_sync_async_hl(l) {
+    p_gcd_sync_async_lines.forEach(function (el) { el.classList.remove('p-gcd-sync-async-cur'); });
+    if (p_gcd_sync_async_lines[l]) p_gcd_sync_async_lines[l].classList.add('p-gcd-sync-async-cur');
+  }
+
+  function p_gcd_sync_async_create(i, lane) {
+    var el = document.createElement('div');
+    el.className = 'p-gcd-sync-async-task';
+    el.setAttribute('data-task', i);
+    el.innerHTML = '<b>任务' + (i + 1) + '</b><span class="p-gcd-sync-async-tm">已提交</span>';
+    var body = p_gcd_sync_async_lanes[lane - 1].querySelector('.p-gcd-sync-async-lanebody');
+    if (body) body.appendChild(el);
+  }
+
+  function p_gcd_sync_async_taskEl(i) {
+    return document.querySelector('.p-gcd-sync-async-task[data-task="' + i + '"]');
+  }
+
+  function p_gcd_sync_async_start(i, t) {
+    var el = p_gcd_sync_async_taskEl(i);
+    if (!el) return;
+    el.classList.add('p-gcd-sync-async-run');
+    var tm = el.querySelector('.p-gcd-sync-async-tm');
+    if (tm) tm.textContent = '开始 t=' + t;
+  }
+
+  function p_gcd_sync_async_end(i, t) {
+    var el = p_gcd_sync_async_taskEl(i);
+    if (el) {
+      el.classList.remove('p-gcd-sync-async-run');
+      el.classList.add('p-gcd-sync-async-done');
+      var tm = el.querySelector('.p-gcd-sync-async-tm');
+      if (tm) tm.textContent = '完成 t=' + t;
+    }
+    p_gcd_sync_async_order.push(i + 1);
+    p_gcd_sync_async_board.textContent = p_gcd_sync_async_order.join(' → ');
+  }
+
+  function p_gcd_sync_async_applyMode() {
+    document.querySelectorAll('.p-gcd-sync-async-tb[data-q]').forEach(function (b) {
+      b.classList.toggle('p-gcd-sync-async-on', b.getAttribute('data-q') === p_gcd_sync_async_q);
+    });
+    document.querySelectorAll('.p-gcd-sync-async-tb[data-s]').forEach(function (b) {
+      b.classList.toggle('p-gcd-sync-async-on', b.getAttribute('data-s') === p_gcd_sync_async_s);
+    });
+    p_gcd_sync_async_lanes[1].classList.toggle('p-gcd-sync-async-dim', p_gcd_sync_async_q === 'serial');
+    p_gcd_sync_async_lanes[2].classList.toggle('p-gcd-sync-async-dim', p_gcd_sync_async_q === 'serial');
+    p_gcd_sync_async_qLabel.textContent = p_gcd_sync_async_q === 'serial' ? '串行：只有 1 条传送带' : '并发：3 条传送带同时可用';
+    p_gcd_sync_async_reroll.style.display = (p_gcd_sync_async_q === 'conc' && p_gcd_sync_async_s === 'async') ? '' : 'none';
+  }
+
+  function p_gcd_sync_async_clearVisual() {
+    p_gcd_sync_async_lanes.forEach(function (lane) {
+      var body = lane.querySelector('.p-gcd-sync-async-lanebody');
+      if (body) body.innerHTML = '';
+    });
+    p_gcd_sync_async_order = [];
+    p_gcd_sync_async_board.textContent = '（还没人完成）';
+    p_gcd_sync_async_lines.forEach(function (el) { el.classList.remove('p-gcd-sync-async-cur'); });
+    p_gcd_sync_async_spin.classList.remove('p-gcd-sync-async-on');
+    p_gcd_sync_async_banner.textContent = '';
+    p_gcd_sync_async_banner.className = 'p-gcd-sync-async-banner';
+    p_gcd_sync_async_clockEl.textContent = '0';
+    p_gcd_sync_async_totalEl.textContent = '总耗时 —';
+  }
+
+  function p_gcd_sync_async_tickStop() {
+    if (p_gcd_sync_async_tick) clearInterval(p_gcd_sync_async_tick);
+    p_gcd_sync_async_tick = null;
+  }
+
+  function p_gcd_sync_async_startRun() {
+    p_gcd_sync_async_tickStop();
+    p_gcd_sync_async_clearVisual();
+    p_gcd_sync_async_applyMode();
+    p_gcd_sync_async_buildEvents();
+    p_gcd_sync_async_clock = 0;
+    p_gcd_sync_async_running = true;
+    p_gcd_sync_async_paused = false;
+    p_gcd_sync_async_finished = false;
+    if (p_gcd_sync_async_playBtn) p_gcd_sync_async_playBtn.textContent = '⏸ 暂停';
+    p_gcd_sync_async_tick = setInterval(function () {
+      p_gcd_sync_async_clock += 40;
+      p_gcd_sync_async_clockEl.textContent = p_gcd_sync_async_clock;
+      while (p_gcd_sync_async_ei < p_gcd_sync_async_events.length && p_gcd_sync_async_events[p_gcd_sync_async_ei].t <= p_gcd_sync_async_clock) {
+        p_gcd_sync_async_events[p_gcd_sync_async_ei].f();
+        p_gcd_sync_async_ei++;
+      }
+    }, 40);
+  }
+
+  function p_gcd_sync_async_reset() {
+    p_gcd_sync_async_tickStop();
+    p_gcd_sync_async_running = false;
+    p_gcd_sync_async_paused = false;
+    p_gcd_sync_async_finished = false;
+    p_gcd_sync_async_clock = 0;
+    p_gcd_sync_async_clearVisual();
+    p_gcd_sync_async_applyMode();
+    p_gcd_sync_async_cap.textContent = p_gcd_sync_async_defaultCap;
+    if (p_gcd_sync_async_playBtn) p_gcd_sync_async_playBtn.textContent = '▶ 播放';
+  }
+
+  if (p_gcd_sync_async_playBtn) {
+    p_gcd_sync_async_playBtn.addEventListener('click', function () {
+      if (p_gcd_sync_async_running) {
+        p_gcd_sync_async_tickStop();
+        p_gcd_sync_async_paused = true;
+        p_gcd_sync_async_running = false;
+        p_gcd_sync_async_playBtn.textContent = '▶ 继续';
+        return;
+      }
+      if (p_gcd_sync_async_paused) {
+        p_gcd_sync_async_paused = false;
+        p_gcd_sync_async_running = true;
+        p_gcd_sync_async_playBtn.textContent = '⏸ 暂停';
+        p_gcd_sync_async_tick = setInterval(function () {
+          p_gcd_sync_async_clock += 40;
+          p_gcd_sync_async_clockEl.textContent = p_gcd_sync_async_clock;
+          while (p_gcd_sync_async_ei < p_gcd_sync_async_events.length && p_gcd_sync_async_events[p_gcd_sync_async_ei].t <= p_gcd_sync_async_clock) {
+            p_gcd_sync_async_events[p_gcd_sync_async_ei].f();
+            p_gcd_sync_async_ei++;
+          }
+        }, 40);
+        return;
+      }
+      p_gcd_sync_async_startRun();
+    });
+  }
+  if (p_gcd_sync_async_resetBtn) p_gcd_sync_async_resetBtn.addEventListener('click', p_gcd_sync_async_reset);
+  if (p_gcd_sync_async_reroll) p_gcd_sync_async_reroll.addEventListener('click', function () { p_gcd_sync_async_startRun(); });
+  ['qserial', 'qconc'].forEach(function (id) {
+    var b = $(id);
+    if (b) b.addEventListener('click', function () { p_gcd_sync_async_q = b.getAttribute('data-q'); p_gcd_sync_async_reset(); });
+  });
+  ['sasync', 'ssync'].forEach(function (id) {
+    var b = $(id);
+    if (b) b.addEventListener('click', function () { p_gcd_sync_async_s = b.getAttribute('data-s'); p_gcd_sync_async_reset(); });
+  });
+  p_gcd_sync_async_applyMode();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DispatchGroup 与信号量 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-gcd-group-semaphore- */
+.p-gcd-group-semaphore-topbar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:10px; font-size:13px; color:#475569; }
+.p-gcd-group-semaphore-tb { border:1px solid #cbd5e1; background:#fff; border-radius:999px; padding:4px 12px; font-size:12.5px; cursor:pointer; }
+.p-gcd-group-semaphore-tb.p-gcd-group-semaphore-on { background:#0a84ff; color:#fff; border-color:#0a84ff; }
+.p-gcd-group-semaphore-panel { border:1px dashed #cbd5e1; border-radius:10px; background:#fff; padding:12px; }
+.p-gcd-group-semaphore-hide { display:none; }
+.p-gcd-group-semaphore-tasks { display:flex; gap:10px; justify-content:center; margin-bottom:10px; }
+.p-gcd-group-semaphore-task { font-size:12.5px; border-radius:8px; padding:8px 14px; background:#dbeafe; border:1.5px solid #93c5fd; color:#1e40af; transition:all .4s; }
+.p-gcd-group-semaphore-task.p-gcd-group-semaphore-run { box-shadow:0 0 0 2px #0a84ff; }
+.p-gcd-group-semaphore-task.p-gcd-group-semaphore-done { background:#dcfce7; border-color:#86efac; color:#166534; }
+.p-gcd-group-semaphore-task.p-gcd-group-semaphore-done::after { content:" ✅"; }
+.p-gcd-group-semaphore-countrow { text-align:center; font-size:13.5px; color:#475569; margin-bottom:8px; }
+.p-gcd-group-semaphore-countrow b { font-size:26px; color:#0a84ff; margin:0 4px; }
+.p-gcd-group-semaphore-countrow b.p-gcd-group-semaphore-flash { animation:p-gcd-group-semaphore-flash .5s ease 2; }
+@keyframes p-gcd-group-semaphore-flash { 50% { color:#dc2626; transform:scale(1.25); } }
+.p-gcd-group-semaphore-busrow { text-align:center; font-size:15px; min-height:34px; }
+.p-gcd-group-semaphore-bus { display:inline-block; transition:transform 1.1s ease-in-out; }
+.p-gcd-group-semaphore-bus.p-gcd-group-semaphore-depart { transform:translateX(130px); }
+.p-gcd-group-semaphore-pop { display:inline-block; margin-left:8px; font-size:12.5px; font-weight:700; color:#16a34a; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:4px 10px; opacity:0; transition:opacity .4s; }
+.p-gcd-group-semaphore-pop.p-gcd-group-semaphore-show { opacity:1; }
+.p-gcd-group-semaphore-vbtn { border:1px solid #cbd5e1; background:#fff; border-radius:999px; padding:3px 12px; font-size:12.5px; cursor:pointer; }
+.p-gcd-group-semaphore-vbtn.p-gcd-group-semaphore-on { background:#7c3aed; color:#fff; border-color:#7c3aed; }
+.p-gcd-group-semaphore-gates { text-align:center; font-size:20px; margin:6px 0; }
+.p-gcd-group-semaphore-stat { display:flex; justify-content:center; gap:18px; font-size:13px; color:#475569; margin-bottom:8px; flex-wrap:wrap; }
+.p-gcd-group-semaphore-stat b { color:#7c3aed; }
+.p-gcd-group-semaphore-sembar { display:flex; gap:5px; justify-content:center; margin-bottom:10px; }
+.p-gcd-group-semaphore-cell { width:34px; height:12px; border-radius:99px; background:#ede9fe; border:1px solid #c4b5fd; transition:background .3s; }
+.p-gcd-group-semaphore-cell.p-gcd-group-semaphore-full { background:#7c3aed; }
+.p-gcd-group-semaphore-rows { display:flex; flex-direction:column; gap:8px; }
+.p-gcd-group-semaphore-row { display:flex; align-items:center; gap:8px; min-height:36px; border-top:1px dashed #eef1f6; padding-top:6px; flex-wrap:wrap; }
+.p-gcd-group-semaphore-rowlabel { flex:0 0 88px; font-size:12px; color:#64748b; }
+.p-gcd-group-semaphore-vis { font-size:11.5px; border-radius:99px; padding:4px 10px; background:#f1f5f9; border:1px solid #cbd5e1; color:#475569; transition:all .4s; }
+.p-gcd-group-semaphore-vis.p-gcd-group-semaphore-inside { background:#ede9fe; border-color:#a78bfa; color:#5b21b6; }
+.p-gcd-group-semaphore-vis.p-gcd-group-semaphore-done { background:#dcfce7; border-color:#86efac; color:#166534; opacity:.75; }
+.p-gcd-group-semaphore-cap { margin-top:10px; text-align:center; font-size:14px; color:#334155; background:#fff; border:1px dashed #b9c8de; border-radius:8px; padding:8px 12px; min-height:22px; }
+</style>
+</head>
+<body data-layer="l2" data-module="concurrency-gcd" data-point="gcd-group-semaphore">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L2 进阶 · 多线程与 GCD</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>DispatchGroup 与信号量</h1>
+    <div class="tag-row">
+      <span class="tag tag-adv">进阶</span>
+    </div>
+    <p class="kp-meta">多线程与 GCD · 预计 25 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p><strong>DispatchGroup</strong> 把多个异步任务编成一组：内部维护一个计数，<code>enter()</code> 加一、<code>leave()</code> 减一，计数归零说明全部完成，可触发 <code>notify</code> 回调。<strong>DispatchSemaphore</strong> 是一个计数器闸门：<code>wait()</code> 占一个名额（没名额就挂起），<code>signal()</code> 还一个名额，<strong>初值就是最大并发数</strong>。</p>
+    <p>为什么需要它们？异步任务天然「各干各的」，当需求变成「三张图都下完再刷新界面」「最多同时请求 3 个接口」，就必须有「汇总完成」和「限制并发」的工具——它们是 GCD 从「会开多线程」到「管好多线程」的分水岭。</p>
+    <p>怎么用：</p>
+    <ul>
+      <li>任务提交前 <code>group.enter()</code>，任务完成时 <code>group.leave()</code>，<strong>必须严格配对</strong>。</li>
+      <li><code>group.notify(queue:) { }</code> 计数归零时回调，不阻塞任何线程，UI 刷新写在里面。</li>
+      <li><code>group.wait()</code> 可同步等待，<strong>别在主线程用</strong>（会卡 UI，甚至死锁）。</li>
+      <li>限流三步：初值设为最大并发数 → 任务开始前 <code>wait()</code> → 任务结束后 <code>signal()</code>。</li>
+      <li>信号量还能把「异步回调」改造成「同步等待」：回调里 signal，调用处 wait。</li>
+    </ul>
+    <p>计数归零怎么触发大巴？信号量闸机怎么限流？看第 3 节动画，上下两半各演一个工具。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：旅行团集合</strong><p>导游（DispatchGroup）手里有个计数器：到一个人 enter +1，走一个人 leave −1；计数归零说明人齐了，导游吹哨发车（notify 回调）。group 只负责「汇总完成」，不参与干活。<em>类比不成立的地方</em>：进出必须配对——有人「重复签退」（leave 多于 enter）会直接乱套（运行时错误），有人没签退计数就永远回不到零，车永远不发。</p></div>
+    <div class="analogy-card"><strong>类比 2：景区限流闸机</strong><p>景区同一时刻最多容纳 2 人，<code>DispatchSemaphore(value: 2)</code> 就是 2 张通行证；进景区先交一张证（wait），没证就在门口睡觉等待（挂起，不烧 CPU）；出景区还回一张证（signal），队首立刻拿到进场。信号量控制「同时进入的最大数量」。<em>类比不成立的地方</em>：通行证不记名、可跨线程传递——还证的人不必是借证的那个人。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-gcd-group-semaphore-stage">
+        <div class="p-gcd-group-semaphore-topbar">
+          <button type="button" class="p-gcd-group-semaphore-tb p-gcd-group-semaphore-on" id="p-gcd-group-semaphore-tabgroup">🚌 Group 动画</button>
+          <button type="button" class="p-gcd-group-semaphore-tb" id="p-gcd-group-semaphore-tabsem">🎫 Semaphore 动画</button>
+          <span id="p-gcd-group-semaphore-vwrap" class="p-gcd-group-semaphore-hide">信号量初值：
+            <button type="button" class="p-gcd-group-semaphore-vbtn" data-v="1">1</button>
+            <button type="button" class="p-gcd-group-semaphore-vbtn p-gcd-group-semaphore-on" data-v="2">2</button>
+            <button type="button" class="p-gcd-group-semaphore-vbtn" data-v="3">3</button>
+          </span>
+        </div>
+        <div class="p-gcd-group-semaphore-panel" id="p-gcd-group-semaphore-panelgroup">
+          <div class="p-gcd-group-semaphore-tasks">
+            <span class="p-gcd-group-semaphore-task" data-g="1">任务1 下载图片</span>
+            <span class="p-gcd-group-semaphore-task" data-g="2">任务2 下载图片</span>
+            <span class="p-gcd-group-semaphore-task" data-g="3">任务3 下载图片</span>
+          </div>
+          <div class="p-gcd-group-semaphore-countrow">还没完成的任务数（group 计数）：<b id="p-gcd-group-semaphore-gcount">3</b></div>
+          <div class="p-gcd-group-semaphore-busrow"><span class="p-gcd-group-semaphore-bus" id="p-gcd-group-semaphore-gbus">🚌 notify 大巴（等计数归零发车）</span><span class="p-gcd-group-semaphore-pop" id="p-gcd-group-semaphore-gpop">全部完成，刷新 UI！</span></div>
+        </div>
+        <div class="p-gcd-group-semaphore-panel p-gcd-group-semaphore-hide" id="p-gcd-group-semaphore-panelsem">
+          <div class="p-gcd-group-semaphore-gates" id="p-gcd-group-semaphore-gates">🚪🚪 景区闸机</div>
+          <div class="p-gcd-group-semaphore-stat"><span>园内人数：<b id="p-gcd-group-semaphore-incount">0</b></span><span>同时入园上限：<b id="p-gcd-group-semaphore-capv">2</b></span></div>
+          <div class="p-gcd-group-semaphore-sembar" id="p-gcd-group-semaphore-sembar"></div>
+          <div class="p-gcd-group-semaphore-rows">
+            <div class="p-gcd-group-semaphore-row"><span class="p-gcd-group-semaphore-rowlabel">门外排队（wait 挂起）</span><span class="p-gcd-group-semaphore-rowbody" id="p-gcd-group-semaphore-outrow"></span></div>
+            <div class="p-gcd-group-semaphore-row"><span class="p-gcd-group-semaphore-rowlabel">园内（占坑中）</span><span class="p-gcd-group-semaphore-rowbody" id="p-gcd-group-semaphore-inrow"></span></div>
+            <div class="p-gcd-group-semaphore-row"><span class="p-gcd-group-semaphore-rowlabel">已出园（signal 还坑）</span><span class="p-gcd-group-semaphore-rowbody" id="p-gcd-group-semaphore-donerow"></span></div>
+          </div>
+        </div>
+        <div class="p-gcd-group-semaphore-cap" id="p-gcd-group-semaphore-cap">选一个 tab 点「▶ 播放」：上半场看计数归零触发 notify，下半场看闸机限流</div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-gcd-group-semaphore-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-gcd-group-semaphore-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：Group 场景计数 3→2→1→0，归零瞬间 notify 大巴发车；Semaphore 场景初值可调（1/2/3），直观对比最大并发数变化——余量条就是信号量当前值。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>let group = DispatchGroup()
+let queue = DispatchQueue.global()
+
+// ---------- DispatchGroup：等一组任务全部完成 ----------
+for id in 1...3 {
+    group.enter()                       // 计数 +1（必须与 leave 配对）
+    queue.async {
+        print("下载图片 \(id) 完成")
+        group.leave()                   // 计数 -1
+    }
+}
+group.notify(queue: .main) {            // 计数归零时回调，不阻塞任何线程
+    print("全部下载完成，回到主队列刷新 UI")
+}
+
+// ---------- DispatchSemaphore：限制最大并发数 ----------
+let semaphore = DispatchSemaphore(value: 2)   // 同一时刻最多 2 个任务
+
+for id in 1...5 {
+    queue.async {
+        semaphore.wait()                // 占一个名额，没名额就挂起等待
+        print("任务 \(id) 开始")
+        sleep(1)                        // 模拟耗时操作
+        semaphore.signal()              // 释放名额，唤醒一个等待者
+    }
+}</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "在 App 主线程执行（主队列由 RunLoop 正常驱动）：group.enter() 后提交 global().async { print(\"A\"); group.leave() }，再 group.enter() 后提交 global().async { print(\"B\"); group.leave() }，然后 group.notify(queue: .main) { print(\"C\") }，最后 print(\"D\")。哪一项是必然成立的？",
+      "options": [
+        "输出顺序一定是 A、B、D、C",
+        "C 一定最后打印，即在 A、B、D 都之后",
+        "D 一定在 A、B 之后打印",
+        "去掉两个 group.leave() 后，notify 仍会正常执行"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错。A、B 在后台线程执行，与主线程打印的 D 之间没有任何同步关系，先后不确定；A 和 B 之间的先后同样不确定。",
+        "1": "对。notify 只在计数归零（A、B 都 leave）后才把 C 排入主队列，而 C 要等当前主线程代码（含 D）执行完才轮到，所以 C 必然收尾。",
+        "2": "错。D 是提交 notify 后立刻在主线程打印的，两个后台任务可能还没被调度，D 完全可能先于 A、B。",
+        "3": "错。计数永远停在 2，归不了零，notify 回调永远不会被触发。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「DispatchSemaphore(value: 0) 创建后，第一次调用 wait() 会立即返回」。",
+      "answer": false,
+      "explain": {
+        "true": "不对。初值为 0 意味着一张通行证都没有，wait 会挂起调用线程，直到别处调用 signal 使计数大于 0。",
+        "false": "正确。「立即返回」的是初值大于 0 的情形；这个错误版本把 signal 的即时性安到了 wait 头上。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "需求：图片墙要下载 10 张图，要求最多 3 张并发下载，全部下载完成后回到主线程刷新 UI。说说你的实现思路。",
+      "keywords": ["信号量初值 3", "wait/signal 包住任务", "DispatchGroup 收集完成", "notify 回主队列", "enter/leave 配对"],
+      "reference": "创建初值为 3 的 DispatchSemaphore；每个下载任务开始前 wait() 占名额、结束后 signal() 释放，从而把并发度限制在 3；同时用 DispatchGroup 收集完成情况（enter/leave 配对或 async(group:queue:) 自动管理）；最后 group.notify(queue: .main) 里刷新 UI。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="gcd-deadlock.html">死锁与主线程阻塞</a><span class="rel-why">group.wait、semaphore.wait 这类阻塞在主线程使用时的坑，与死锁一脉相承。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="thread-safety.html">线程安全与锁</a><span class="rel-why">多任务可控之后必然面对共享数据；信号量本身就是一种同步原语，是「锁」的近亲。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看记忆卡片 👀</summary>
+      <p class="mnemonic">「Group：enter 进、leave 出，必须配对；计数归零，notify 发车。Semaphore：wait 占坑、signal 还坑；初值 = 最大并发数。」</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（日常业务里极常用，纯概念面频率略低于死锁；但「信号量控制并发数」是大厂高频实战设计题）</p>
+      <div class="followup"><strong>可能的追问：</strong>enter/leave 不配对会怎样？</div>
+      <div class="followup"><strong>可能的追问：</strong>在主线程用 semaphore.wait() 等一个后台任务的结果，会怎样？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>leave 多于 enter 会触发运行时错误直接崩溃；少 leave 则计数永不到零，notify 永远不执行，表现为「功能静默失效」。主线程 wait 会卡住 UI、界面冻结；如果那个任务的完成还需要主队列配合，就直接升级成死锁。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：Group 计数归零 + Semaphore 闸机限流（p_gcd_group_semaphore_ 前缀） */
+(function () {
+  'use strict';
+  var p_ggs_tick = null;
+  var p_ggs_clock = 0;
+  var p_ggs_events = [];
+  var p_ggs_ei = 0;
+  var p_ggs_tab = 'group';
+  var p_ggs_v = 2;
+  var p_ggs_running = false;
+  var p_ggs_paused = false;
+  var p_ggs_finished = false;
+  var p_ggs_mtos = [];
+  var $ = function (id) { return document.getElementById('p-gcd-group-semaphore-' + id); };
+  var p_ggs_playBtn = $('play');
+  var p_ggs_resetBtn = $('reset');
+  var p_ggs_cap = $('cap');
+  var p_ggs_tabGroup = $('tabgroup');
+  var p_ggs_tabSem = $('tabsem');
+  var p_ggs_vwrap = $('vwrap');
+  var p_ggs_panelGroup = $('panelgroup');
+  var p_ggs_panelSem = $('panelsem');
+  var p_ggs_gcount = $('gcount');
+  var p_ggs_gbus = $('gbus');
+  var p_ggs_gpop = $('gpop');
+  var p_ggs_incount = $('incount');
+  var p_ggs_capv = $('capv');
+  var p_ggs_sembar = $('sembar');
+  var p_ggs_gates = $('gates');
+  var p_ggs_outrow = $('outrow');
+  var p_ggs_inrow = $('inrow');
+  var p_ggs_donerow = $('donerow');
+  var p_ggs_defaultCap = '选一个 tab 点「▶ 播放」：上半场看计数归零触发 notify，下半场看闸机限流';
+
+  function p_ggs_later(fn, ms) { p_ggs_mtos.push(setTimeout(fn, ms)); }
+
+  function p_ggs_visEl(i) { return document.querySelector('.p-gcd-group-semaphore-vis[data-vis="' + i + '"]'); }
+
+  function p_ggs_updateSem() {
+    var inside = p_ggs_inrow.querySelectorAll('.p-gcd-group-semaphore-vis').length;
+    p_ggs_incount.textContent = inside;
+    p_ggs_capv.textContent = p_ggs_v;
+    var cells = p_ggs_sembar.querySelectorAll('.p-gcd-group-semaphore-cell');
+    for (var k = 0; k < cells.length; k++) {
+      cells[k].classList.toggle('p-gcd-group-semaphore-full', k < p_ggs_v - inside);
+    }
+  }
+
+  function p_ggs_groupEvents() {
+    var ev = [
+      { t: 300, f: function () { p_ggs_cap.textContent = '3 个下载任务已提交：每个任务前 enter() 计数 +1，当前计数 = 3'; } },
+      { t: 1200, f: function () { p_ggs_markTask(1); p_ggs_setCount(2); p_ggs_cap.textContent = '任务1 完成，调用 leave() → 计数 3→2（计数 = 还没完成的任务数）'; } },
+      { t: 2100, f: function () { p_ggs_markTask(2); p_ggs_setCount(1); p_ggs_cap.textContent = '任务2 完成 → 计数 2→1'; } },
+      { t: 2900, f: function () { p_ggs_markTask(3); p_ggs_setCount(0); p_ggs_cap.textContent = '任务3 完成 → 计数 1→0——归零！'; } },
+      { t: 3400, f: function () { p_ggs_gbus.classList.add('p-gcd-group-semaphore-depart'); p_ggs_gpop.classList.add('p-gcd-group-semaphore-show'); p_ggs_cap.textContent = '计数归零 → notify 大巴发车：回调执行，回到主队列刷新 UI（全程没阻塞任何线程）'; } },
+      { t: 4900, f: function () { p_ggs_cap.textContent = '小结：enter/leave 严格配对，计数归零自动触发 notify——这就是「汇总完成」'; } },
+      { t: 4920, f: function () { p_ggs_stop(); } }
+    ];
+    return ev;
+  }
+
+  function p_ggs_markTask(n) {
+    var el = document.querySelector('.p-gcd-group-semaphore-task[data-g="' + n + '"]');
+    if (!el) return;
+    el.classList.remove('p-gcd-group-semaphore-run');
+    el.classList.add('p-gcd-group-semaphore-done');
+  }
+
+  function p_ggs_setCount(n) {
+    p_ggs_gcount.textContent = n;
+    p_ggs_gcount.classList.add('p-gcd-group-semaphore-flash');
+    p_ggs_later(function () { p_ggs_gcount.classList.remove('p-gcd-group-semaphore-flash'); }, 1100);
+  }
+
+  function p_ggs_semEvents() {
+    var ev = [];
+    var exits = [];
+    var i, tEnter, tExit;
+    for (i = 1; i <= 5; i++) {
+      if (i <= p_ggs_v) tEnter = (i - 1) * 300;
+      else { tEnter = exits.shift() + 360; }
+      tExit = tEnter + 1500;
+      exits.push(tExit);
+      exits.sort(function (a, b) { return a - b; });
+      ev.push({ t: tEnter, enter: true, i: i });
+      ev.push({ t: tExit, enter: false, i: i });
+    }
+    ev.sort(function (a, b) { return a.t - b.t; });
+    var out = [];
+    var firstExitDone = false;
+    out.push({ t: 300, f: function () { p_ggs_cap.textContent = 'wait 占坑：前 ' + p_ggs_v + ' 位游客交证进园（余量条清零），后面的在门外挂起等待、不烧 CPU'; } });
+    ev.forEach(function (e) {
+      out.push({ t: e.t, f: function () {
+        var el = p_ggs_visEl(e.i);
+        if (!el) return;
+        if (e.enter) {
+          el.classList.add('p-gcd-group-semaphore-inside');
+          p_ggs_inrow.appendChild(el);
+          if (e.i > p_ggs_v) p_ggs_cap.textContent = '游客' + e.i + ' 拿到空位进园——signal 腾出的坑立刻被队首补上';
+        } else {
+          el.classList.remove('p-gcd-group-semaphore-inside');
+          el.classList.add('p-gcd-group-semaphore-done');
+          p_ggs_donerow.appendChild(el);
+          if (!firstExitDone) {
+            firstExitDone = true;
+            p_ggs_cap.textContent = '游客1 出园 signal() → 还回一张通行证，余量 +1，闸机亮绿，队首立刻进园';
+          }
+        }
+        p_ggs_updateSem();
+      } });
+    });
+    var lastT = out[out.length - 1].t;
+    out.push({ t: lastT + 500, f: function () { p_ggs_cap.textContent = '小结：5 位游客全部进出，同时进园从未超过 ' + p_ggs_v + ' 人——初值 = 最大并发数'; } });
+    out.push({ t: lastT + 520, f: function () { p_ggs_stop(); } });
+    out.sort(function (a, b) { return a.t - b.t; });
+    return out;
+  }
+
+  function p_ggs_buildVisitors() {
+    p_ggs_outrow.innerHTML = '';
+    p_ggs_inrow.innerHTML = '';
+    p_ggs_donerow.innerHTML = '';
+    for (var i = 1; i <= 5; i++) {
+      var el = document.createElement('span');
+      el.className = 'p-gcd-group-semaphore-vis';
+      el.setAttribute('data-vis', i);
+      el.textContent = '游客' + i;
+      p_ggs_outrow.appendChild(el);
+    }
+  }
+
+  function p_ggs_buildBar() {
+    p_ggs_sembar.innerHTML = '';
+    for (var k = 0; k < p_ggs_v; k++) {
+      var c = document.createElement('span');
+      c.className = 'p-gcd-group-semaphore-cell p-gcd-group-semaphore-full';
+      p_ggs_sembar.appendChild(c);
+    }
+    var gates = '';
+    for (var j = 0; j < p_ggs_v; j++) gates += '🚪';
+    p_ggs_gates.textContent = gates + ' 景区闸机（' + p_ggs_v + ' 张通行证）';
+    p_ggs_updateSem();
+  }
+
+  function p_ggs_applyTab() {
+    p_ggs_tabGroup.classList.toggle('p-gcd-group-semaphore-on', p_ggs_tab === 'group');
+    p_ggs_tabSem.classList.toggle('p-gcd-group-semaphore-on', p_ggs_tab === 'sem');
+    p_ggs_panelGroup.classList.toggle('p-gcd-group-semaphore-hide', p_ggs_tab !== 'group');
+    p_ggs_panelSem.classList.toggle('p-gcd-group-semaphore-hide', p_ggs_tab !== 'sem');
+    p_ggs_vwrap.classList.toggle('p-gcd-group-semaphore-hide', p_ggs_tab !== 'sem');
+  }
+
+  function p_ggs_clearVisual() {
+    [1, 2, 3].forEach(function (n) {
+      var el = document.querySelector('.p-gcd-group-semaphore-task[data-g="' + n + '"]');
+      if (el) el.classList.remove('p-gcd-group-semaphore-run', 'p-gcd-group-semaphore-done');
+    });
+    p_ggs_gcount.textContent = '3';
+    p_ggs_gbus.classList.remove('p-gcd-group-semaphore-depart');
+    p_ggs_gpop.classList.remove('p-gcd-group-semaphore-show');
+    p_ggs_buildVisitors();
+    p_ggs_buildBar();
+  }
+
+  function p_ggs_stop() {
+    if (p_ggs_tick) clearInterval(p_ggs_tick);
+    p_ggs_tick = null;
+    p_ggs_running = false;
+    p_ggs_paused = false;
+    p_ggs_finished = true;
+    if (p_ggs_playBtn) p_ggs_playBtn.textContent = '▶ 再来一遍';
+  }
+
+  function p_ggs_startRun() {
+    if (p_ggs_tick) clearInterval(p_ggs_tick);
+    p_ggs_mtos.forEach(clearTimeout);
+    p_ggs_mtos = [];
+    p_ggs_clearVisual();
+    p_ggs_applyTab();
+    p_ggs_events = p_ggs_tab === 'group' ? p_ggs_groupEvents() : p_ggs_semEvents();
+    p_ggs_ei = 0;
+    p_ggs_clock = 0;
+    p_ggs_running = true;
+    p_ggs_paused = false;
+    p_ggs_finished = false;
+    if (p_ggs_playBtn) p_ggs_playBtn.textContent = '⏸ 暂停';
+    p_ggs_tick = setInterval(function () {
+      p_ggs_clock += 50;
+      while (p_ggs_ei < p_ggs_events.length && p_ggs_events[p_ggs_ei].t <= p_ggs_clock) {
+        p_ggs_events[p_ggs_ei].f();
+        p_ggs_ei++;
+      }
+      if (p_ggs_ei >= p_ggs_events.length) {
+        clearInterval(p_ggs_tick);
+        p_ggs_tick = null;
+      }
+    }, 50);
+  }
+
+  function p_ggs_reset() {
+    if (p_ggs_tick) clearInterval(p_ggs_tick);
+    p_ggs_tick = null;
+    p_ggs_mtos.forEach(clearTimeout);
+    p_ggs_mtos = [];
+    p_ggs_running = false;
+    p_ggs_paused = false;
+    p_ggs_finished = false;
+    p_ggs_clock = 0;
+    p_ggs_clearVisual();
+    p_ggs_applyTab();
+    p_ggs_cap.textContent = p_ggs_defaultCap;
+    if (p_ggs_playBtn) p_ggs_playBtn.textContent = '▶ 播放';
+  }
+
+  if (p_ggs_playBtn) {
+    p_ggs_playBtn.addEventListener('click', function () {
+      if (p_ggs_running) {
+        if (p_ggs_tick) clearInterval(p_ggs_tick);
+        p_ggs_tick = null;
+        p_ggs_running = false;
+        p_ggs_paused = true;
+        p_ggs_playBtn.textContent = '▶ 继续';
+        return;
+      }
+      if (p_ggs_paused) {
+        p_ggs_paused = false;
+        p_ggs_running = true;
+        p_ggs_playBtn.textContent = '⏸ 暂停';
+        p_ggs_tick = setInterval(function () {
+          p_ggs_clock += 50;
+          while (p_ggs_ei < p_ggs_events.length && p_ggs_events[p_ggs_ei].t <= p_ggs_clock) {
+            p_ggs_events[p_ggs_ei].f();
+            p_ggs_ei++;
+          }
+          if (p_ggs_ei >= p_ggs_events.length) {
+            clearInterval(p_ggs_tick);
+            p_ggs_tick = null;
+            p_ggs_running = false;
+            p_ggs_paused = false;
+            p_ggs_finished = true;
+            p_ggs_playBtn.textContent = '▶ 再来一遍';
+          }
+        }, 50);
+        return;
+      }
+      p_ggs_startRun();
+    });
+  }
+  if (p_ggs_resetBtn) p_ggs_resetBtn.addEventListener('click', p_ggs_reset);
+  if (p_ggs_tabGroup) p_ggs_tabGroup.addEventListener('click', function () { p_ggs_tab = 'group'; p_ggs_reset(); });
+  if (p_ggs_tabSem) p_ggs_tabSem.addEventListener('click', function () { p_ggs_tab = 'sem'; p_ggs_reset(); });
+  document.querySelectorAll('.p-gcd-group-semaphore-vbtn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      p_ggs_v = parseInt(b.getAttribute('data-v'), 10) || 2;
+      document.querySelectorAll('.p-gcd-group-semaphore-vbtn').forEach(function (x) {
+        x.classList.toggle('p-gcd-group-semaphore-on', x === b);
+      });
+      p_ggs_reset();
+    });
+  });
+  p_ggs_clearVisual();
+  p_ggs_applyTab();
+})();
+</script>
+</body>
+</html>

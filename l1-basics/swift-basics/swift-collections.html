@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>集合：数组、字典与集合 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-cols- */
+.p-cols-scene { min-height: 310px; display: flex; flex-direction: column; gap: 8px; }
+.p-cols-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.p-cols-col { flex: 1 1 180px; border: 2px solid #dbe4f0; border-radius: 12px; background: #fbfdff; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.p-cols-title { font-weight: 800; font-size: 14px; color: #1f2937; text-align: center; }
+.p-cols-cells { display: flex; gap: 6px; min-height: 62px; align-items: flex-end; }
+.p-cols-cell { flex: 1; text-align: center; border: 1.5px solid #c9d6e8; border-radius: 8px; padding: 4px 2px 6px; background: #fff; animation: p-cols-pop .35s ease; }
+.p-cols-cell i { display: block; font-style: normal; font-size: 11px; color: #94a3b8; }
+.p-cols-ball { display: inline-block; min-width: 26px; padding: 2px 8px; border-radius: 999px; color: #fff; font-weight: 700; font-size: 13px; }
+.p-cols-a { background: #ef4444; }
+.p-cols-b { background: #16a34a; }
+.p-cols-c { background: #3b82f6; }
+.p-cols-pairs { display: flex; flex-direction: column; gap: 5px; min-height: 62px; justify-content: center; }
+.p-cols-pair { display: flex; align-items: center; justify-content: center; gap: 6px; border: 1.5px dashed #c9d6e8; border-radius: 8px; padding: 3px 6px; background: #fff; animation: p-cols-pop .35s ease; font-size: 13px; }
+.p-cols-k { color: #7c3aed; }
+.p-cols-arrow { color: #94a3b8; }
+.p-cols-break { animation: p-cols-flashline .5s ease 1; border-color: #dc2626; }
+@keyframes p-cols-flashline { 50% { background: #fdecec; border-color: #dc2626; } }
+.p-cols-bag { min-height: 62px; border: 2px solid #d4b483; border-radius: 14px 14px 18px 18px; background: #fdf6e9; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #92400e; font-size: 13px; text-align: center; padding: 4px; }
+.p-cols-shake { animation: p-cols-shake .5s ease 3; }
+@keyframes p-cols-shake { 25% { transform: translateX(-4px) rotate(-2deg); } 75% { transform: translateX(4px) rotate(2deg); } }
+.p-cols-lit { border-color: #f59e0b; box-shadow: 0 0 0 3px rgba(245,158,11,.3); }
+.p-cols-big { display: none; text-align: center; font-weight: 800; color: #16a34a; font-size: 15px; }
+.p-cols-show { display: block; animation: p-cols-pop .3s ease; }
+.p-cols-slogan { text-align: center; font-size: 12px; color: #64748b; border-top: 1px dashed #e5e9f0; padding-top: 6px; }
+.p-cols-pairs { min-width: 0; }
+.p-cols-codeline { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; background: #1e2430; color: #7dd3fc; border-radius: 8px; padding: 6px 12px; min-height: 30px; }
+.p-cols-caption { font-size: 13px; color: #0a84ff; font-weight: 600; min-height: 20px; }
+@keyframes p-cols-pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+.p-cols-col:hover { border-color: #bcd8fb; }
+.p-cols-cell .p-cols-ball { animation: p-cols-drop .35s ease; }
+@keyframes p-cols-drop { from { transform: translateY(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
+.p-cols-pair.p-cols-lit { animation: p-cols-glow .6s ease 2; }
+@keyframes p-cols-glow { 50% { box-shadow: 0 0 0 5px rgba(245,158,11,.35); } }
+.p-cols-codeline { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.p-cols-cell.p-cols-lit { animation: p-cols-glow .6s ease 2; }
+@media (max-width: 640px) {
+  .p-cols-cells { min-height: 54px; }
+  .p-cols-bag { min-height: 54px; }
+}
+@media (max-width: 640px) {
+  .p-cols-col { flex-basis: 100%; }
+}
+</style>
+</head>
+<body data-layer="l1" data-module="swift-basics" data-point="swift-collections">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L1 入门 · Swift 语言基础</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>集合：数组、字典与集合</h1>
+    <div class="tag-row">
+      <span class="tag tag-hf">面试高频</span>
+    </div>
+    <p class="kp-meta">Swift 语言基础 · 预计 20 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>一个变量装不下「全班 40 个名字」这种成组的数据，总不能写 40 个变量。于是 Swift 给了三种「装一组东西」的容器：<code>Array</code> 是排好队、有编号的名单——有顺序、可重复；<code>Dictionary</code> 是查号簿，一个名字对应一个号码——键值对、键唯一；<code>Set</code> 是签到表，只关心「谁来过没有」——不重复、无顺序。</p>
+    <p>为什么三种都要学？因为它们对应三种真实需求：要顺序、要按键查找、要去重。选错了容器，代码又慢又绕——比如拿数组做「是否出现过」的判断，每次都要从头比到尾；换成 Set，一问便知。</p>
+    <p>怎么用？五种最常用的操作：</p>
+    <ol>
+      <li>创建：<code>var names: [String] = []</code>、<code>var ages: [String: Int] = [:]</code>、<code>var ids: Set&lt;String&gt; = []</code>——数组是方括号、字典是方括号里放键值对、Set 要显式写 <code>Set&lt;&gt;</code>。</li>
+      <li>Array 增删改查：<code>append</code> 尾部加、<code>insert(_:at:)</code> 按位插、<code>remove(at:)</code> 按位删、<code>scores[0]</code> 按下标读写；<code>count</code> 看个数、<code>isEmpty</code> 判空。</li>
+      <li>Dictionary 用键读写：<code>ages["小刚"] = 13</code> 键不存在是新增、已存在是修改；读取 <code>ages["小明"]</code> 返回的是 <code>Int?</code>（可能查无此人），这个「可能为空」下一节可选类型会专门讲。</li>
+      <li>Set 用 <code>insert</code> 添加（重复自动忽略）、<code>contains</code> 判断是否包含。</li>
+      <li>遍历：<code>for name in names</code>；字典用 <code>for (key, value) in dict</code>，一次拿到一对。</li>
+    </ol>
+    <p>第 3 节的动画会把三种容器并排摆开，重点看两件事：塞进去一个重复的 A 会发生什么、以及「找 B」时三者查找方式的差别。</p>
+    <p>新手三个高频坑，提前打预防针：</p>
+    <ul>
+      <li>以为字典取不到值会崩溃——其实拿到的是 nil，真正崩的是你后面没判空就拿来用的那一行。</li>
+      <li>用 Set 之后还想「按下标取第几个」——Set 无序，根本没有「第几个」这个概念。</li>
+      <li>把 Dictionary 当数组用数字下标——字典只认键，不认位置。</li>
+    </ul>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：电影院排号入座（Array）</strong><p>Array 像一排带座位号的椅子，第几排第几座（下标）清清楚楚，人可以坐满也可以空着。→ 映射：按下标找人是数组的核心能力。类比的边界：生活里座位号从 1 数，Swift 下标从 0 开始；而且生活里越界坐到了别人腿上只会被赶走，Swift 下标越界会直接崩溃。</p></div>
+    <div class="analogy-card"><strong>类比 2：手机通讯录（Dictionary）</strong><p>Dictionary 像通讯录，报出名字（键）立刻拿到号码（值），不用从头翻到尾。→ 映射：键唯一、按键直达。边界：生活里同名可以存两个号，Swift 字典同一个键只保留一个值（后写的覆盖先写的）。</p></div>
+    <div class="analogy-card"><strong>类比 3：演唱会检票闸机（Set）</strong><p>Set 像闸机的已入场记录，同一个人刷两次也只算一次，回答「这个人进没进来」极快。→ 映射：元素唯一、去重。边界：闸机记录不排顺序、也不记录额外信息（比如座位号），要存附加信息就得换字典。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-collections-stage">
+        <!-- 分镜 1：A/B/C 依次飞入三列（数组编号落座 / 字典连线 / 布袋收纳） -->
+        <!-- 分镜 2：重复的 A —— 数组照单全收、字典后写覆盖、布袋只留一个 -->
+        <!-- 分镜 3：查找 B —— 数组逐格比、字典按键直达、布袋 contains 一问便知 -->
+        <div class="p-cols-scene">
+          <div class="p-cols-row">
+            <div class="p-cols-col">
+              <div class="p-cols-title">Array 数组</div>
+              <div class="p-cols-cells" id="p-cols-arr-cells"></div>
+              <div class="p-cols-slogan">有序 · 可重复</div>
+            </div>
+            <div class="p-cols-col">
+              <div class="p-cols-title">Dictionary 字典</div>
+              <div class="p-cols-pairs" id="p-cols-dict-pairs"></div>
+              <div class="p-cols-slogan">键唯一 · 按键直达</div>
+            </div>
+            <div class="p-cols-col">
+              <div class="p-cols-title">Set 集合</div>
+              <div class="p-cols-bag" id="p-cols-bag">布袋（空）</div>
+              <div class="p-cols-big" id="p-cols-big">B 在！(contains: true)</div>
+              <div class="p-cols-slogan">唯一 · 不重复</div>
+            </div>
+          </div>
+          <div class="p-cols-codeline" id="p-cols-codeline">…</div>
+          <div class="p-cols-caption" id="p-cols-caption">…</div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-cols-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-cols-b-repeat">再来一个 A</button>
+        <button type="button" class="demo-btn" id="p-cols-b-find">查找 B</button>
+        <button type="button" class="demo-btn" id="p-cols-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：先看三个球入列；再看重复的 A 进场时三列的不同反应（可重复 / 键唯一后写覆盖 / 只留一个）；最后看「查找 B」时逐格比较与按键直达的差别。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>// ---------- Array: 有顺序, 可重复 ----------
+var scores: [Int] = [90, 85, 77]
+scores.append(68)               // 尾部添加
+scores[0] = 95                  // 按下标修改(下标从 0 开始)
+print(scores[0], scores.count)  // 95 4
+
+// ---------- Dictionary: 键值对, 键唯一 ----------
+var ages: [String: Int] = ["小明": 12, "小红": 11]
+ages["小刚"] = 13               // 键不存在 -&gt; 新增
+ages["小明"] = 13               // 键已存在 -&gt; 修改
+let age = ages["小明"]          // 读出来是 Int? (查无此人就是 nil)
+print(age ?? 0)                 // 13, 用 ?? 兜底防止空值
+
+// ---------- Set: 不重复, 无序 ----------
+var lucky: Set&lt;String&gt; = ["A", "B", "C"]
+lucky.insert("A")               // 重复插入被忽略
+print(lucky.count, lucky.contains("B"))   // 3 true
+
+// 遍历
+for (name, age) in ages { print(name, age) }</code></pre>
+    <p style="font-size:14px; color:#475569;">注意两条高频考点：<code>ages["小明"]</code> 读出来的是 <code>Int?</code>（可选类型），所以才能用 <code>?? 0</code> 兜底；<code>lucky.insert("A")</code> 之后 count 依然是 3——Set 对重复元素视而不见。</p>
+    <p style="font-size:14px; color:#475569;">三个新手最容易踩的坑：</p>
+    <ul style="font-size:14px; color:#475569;">
+      <li>下标从 0 开始：<code>scores[0]</code> 是第 1 个元素，<code>scores[4]</code> 是第 5 个——数错一格就是崩溃。</li>
+      <li>字典写 <code>ages["小明"]</code> 永远合法（不存在就新增），但读出来要用 <code>??</code> 或 <code>if let</code> 处理空值。</li>
+      <li>Set 没有下标也不保序，想「按位置拿第几个」就别用 Set。</li>
+    </ul>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "要统计一篇文章里出现过哪些不同的单词，最适合的容器是？",
+      "options": [
+        "Array",
+        "Set",
+        "Dictionary<String, Int>",
+        "Array<Int>"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错误，数组允许重复，判断「是否出现过」要逐个比较，去重和查询都不划算。",
+        "1": "正确，Set 天然去重、contains 查询极快，恰好匹配「有哪些不同的」这一需求。",
+        "2": "能用但不贴题——字典适合「每个单词出现几次」这种要给键挂附加值的场景，只问「有哪些」用 Set 更直接。",
+        "3": "双重不合适——单词是 String 类型对不上，且数组不解决去重问题。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "let dict = [\"a\": 1]，那么表达式 dict[\"b\"] 会得到 0，或者直接报错。",
+      "answer": false,
+      "explain": {
+        "true": "选「正确」不对：字典用下标取值返回的是可选类型 Int?，键不存在时得到 nil，既不会给默认值 0，也不会崩溃报错。",
+        "false": "正确。两处结果猜测都不对——取值返回 Int?，键不存在就是 nil；读取操作对 let 字典也完全合法。这正是「字典取值返回 Optional」设计的原因：把「查无此人」显式交给你处理。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "数组下标越界为什么是运行时崩溃，而不是编译错误？想安全地取「第 5 个元素」你会怎么做？",
+      "keywords": ["运行时", "count", "indices", "先判断"],
+      "reference": "编译器只检查类型，它不知道数组运行时到底装了几个元素，下标是否合法只有运行那一刻才能确定，所以越界只能到运行时才暴露。安全做法是取之前先检查：if scores.count > 4 { scores[4] }，或用 scores.indices 包含的区间遍历，保证下标永远在合法范围内。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/swift-basics/swift-vars.html">变量、常量与基本类型</a><span class="rel-why">集合本质上就是「装很多值的变量」，先弄懂类型与 let/var，才能理解「可变集合」和「集合里的元素类型」。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l1-basics/swift-basics/swift-functions.html">函数与参数</a><span class="rel-why">函数是加工这些集合的机器——把数组交给函数批量处理，是下一课最自然的用武之地。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">数组讲顺序，字典查键值，集合管唯一</p>
+      <p style="margin-top:10px; font-size:14px; color:#475569;">配套记忆卡：选型三连问——要顺序吗？要按键查吗？要去重吗？三个答案分别指向 Array / Dictionary / Set；字典取值永远是 Optional。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（选型题是必问的送分题，而「字典取值为什么返回 Optional」是区分背书与理解的关键题，答不好会当场扣印象分）</p>
+      <div class="followup"><strong>可能的追问：</strong>字典取值为什么设计成返回 Optional，而不是直接给值或越界崩溃？</div>
+      <div class="followup"><strong>可能的追问：</strong>Array 和 Set 的 contains 查找效率差在哪？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>字典返回 Optional 是把「键可能不存在」写进类型系统，强迫调用者处理，避免 OC 时代静默返回垃圾值；数组 contains 从头逐个比是 O(n)，Set 走哈希约 O(1)，数据量大时选型直接决定性能。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：函数与变量名加 p_cols_ 前缀。无 console 报错；重置恢复初始状态；重放前清理定时器。 */
+(function () {
+  'use strict';
+  var p_cols_timers = [];
+  function p_cols_get(id) { return document.getElementById(id); }
+  function p_cols_at(fn, ms) { p_cols_timers.push(setTimeout(fn, ms)); }
+  function p_cols_clearTimers() {
+    for (var i = 0; i < p_cols_timers.length; i++) clearTimeout(p_cols_timers[i]);
+    p_cols_timers = [];
+  }
+  function p_cols_cap(t) { p_cols_get('p-cols-caption').textContent = t; }
+  /* 底部黑条：同步显示当前分镜对应的代码行 */
+  function p_cols_code(t) { p_cols_get('p-cols-codeline').textContent = t; }
+  /* 小球配色：A 红 / B 绿 / C 蓝，三列保持一致便于追踪 */
+  var p_cols_colors = { A: 'p-cols-a', B: 'p-cols-b', C: 'p-cols-c' };
+  var p_cols_pairs = {};
+  function p_cols_addCell(idx, ball) {
+    var d = document.createElement('div');
+    d.className = 'p-cols-cell';
+    d.innerHTML = '<i>' + idx + '</i><b class="p-cols-ball ' + p_cols_colors[ball] + '">' + ball + '</b>';
+    p_cols_get('p-cols-arr-cells').appendChild(d);
+    return d;
+  }
+  function p_cols_pairHTML(key, ball) {
+    return '<b class="p-cols-k">' + key + '</b><span class="p-cols-arrow">→</span><b class="p-cols-ball ' + p_cols_colors[ball] + '">' + ball + '</b>';
+  }
+  function p_cols_addPair(key, ball) {
+    var d = document.createElement('div');
+    d.className = 'p-cols-pair';
+    d.innerHTML = p_cols_pairHTML(key, ball);
+    p_cols_get('p-cols-dict-pairs').appendChild(d);
+    p_cols_pairs[key] = d;
+    return d;
+  }
+  function p_cols_setBag(t) { p_cols_get('p-cols-bag').textContent = t; }
+  function p_cols_reset() {
+    p_cols_clearTimers();
+    p_cols_get('p-cols-arr-cells').innerHTML = '';
+    p_cols_get('p-cols-dict-pairs').innerHTML = '';
+    p_cols_pairs = {};
+    var bag = p_cols_get('p-cols-bag');
+    bag.textContent = '布袋（空）';
+    bag.classList.remove('p-cols-shake');
+    p_cols_get('p-cols-big').classList.remove('p-cols-show');
+    p_cols_code('…');
+    p_cols_cap('点「▶ 播放」：A、B、C 三个球依次装进三种容器');
+  }
+  /* 步骤 1：三个球依次入列 */
+  function p_cols_runLoad() {
+    p_cols_cap('步骤 1：A、B、C 依次飞入三种容器');
+    p_cols_code('var scores: [String] = [] / var ages: [String: String] = [:] / var lucky: Set<String> = []');
+    p_cols_at(function () { p_cols_addCell(0, 'A'); }, 150);
+    p_cols_at(function () { p_cols_addPair('a', 'A'); }, 250);
+    p_cols_at(function () { p_cols_setBag('布袋：A'); }, 300);
+    p_cols_at(function () { p_cols_addCell(1, 'B'); }, 550);
+    p_cols_at(function () { p_cols_addPair('b', 'B'); }, 650);
+    p_cols_at(function () { p_cols_setBag('布袋：A、B'); }, 700);
+    p_cols_at(function () { p_cols_addCell(2, 'C'); }, 950);
+    p_cols_at(function () { p_cols_addPair('c', 'C'); }, 1050);
+    p_cols_at(function () { p_cols_setBag('布袋：A、B、C'); }, 1100);
+  }
+  /* 步骤 2：重复的 A 进场，三种容器反应不同 */
+  function p_cols_runRepeat() {
+    p_cols_cap('步骤 2：又来了一个 A —— 三种容器反应不同');
+    p_cols_code('scores.append("A") / ages["a"] = "A2" / lucky.insert("A")');
+    p_cols_at(function () {
+      p_cols_addCell(3, 'A');
+      p_cols_cap('数组：多出一格照单全收（可重复）');
+    }, 200);
+    p_cols_at(function () {
+      var p = p_cols_pairs['a'];
+      if (p) {
+        p.classList.add('p-cols-break');
+        p_cols_at(function () {
+          p.innerHTML = '<b class="p-cols-k">a</b><span class="p-cols-arrow">→</span><b class="p-cols-ball p-cols-a">A2</b>';
+          p.classList.remove('p-cols-break');
+        }, 500);
+      }
+      p_cols_cap('字典：键唯一，旧值闪断，新值顶替（后写覆盖）');
+    }, 1400);
+    p_cols_at(function () {
+      p_cols_get('p-cols-bag').classList.add('p-cols-shake');
+      p_cols_cap('集合：布袋把重复的 A 抖出去，只留一个');
+    }, 2800);
+  }
+  /* 步骤 3：查找 B */
+  function p_cols_runFind() {
+    p_cols_cap('步骤 3：查找 B —— 查找方式大不相同');
+    var cells = p_cols_get('p-cols-arr-cells').children;
+    p_cols_at(function () {
+      if (cells[0]) cells[0].classList.add('p-cols-lit');
+      p_cols_code('数组：从 0 号格开始逐格比较 ……');
+    }, 200);
+    p_cols_at(function () {
+      if (cells[1]) cells[1].classList.add('p-cols-lit');
+      p_cols_cap('数组：一个个比，比到 1 号格才找到 B');
+    }, 750);
+    p_cols_at(function () {
+      var p = p_cols_pairs['b'];
+      if (p) p.classList.add('p-cols-lit');
+      p_cols_code('ages["b"]   // 按键直达');
+      p_cols_cap('字典：直接飞到目标键对闪亮');
+    }, 1700);
+    p_cols_at(function () {
+      p_cols_code('lucky.contains("B")   // true');
+      p_cols_get('p-cols-big').classList.add('p-cols-show');
+      p_cols_cap('集合：大字回答「B 在！」');
+    }, 2700);
+  }
+  function p_cols_playAll() {
+    /* 全流程：装球 → 重复 A → 查找 B */
+    p_cols_reset();
+    p_cols_runLoad();
+    p_cols_at(p_cols_runRepeat, 1900);
+    p_cols_at(p_cols_runFind, 5000);
+  }
+  /* 单独演示：先快速装球，再进入对应分镜 */
+  function p_cols_playRepeat() { p_cols_reset(); p_cols_runLoad(); p_cols_at(p_cols_runRepeat, 1900); }
+  function p_cols_playFind() { p_cols_reset(); p_cols_runLoad(); p_cols_at(p_cols_runFind, 1900); }
+  /* 按钮绑定：播放全流程 / 单独演示重复与查找 / 重置 */
+  p_cols_get('p-cols-play').addEventListener('click', p_cols_playAll);
+  p_cols_get('p-cols-b-repeat').addEventListener('click', p_cols_playRepeat);
+  p_cols_get('p-cols-b-find').addEventListener('click', p_cols_playFind);
+  p_cols_get('p-cols-reset').addEventListener('click', p_cols_reset);
+  /* 初始画面 */
+  p_cols_reset();
+})();
+</script>
+</body>
+</html>

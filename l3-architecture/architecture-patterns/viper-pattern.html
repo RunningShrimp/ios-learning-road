@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VIPER 与分层 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：slug 为 viper-pattern，类名前缀 p-viper-pattern- */
+.p-viper-pattern-scene { border: 1px solid #dbe4f0; border-radius: 12px; background: #f8fbff; padding: 10px; }
+.p-viper-pattern-caption { text-align: center; font-weight: 700; color: #0a84ff; min-height: 22px; font-size: 13.5px; }
+.p-viper-pattern-world { position: relative; min-height: 350px; margin-top: 4px; }
+.p-viper-pattern-wires { position: absolute; inset: 0; width: 100%; height: 100%; }
+.p-viper-pattern-wire { stroke: #cbd5e1; stroke-width: 2; stroke-dasharray: 5 4; fill: none; transition: stroke .4s; }
+.p-viper-pattern-wire.p-viper-pattern-lit { stroke: #0a84ff; animation: p-viper-pattern-dash 1s linear infinite; }
+@keyframes p-viper-pattern-dash { to { stroke-dashoffset: -18; } }
+.p-viper-pattern-box { position: absolute; border: 2.5px solid #94a3b8; border-radius: 12px; background: #fff; text-align: center; padding: 7px 5px; transition: box-shadow .5s, border-color .5s, background .5s; z-index: 3; }
+.p-viper-pattern-boxtitle { font-size: 12.5px; font-weight: 800; color: #334155; }
+.p-viper-pattern-boxsub { font-size: 10.5px; font-weight: 700; color: #94a3b8; margin-top: 2px; }
+.p-viper-pattern-box.p-viper-pattern-glow { border-color: #0a84ff; background: #f0f7ff; box-shadow: 0 0 0 6px rgba(10,132,255,.16); }
+.p-viper-pattern-view { left: 1%; top: 44%; width: 21%; border-color: #16a34a; }
+.p-viper-pattern-presenter { left: 40%; top: 3%; width: 23%; border-color: #9333ea; }
+.p-viper-pattern-interactor { left: 77%; top: 30%; width: 22%; border-color: #f59e0b; }
+.p-viper-pattern-entity { left: 72%; top: 76%; width: 23%; border-color: #0a84ff; }
+.p-viper-pattern-router { left: 37%; top: 79%; width: 25%; border-color: #dc2626; }
+.p-viper-pattern-viewtext { font-size: 12px; font-weight: 800; color: #15803d; margin-top: 4px; min-height: 18px; }
+.p-viper-pattern-pnote { font-size: 10px; font-weight: 700; color: #9333ea; background: #faf5ff; border: 1px dashed #d8b4fe; border-radius: 6px; padding: 2px 4px; margin-top: 4px; opacity: 0; transition: opacity .5s; }
+.p-viper-pattern-pnote.p-viper-pattern-show { opacity: 1; }
+.p-viper-pattern-badge { position: absolute; z-index: 4; font-size: 9.5px; font-weight: 800; font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; color: #94a3b8; background: #fff; border: 1.5px dashed #cbd5e1; border-radius: 999px; padding: 1px 6px; white-space: nowrap; transition: all .4s; }
+.p-viper-pattern-badge.p-viper-pattern-lit { color: #0a84ff; border-color: #0a84ff; background: #e3f0ff; }
+.p-viper-pattern-b-vp { left: 21%; top: 30%; }
+.p-viper-pattern-b-pi { left: 66%; top: 13%; }
+.p-viper-pattern-b-ie { left: 89%; top: 58%; }
+.p-viper-pattern-b-ip { left: 62%; top: 27%; }
+.p-viper-pattern-b-pv { left: 22%; top: 22%; }
+.p-viper-pattern-b-pr { left: 53%; top: 47%; }
+.p-viper-pattern-nextcard { position: absolute; left: 62%; top: 54%; z-index: 4; border: 2px dashed #94a3b8; color: #94a3b8; background: #f8fafc; border-radius: 10px; padding: 8px 10px; font-size: 11.5px; font-weight: 800; opacity: 0; transform: translateX(-14px); transition: opacity .6s, transform .6s, border-color .6s, color .6s, background .6s; }
+.p-viper-pattern-nextcard.p-viper-pattern-show { opacity: 1; transform: translateX(0); }
+.p-viper-pattern-nextcard.p-viper-pattern-arrived { border-color: #16a34a; color: #15803d; background: #f0fdf4; }
+.p-viper-pattern-hand { position: absolute; left: 7%; top: 36%; font-size: 20px; opacity: 0; transition: opacity .4s; z-index: 7; }
+.p-viper-pattern-hand.p-viper-pattern-show { opacity: 1; animation: p-viper-pattern-tap 1s ease infinite; }
+@keyframes p-viper-pattern-tap { 50% { transform: translateY(4px); } }
+.p-viper-pattern-slogan { margin-top: 8px; font-size: 11.5px; font-weight: 700; text-align: center; color: #475569; background: #fffbeb; border: 1.5px solid #f59e0b; border-radius: 8px; padding: 5px; }
+</style>
+</head>
+<body data-layer="l3" data-module="architecture-patterns" data-point="viper-pattern">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L3 架构 · 架构模式</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>VIPER 与分层</h1>
+    <div class="tag-row">
+      <span class="tag tag-adv">进阶</span>
+    </div>
+    <p class="kp-meta">架构模式 · 预计 25 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>VIPER 把一个界面模块切到最细的<strong>五个角色</strong>：View（展示）、Interactor（业务/取数）、Presenter（协调/格式化）、Entity（纯数据）、Router（跳转/组装）。每个角色之间靠<strong>协议</strong>连线，谁也不直接抱死谁。</p>
+    <p>为什么需要它？MVVM 里 ViewModel 仍然兼着「跳转、跨模块协作」这类活，大团队多人同改一个模块依旧冲突。VIPER 把每一刀切到底：各角色可以独立开发、独立替换、独立测试，适合大 App 的模块化治理。</p>
+    <p>怎么用？认清五个岗位：</p>
+    <ol>
+      <li><strong>View</strong>：只渲染 Presenter 递来的展示模型，用户事件全部上交，自己不做任何判断；</li>
+      <li><strong>Presenter</strong>：纯协调者（不 import UIKit）——事件转发给 Interactor，拿到结果后加工成展示数据交回 View；</li>
+      <li><strong>Interactor</strong>：负责业务用例（拉数据、算规则），掌管 Entity；</li>
+      <li><strong>Entity</strong>：纯 struct 数据结构，基本不含逻辑；</li>
+      <li><strong>Router</strong>：唯一知道「怎么跳转」的角色（pushViewController/present 都归它），顺带负责模块的依赖组装；正因跳转收口，VIPER 与 Storyboard segue 天然不合，跳转多用代码驱动。</li>
+    </ol>
+    <p>同时要认清代价：<strong>一个页面至少 5-8 个文件起步</strong>，样板代码多——小项目、简单页面慎用。第 3 节动画会让五角色按菱形站好，看一次「提交订单 + 跳详情」如何沿协议线跑完全程。</p>
+    <p>上手时还有三个落地提示：</p>
+    <ul>
+      <li>协议按「方向」命名：谁对谁说话，协议就叫什么（PresenterInput、ViewProtocol），一眼看懂消息流向；</li>
+      <li>Presenter 持有 View 要用 <code>weak</code>，防止 Presenter ↔ View 互相抱死造成循环引用（L2 内存模块讲过的老朋友）；</li>
+      <li>依赖组装收口在 Router（或单独的 Assembler），页面自己不知道自己由谁拼装。</li>
+    </ul>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：大酒店宴会部 vs 夫妻小店</strong><p>办一场两百人的宴会，角色要分细——前厅长（View）只管摆台上菜的样子，传菜协调员（Presenter）拿着流程单两头传话，后厨主管（Interactor）决定做什么菜、找哪个档口取料，食材仓库（Entity）只存料不做饭，宴会总监（Router）决定「这道上完上哪道、要不要换厅」。→ 映射：五角色一一对应，人数越多（代码越复杂）分工越值。类比的边界：夫妻小店两桌客人也配这套班子就荒唐了——对应 VIPER 的样板代码代价，「场面越大越划算」。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-viper-pattern-stage">
+        <div class="p-viper-pattern-scene">
+          <div class="p-viper-pattern-caption" id="p-viper-pattern-caption">点击「▶ 播放」看完整一轮，或用「单步」逐条点亮协议线</div>
+          <div class="p-viper-pattern-world">
+            <svg class="p-viper-pattern-wires" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <line class="p-viper-pattern-wire" id="p-viper-pattern-ln-vp" x1="21" y1="52" x2="41" y2="16" vector-effect="non-scaling-stroke" />
+              <line class="p-viper-pattern-wire" id="p-viper-pattern-ln-pv" x1="42" y1="19" x2="17" y2="44" vector-effect="non-scaling-stroke" />
+              <line class="p-viper-pattern-wire" id="p-viper-pattern-ln-pi" x1="62" y1="11" x2="79" y2="32" vector-effect="non-scaling-stroke" />
+              <line class="p-viper-pattern-wire" id="p-viper-pattern-ln-ip" x1="80" y1="40" x2="64" y2="18" vector-effect="non-scaling-stroke" />
+              <line class="p-viper-pattern-wire" id="p-viper-pattern-ln-ie" x1="87" y1="49" x2="84" y2="76" vector-effect="non-scaling-stroke" />
+              <line class="p-viper-pattern-wire" id="p-viper-pattern-ln-pr" x1="50" y1="22" x2="49" y2="79" vector-effect="non-scaling-stroke" />
+            </svg>
+            <div class="p-viper-pattern-box p-viper-pattern-view" id="p-viper-pattern-bview">
+              <div class="p-viper-pattern-boxtitle">View</div>
+              <div class="p-viper-pattern-viewtext" id="p-viper-pattern-viewtext">--</div>
+              <div class="p-viper-pattern-boxsub">只渲染 + 上交事件</div>
+            </div>
+            <div class="p-viper-pattern-box p-viper-pattern-presenter" id="p-viper-pattern-bpresenter">
+              <div class="p-viper-pattern-boxtitle">Presenter</div>
+              <div class="p-viper-pattern-pnote" id="p-viper-pattern-pnote">加工成展示文本</div>
+              <div class="p-viper-pattern-boxsub">协调者 · 不 import UIKit</div>
+            </div>
+            <div class="p-viper-pattern-box p-viper-pattern-interactor" id="p-viper-pattern-binteractor">
+              <div class="p-viper-pattern-boxtitle">Interactor</div>
+              <div class="p-viper-pattern-boxsub">业务 / 取数</div>
+            </div>
+            <div class="p-viper-pattern-box p-viper-pattern-entity" id="p-viper-pattern-bentity">
+              <div class="p-viper-pattern-boxtitle">Entity</div>
+              <div class="p-viper-pattern-boxsub">纯数据 · 只存料</div>
+            </div>
+            <div class="p-viper-pattern-box p-viper-pattern-router" id="p-viper-pattern-brouter">
+              <div class="p-viper-pattern-boxtitle">Router</div>
+              <div class="p-viper-pattern-boxsub">跳转 + 组装</div>
+            </div>
+            <div class="p-viper-pattern-badge p-viper-pattern-b-vp" id="p-viper-pattern-b-vp">PresenterInput</div>
+            <div class="p-viper-pattern-badge p-viper-pattern-b-pi" id="p-viper-pattern-b-pi">InteractorInput</div>
+            <div class="p-viper-pattern-badge p-viper-pattern-b-ie" id="p-viper-pattern-b-ie">取纯数据</div>
+            <div class="p-viper-pattern-badge p-viper-pattern-b-ip" id="p-viper-pattern-b-ip">InteractorOutput</div>
+            <div class="p-viper-pattern-badge p-viper-pattern-b-pv" id="p-viper-pattern-b-pv">ViewProtocol</div>
+            <div class="p-viper-pattern-badge p-viper-pattern-b-pr" id="p-viper-pattern-b-pr">Routing</div>
+            <div class="p-viper-pattern-nextcard" id="p-viper-pattern-nextcard">➡️ 下一页面（详情）</div>
+            <div class="p-viper-pattern-hand" id="p-viper-pattern-hand">👆</div>
+          </div>
+          <div class="p-viper-pattern-slogan">每个箭头都是一条协议 · Presenter 不 import UIKit · Router 只管引路</div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-viper-pattern-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-viper-pattern-pause">⏸ 暂停</button>
+        <button type="button" class="demo-btn" id="p-viper-pattern-reset">↺ 重置</button>
+        <button type="button" class="demo-btn" id="p-viper-pattern-stepbtn">⏭ 单步</button>
+      </div>
+      <p class="demo-note">动画说明：六步点亮全部协议线——提交事件上交 Presenter、查询订单、取 Entity、加工回传、渲染「订单 #A1024」、最后 Router 弹出下一页面；「单步」按钮适合逐条讲解。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>// 协议是五角色之间的「连线」（节选 View/Presenter/Interactor/Router 四条）
+protocol OrderView: AnyObject { func show(item: String) }
+protocol OrderPresenterInput: AnyObject { func didTapSubmit() }
+protocol OrderInteractorInput: AnyObject { func fetchOrder(completion: @escaping (String) -&gt; Void) }
+protocol OrderRouting { func pushDetail(id: String) }
+
+// Presenter：纯协调者，不 import UIKit；事件转交、结果加工
+final class OrderPresenter: OrderPresenterInput {
+    private weak var view: OrderView?
+    private let interactor: OrderInteractorInput
+    private let router: OrderRouting
+    init(view: OrderView, interactor: OrderInteractorInput, router: OrderRouting) {
+        self.view = view
+        self.interactor = interactor
+        self.router = router
+    }
+    func didTapSubmit() {
+        interactor.fetchOrder { [weak self] raw in
+            self?.view?.show(item: "订单 #\(raw)")             // 加工成展示文本
+        }
+    }
+    func didTapDetail(id: String) { router.pushDetail(id: id) }   // 跳转只发「意图」
+}
+
+// Interactor：只管业务取数；Entity 是它手里的纯数据
+struct OrderEntity { let id: String }
+final class OrderInteractor: OrderInteractorInput {
+    private let order = OrderEntity(id: "A1024")
+    func fetchOrder(completion: @escaping (String) -&gt; Void) { completion(order.id) }
+}
+
+// Router：唯一知道「怎么跳转」的角色
+final class AppRouter: OrderRouting {
+    func pushDetail(id: String) { print("push detail: \(id)") }
+}</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "VIPER 中「点击查看详情 → push 到下一个页面」由谁负责？",
+      "options": [
+        "Presenter",
+        "Router",
+        "Interactor",
+        "View，因为跳转需要用到 UIKit，只能由 View 执行"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错。Presenter 只发出跳转「意图」，它连 import UIKit 都要避免，更不持有导航对象。",
+        "1": "对。跳转与模块组装统一收口到 Router，这是 VIPER 的标志设计。",
+        "2": "错。Interactor 只管业务与数据，不关心界面流转。",
+        "3": "错。View 只管展示；把跳转收口到 Router 才能让模块可替换、可测试，「View 碰巧有导航能力」不等于职责归属。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「VIPER 里的 Entity 和 MVC/MVVM 里的 Model 完全是同一个东西，所以 Interactor 可以直接把 Entity 传给 View 显示。」",
+      "answer": false,
+      "explain": {
+        "true": "选「正确」不对：前半句勉强沾边，后半句「直接把 Entity 传给 View」是明显破坏分层的做法，不能整体算对。",
+        "false": "正确。错在后半句。Entity 只是纯数据结构，Model 的概念更宽（含业务规则与来源）；VIPER 的常见实践是 Interactor 返回原始数据、Presenter 加工成展示模型再给 View，直接把 Entity 传给 View 会让 View 依赖业务数据结构，破坏分层与替换性。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "什么样的项目/场景适合上 VIPER？引入前要评估哪些代价？",
+      "keywords": ["大团队", "样板代码", "上手", "过度设计", "Router"],
+      "reference": "适合页面多、交互复杂、模块需要长期独立演进、大团队并行开发的大型 App。代价：一个页面至少 5-8 个文件，大量协议与传递代码（样板代码），新人上手慢，简单页面严重「杀鸡用牛刀」，且要放弃 Storyboard segue 的便利；团队小、页面简单时应选择 MVC/MVVM。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="mvvm-pattern.html">MVVM 与数据绑定</a><span class="rel-why">先看清 MVVM 没解决「跳转与模块间协调归谁」，才能理解 VIPER 为什么多出 Interactor 和 Router。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="dependency-injection.html">依赖注入与协议解耦</a><span class="rel-why">VIPER 全靠协议连线，但协议对象从哪来、测试时怎么换假货，正是依赖注入要回答的。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">V 看，P 协调，I 干活，E 存料，R 引路</p>
+      <p style="margin-top:10px; font-size:14px; color:#475569;">配套记忆卡：五角色全靠协议连线；跳转收口 Router；代价 = 一页 5-8 个文件。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-mid">中</span>（大厂与组件化团队爱问，中小团队实际少用，频率低于 MVVM；常作为「了解过 VIPER 吗」的加分题）</p>
+      <div class="followup"><strong>可能的追问：</strong>VIPER 和 MVVM 最本质的区别是什么？</div>
+      <div class="followup"><strong>可能的追问：</strong>Router 为什么必须走协议？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>MVVM 只解决展示逻辑与绑定；VIPER 进一步把业务用例（Interactor）和导航（Router）也拆出去，粒度更细、协议更多。Router 走协议是为了解耦目标页面类型、方便用 Mock 验证跳转行为、支撑模块化编译隔离。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：slug 为 viper-pattern，JS 名前缀 p_viper_pattern_。
+   无 console 报错；重置恢复初始状态；重放前清理定时器。 */
+(function () {
+  'use strict';
+  var p_viper_pattern_timers = [];
+  var p_viper_pattern_cursor = 0;
+  var p_viper_pattern_playing = false;
+  var p_viper_pattern_WIRES = ['ln-vp', 'ln-pv', 'ln-pi', 'ln-ip', 'ln-ie', 'ln-pr'];
+  var p_viper_pattern_BADGES = ['b-vp', 'b-pv', 'b-pi', 'b-ip', 'b-ie', 'b-pr'];
+  var p_viper_pattern_BOXES = ['bview', 'bpresenter', 'binteractor', 'bentity', 'brouter'];
+  function p_viper_pattern_get(id) { return document.getElementById(id); }
+  function p_viper_pattern_clear() {
+    for (var i = 0; i < p_viper_pattern_timers.length; i++) clearTimeout(p_viper_pattern_timers[i]);
+    p_viper_pattern_timers = [];
+  }
+  function p_viper_pattern_caption(t) { p_viper_pattern_get('p-viper-pattern-caption').textContent = t; }
+  function p_viper_pattern_idle() {
+    p_viper_pattern_WIRES.forEach(function (s) { p_viper_pattern_get('p-viper-pattern-' + s).classList.remove('p-viper-pattern-lit'); });
+    p_viper_pattern_BADGES.forEach(function (s) { p_viper_pattern_get('p-viper-pattern-' + s).classList.remove('p-viper-pattern-lit'); });
+    p_viper_pattern_BOXES.forEach(function (s) { p_viper_pattern_get('p-viper-pattern-' + s).classList.remove('p-viper-pattern-glow'); });
+    p_viper_pattern_get('p-viper-pattern-pnote').classList.remove('p-viper-pattern-show');
+    p_viper_pattern_get('p-viper-pattern-viewtext').textContent = '--';
+    var card = p_viper_pattern_get('p-viper-pattern-nextcard');
+    card.classList.remove('p-viper-pattern-show');
+    card.classList.remove('p-viper-pattern-arrived');
+    p_viper_pattern_get('p-viper-pattern-hand').classList.remove('p-viper-pattern-show');
+  }
+  function p_viper_pattern_light(wire, badge) {
+    p_viper_pattern_get('p-viper-pattern-' + wire).classList.add('p-viper-pattern-lit');
+    p_viper_pattern_get('p-viper-pattern-' + badge).classList.add('p-viper-pattern-lit');
+  }
+  function p_viper_pattern_flashBox(id, ms) {
+    var el = p_viper_pattern_get('p-viper-pattern-' + id);
+    el.classList.add('p-viper-pattern-glow');
+    p_viper_pattern_timers.push(setTimeout(function () { el.classList.remove('p-viper-pattern-glow'); }, ms || 1000));
+  }
+  var p_viper_pattern_steps = [
+    { d: 1300, f: function () {
+        p_viper_pattern_idle();
+        p_viper_pattern_get('p-viper-pattern-hand').classList.add('p-viper-pattern-show');
+        p_viper_pattern_light('ln-vp', 'b-vp');
+        p_viper_pattern_flashBox('bpresenter', 1100);
+        p_viper_pattern_caption('① 点「提交」：事件沿协议线上交 Presenter（PresenterInput）');
+      } },
+    { d: 1400, f: function () {
+        p_viper_pattern_light('ln-pi', 'b-pi');
+        p_viper_pattern_flashBox('binteractor', 1100);
+        p_viper_pattern_caption('② Presenter 转交业务：查询订单（InteractorInput）——它不 import UIKit');
+      } },
+    { d: 1500, f: function () {
+        p_viper_pattern_light('ln-ie', 'b-ie');
+        p_viper_pattern_flashBox('bentity', 1200);
+        p_viper_pattern_caption('③ Interactor 向 Entity 取纯数据——Entity 只存料，不含逻辑');
+      } },
+    { d: 1500, f: function () {
+        p_viper_pattern_light('ln-ip', 'b-ip');
+        p_viper_pattern_get('p-viper-pattern-pnote').classList.add('p-viper-pattern-show');
+        p_viper_pattern_flashBox('bpresenter', 1100);
+        p_viper_pattern_caption('④ Interactor 回传结果（InteractorOutput），Presenter 加工成展示文本');
+      } },
+    { d: 1500, f: function () {
+        p_viper_pattern_light('ln-pv', 'b-pv');
+        p_viper_pattern_flashBox('bview', 1100);
+        p_viper_pattern_get('p-viper-pattern-viewtext').textContent = '订单 #A1024';
+        p_viper_pattern_caption('⑤ 展示模型递给 View 渲染（ViewProtocol）——View 不做任何判断');
+      } },
+    { d: 1700, f: function () {
+        p_viper_pattern_light('ln-pr', 'b-pr');
+        p_viper_pattern_get('p-viper-pattern-brouter').classList.add('p-viper-pattern-glow');
+        var card = p_viper_pattern_get('p-viper-pattern-nextcard');
+        card.classList.add('p-viper-pattern-show');
+        p_viper_pattern_timers.push(setTimeout(function () { card.classList.add('p-viper-pattern-arrived'); }, 600));
+        p_viper_pattern_caption('⑥ 手点「查看详情」：Presenter 只发意图，Router 弹出下一页面——唯一知道怎么跳转的人');
+      } },
+    { d: 1700, f: function () {
+        p_viper_pattern_caption('代价提醒：一个页面 5-8 个文件起步——场面越大，分工越划算');
+      } }
+  ];
+  function p_viper_pattern_tick() {
+    if (!p_viper_pattern_playing) return;
+    var step = p_viper_pattern_steps[p_viper_pattern_cursor];
+    step.f();
+    p_viper_pattern_cursor = (p_viper_pattern_cursor + 1) % p_viper_pattern_steps.length;
+    p_viper_pattern_timers.push(setTimeout(p_viper_pattern_tick, step.d));
+  }
+  function p_viper_pattern_play() {
+    if (p_viper_pattern_playing) return;
+    p_viper_pattern_playing = true;
+    p_viper_pattern_tick();
+  }
+  function p_viper_pattern_pause() {
+    p_viper_pattern_playing = false;
+    p_viper_pattern_clear();
+  }
+  function p_viper_pattern_reset() {
+    p_viper_pattern_pause();
+    p_viper_pattern_cursor = 0;
+    p_viper_pattern_idle();
+    p_viper_pattern_caption('点击「▶ 播放」看完整一轮，或用「单步」逐条点亮协议线');
+  }
+  function p_viper_pattern_stepOnce() {
+    p_viper_pattern_pause();
+    var step = p_viper_pattern_steps[p_viper_pattern_cursor];
+    step.f();
+    p_viper_pattern_cursor = (p_viper_pattern_cursor + 1) % p_viper_pattern_steps.length;
+  }
+  p_viper_pattern_get('p-viper-pattern-play').addEventListener('click', p_viper_pattern_play);
+  p_viper_pattern_get('p-viper-pattern-pause').addEventListener('click', p_viper_pattern_pause);
+  p_viper_pattern_get('p-viper-pattern-reset').addEventListener('click', p_viper_pattern_reset);
+  p_viper_pattern_get('p-viper-pattern-stepbtn').addEventListener('click', p_viper_pattern_stepOnce);
+  p_viper_pattern_reset();
+})();
+</script>
+</body>
+</html>

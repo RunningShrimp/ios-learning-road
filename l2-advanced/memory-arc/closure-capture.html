@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>闭包捕获与 @escaping · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：所有类名加前缀 p-cc- */
+.p-cc-scene { position: relative; height: 296px; min-width: 580px; }
+.p-cc-stage { overflow-x: auto; }
+.p-cc-lamp {
+  position: absolute; left: 3%; top: 6px; z-index: 3; display: inline-flex; align-items: center; gap: 7px;
+  background: #f1f5f9; color: #475569; font-size: 12px; font-weight: 700; border-radius: 999px;
+  padding: 4px 12px; border: 1.5px solid #e2e8f0; white-space: nowrap; transition: background .4s, color .4s;
+}
+.p-cc-dot { width: 10px; height: 10px; border-radius: 50%; background: #94a3b8; transition: background .4s; }
+.p-cc-lamp.p-cc-red { background: #fdecec; color: #b91c1c; border-color: #fca5a5; }
+.p-cc-lamp.p-cc-red .p-cc-dot { background: #dc2626; animation: p-cc-blink 1s ease infinite; }
+.p-cc-lamp.p-cc-green { background: #e7f6ec; color: #15803d; border-color: #86c79a; }
+.p-cc-lamp.p-cc-green .p-cc-dot { background: #16a34a; }
+@keyframes p-cc-blink { 50% { opacity: .35; } }
+.p-cc-cloud {
+  position: absolute; left: 50%; transform: translateX(-50%); top: 4px; width: 170px; text-align: center;
+  background: #e0f2fe; border: 2px solid #7dd3fc; border-radius: 14px; padding: 6px 6px 4px;
+  font-size: 16px; font-weight: 800; color: #0369a1; transition: opacity .5s, box-shadow .5s;
+}
+.p-cc-cloud span { display: block; font-size: 10.5px; font-weight: 600; color: #0284c7; }
+.p-cc-cloud.p-cc-held { box-shadow: 0 0 0 5px rgba(125,211,252,.4); }
+.p-cc-fn {
+  position: absolute; left: 4%; top: 106px; width: 152px; text-align: center; border: 2px solid #0a84ff;
+  border-radius: 12px; background: #f2f8ff; padding: 12px 6px 10px; transition: opacity .6s, filter .6s;
+}
+.p-cc-fnname { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 13.5px; font-weight: 800; color: #1d4ed8; }
+.p-cc-fnsub { display: block; font-size: 10.5px; color: #64748b; margin-top: 2px; }
+.p-cc-fn.p-cc-done { opacity: .45; filter: grayscale(.7); }
+.p-cc-stamp {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-14deg); display: none;
+  border: 2.5px solid #dc2626; color: #dc2626; font-size: 13px; font-weight: 800; border-radius: 8px;
+  padding: 2px 8px; background: rgba(255,255,255,.9); z-index: 2;
+}
+.p-cc-stamp.p-cc-show { display: block; animation: p-cc-stampin .4s ease 1; } @keyframes p-cc-stampin { 0% { transform: translate(-50%, -50%) rotate(-14deg) scale(2.2); opacity: 0; } 100% { transform: translate(-50%, -50%) rotate(-14deg) scale(1); opacity: 1; } }
+.p-cc-clo {
+  position: absolute; left: 37%; top: 128px; width: 164px; text-align: center; border: 2px dashed #f59e0b;
+  border-radius: 12px; background: #fffbeb; padding: 10px 6px; transition: box-shadow .5s;
+}
+.p-cc-cloname { font-size: 13px; font-weight: 800; color: #92400e; }
+.p-cc-cloname small { display: block; font-size: 10px; font-weight: 600; color: #b45309; }
+.p-cc-clo.p-cc-runflash { animation: p-cc-flash .5s ease 2; }
+@keyframes p-cc-flash { 50% { background: #fde68a; box-shadow: 0 0 0 6px rgba(245,158,11,.3); } }
+.p-cc-plate {
+  margin-top: 6px; display: none; font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  font-size: 11.5px; font-weight: 700; border-radius: 8px; padding: 4px 6px;
+  border: 2px solid #dc2626; color: #dc2626; background: #fff;
+}
+.p-cc-plate.p-cc-show { display: block; animation: p-cc-bpop .4s ease 1; }
+.p-cc-plate.p-cc-weakmode { border-style: dashed; border-color: #94a3b8; color: #64748b; }
+.p-cc-plate.p-cc-drop { opacity: 0; transform: translateY(14px) rotate(6deg); transition: opacity .5s, transform .5s; } @keyframes p-cc-bpop { 45% { transform: scale(1.1); } }
+.p-cc-vc {
+  position: absolute; left: 74%; top: 96px; width: 152px; text-align: center; border: 2.5px solid #0a84ff;
+  border-radius: 12px; background: #f2f8ff; padding: 14px 6px 10px; transition: opacity .8s, filter .8s;
+}
+.p-cc-vc.p-cc-tug { animation: p-cc-tug 1.1s ease 3; }
+@keyframes p-cc-tug { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.p-cc-vc.p-cc-shakex { animation: p-cc-shakex .5s ease 1; }
+@keyframes p-cc-shakex { 20% { transform: translateX(-5px); } 60% { transform: translateX(5px); } }
+.p-cc-vc.p-cc-dead { opacity: .15; filter: grayscale(1); }
+.p-cc-vcname { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; font-weight: 800; color: #1d4ed8; }
+.p-cc-counterbox { margin-top: 6px; display: inline-block; background: #0a84ff; color: #fff; border-radius: 10px; padding: 4px 12px; box-shadow: 0 2px 8px rgba(10,132,255,.35); }
+.p-cc-count { font-size: 26px; font-weight: 800; line-height: 1.15; display: inline-block; }
+.p-cc-count.p-cc-pop { animation: p-cc-pop .45s ease 1; }
+@keyframes p-cc-pop { 45% { transform: scale(1.55); } }
+.p-cc-counterlabel { display: block; font-size: 10px; font-weight: 600; opacity: .9; } .p-cc-guard {
+  position: absolute; left: 71%; top: 218px; width: 158px; display: none; text-align: center; z-index: 3;
+  background: #7c2d12; color: #fff; font-size: 11.5px; font-weight: 700; border-radius: 8px; padding: 5px 6px;
+}
+.p-cc-guard.p-cc-show { display: block; animation: p-cc-bpop .4s ease 1; }
+.p-cc-wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.p-cc-wire { fill: none; stroke: #dc2626; stroke-width: 3; opacity: 0; transition: opacity .5s, transform .5s, stroke .4s; }
+.p-cc-wire.p-cc-on { opacity: 1; }
+.p-cc-wire.p-cc-off2 { opacity: 0; transform: translateY(10px); }
+.p-cc-wire.p-cc-weakmode { stroke: #94a3b8; stroke-dasharray: 6 5; }
+.p-cc-wire.p-cc-propwire { stroke: #7c3aed; }
+.p-cc-head { position: absolute; width: 0; height: 0; opacity: 0; transition: opacity .5s, transform .5s; }
+.p-cc-head.p-cc-on { opacity: 1; }
+.p-cc-head.p-cc-off2 { opacity: 0; transform: translateY(10px); }
+.p-cc-head.p-cc-down { border-left: 7px solid transparent; border-right: 7px solid transparent; border-top: 10px solid #0284c7; }
+.p-cc-head.p-cc-right { border-top: 7px solid transparent; border-bottom: 7px solid transparent; border-left: 10px solid #dc2626; }
+.p-cc-head.p-cc-left { border-top: 7px solid transparent; border-bottom: 7px solid transparent; border-right: 10px solid #7c3aed; } .p-cc-head.p-cc-weakhead { border-left-color: #94a3b8 !important; border-top-color: #94a3b8 !important; border-bottom-color: #94a3b8 !important; }
+.p-cc-wirelab { position: absolute; font-size: 11px; font-weight: 800; color: #dc2626; opacity: 0; transition: opacity .4s, color .4s; background: rgba(255,255,255,.88); border-radius: 6px; padding: 1px 6px; }
+.p-cc-wirelab.p-cc-on { opacity: 1; }
+.p-cc-wirelab.p-cc-weakmode { color: #64748b; }
+.p-cc-banner {
+  margin-top: 10px; display: none; text-align: center; font-weight: 800; font-size: 13.5px;
+  border-radius: 999px; padding: 7px 18px;
+}
+.p-cc-banner.p-cc-blue { display: block; background: #e3f0ff; color: #1d4ed8; animation: p-cc-bpop .5s ease 1; }
+.p-cc-banner.p-cc-red { display: block; background: #7c2d12; color: #fff; animation: p-cc-bpop .5s ease 1; }
+.p-cc-banner.p-cc-green { display: block; background: #166534; color: #fff; animation: p-cc-bpop .5s ease 1; }
+.p-cc-log {
+  margin-top: 10px; height: 96px; overflow-y: auto; background: #101418; color: #86efac;
+  font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.55;
+  border-radius: 10px; padding: 8px 12px;
+}
+.p-cc-log .p-cc-warnline { color: #fca5a5; }
+.p-cc-toggles { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 640px) { .p-cc-scene { min-width: 580px; } }
+</style>
+</head>
+<body data-layer="l2" data-module="memory-arc" data-point="closure-capture">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L2 进阶 · 内存管理与 ARC</span>
+</header>
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+  <section class="kp-header">
+    <h1>闭包捕获与 @escaping</h1>
+    <div class="tag-row">
+      <span class="tag tag-hf">面试高频</span>
+      <span class="tag tag-adv">进阶</span>
+    </div>
+    <p class="kp-meta">内存管理与 ARC · 预计 25 分钟 · <span id="review-slot"></span></p>
+  </section>
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>闭包会把它用到的外部变量「抓」进自己身体里一起走，这叫<strong>捕获</strong>——捕获的是变量本身（引用语义），不是当时的值快照；想要快照得用捕获列表 <code>[x]</code>。<code>@escaping</code> 标记「<strong>逃逸闭包</strong>」：这个闭包会在函数返回之后才执行（活得比函数久），比如被存进属性、塞进数组、作为网络回调交给别的对象。</p>
+    <p>为什么要单开一节？逃逸闭包要干活就必须抓住 self，而它常常被 URLSession、Timer 这类外部对象长期持有——闭包强抓着 self，self 又可能持有这个闭包（存成属性），环就成了；即使不成环，self 也会被闭包拖着「晚死一会儿」，页面关了回调还在跑。不搞懂捕获与逃逸，上一节的 weak 就不知道该写在哪儿。</p>
+    <p>怎么用，五条主线：</p>
+    <ol>
+      <li>先判断是否逃逸：在函数返回前就同步执行完的（<code>map</code>/<code>sort</code> 的转换闭包）是非逃逸，默认不用标；函数返回后才执行的（存属性、异步回调、动画完成块）必须标 <code>@escaping</code>。</li>
+      <li>逃逸闭包里要用 self 时，先问一句：它会被谁、持有多久？</li>
+      <li>会被长期持有 → 写捕获列表 <code>[weak self]</code>，把强捕获变弱捕获；使用前 <code>guard let self = self else { return }</code>（Swift 5.7 起可简写 <code>guard let self</code>）或用可选链 <code>self?.xxx</code>。</li>
+      <li>一次性、当场执行的闭包（单次 GCD 任务、map/filter）可以放心强捕获，不必滥用 weak——乱加 weak 反而会让回调「静默失效」。</li>
+      <li>想捕获「赋值那一刻的值」而不是变量，用捕获列表 <code>[x]</code> 拍快照。</li>
+    </ol>
+    <p>第 3 节动画是一个「请求剧场」：闭包被 URLSession 云朵抓走、往身体里插一张 self 名牌；函数盖章「已返回」后云朵和闭包仍抓着 self；打开「成环模式」红灯亮起，打开「[weak self]」名牌变灰虚线——两种结局的计数器与日志完全不同。</p>
+  </section>
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：当面交接 vs 快递代收点</strong><p>非逃逸闭包像当面交接——快递员当着你的面把包裹递给你，交接完（函数返回）人就走了，不需要记住你；逃逸闭包像放进代收点——快递员走了以后包裹才会被取走，代收点（URLSession、属性）必须一直登记「这单是给谁的」（捕获 self）。→ 映射：函数返回后闭包还活着，所以编译器要求标 @escaping，也才有「闭包比 self 活得久、抓着 self 不放」的问题。边界：代收点不会自动松手，代码里要主动写 [weak self] 声明「别强登记我」。</p></div>
+    <div class="analogy-card"><strong>类比 2：钥匙 vs 照片</strong><p>普通捕获像拿到你家钥匙——闭包改了客厅，你家真的变了（捕获变量本身，引用语义）；捕获列表 <code>[x]</code> 像离开时拍了一张照片——定格在按下快门那一刻，之后怎么改都与你无关。→ 映射：解释「捕获变量」和「捕获列表拷贝值」的区别。边界：<code>[weak self]</code> 拍的并不是「值」，而是一条弱联系——照片上只写「某人」，人没了照片会显示「已离开」（nil）。</p></div>
+  </section>
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage p-cc-stage" id="p-cc-stage">
+        <div class="p-cc-scene">
+          <div class="p-cc-lamp" id="p-cc-lamp"><span class="p-cc-dot"></span><span id="p-cc-lamptext">观察计数与 deinit 日志</span></div>
+          <div class="p-cc-cloud" id="p-cc-cloud">☁️ URLSession<span>外部持有者</span></div>
+          <div class="p-cc-fn" id="p-cc-fn">
+            <span class="p-cc-fnname">fetchData()</span>
+            <span class="p-cc-fnsub">函数调用</span>
+            <span class="p-cc-stamp" id="p-cc-stamp">已返回</span>
+          </div>
+          <div class="p-cc-clo" id="p-cc-clo">
+            <span class="p-cc-cloname">逃逸闭包<small>函数返回后才执行</small></span>
+            <span class="p-cc-plate" id="p-cc-plate">capture self: strong (+1)</span>
+          </div>
+          <div class="p-cc-vc" id="p-cc-vc">
+            <span class="p-cc-vcname">ViewController 实例</span>
+            <div class="p-cc-counterbox">
+              <span class="p-cc-count" id="p-cc-count">1</span>
+              <span class="p-cc-counterlabel">当前 strong 引用数</span>
+            </div>
+          </div>
+          <div class="p-cc-guard" id="p-cc-guard"></div>
+          <svg class="p-cc-wires" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <path id="p-cc-wirecloud" class="p-cc-wire" d="M 47 15 Q 47 26 46 40" vector-effect="non-scaling-stroke"/>
+            <path id="p-cc-wirecap" class="p-cc-wire" d="M 65 52 L 73 52" vector-effect="non-scaling-stroke"/>
+            <path id="p-cc-wireprop" class="p-cc-wire p-cc-propwire" d="M 73 62 L 65 62" vector-effect="non-scaling-stroke"/>
+          </svg>
+          <div class="p-cc-head p-cc-down" id="p-cc-headcloud" style="left:44.5%; top:38.5%;"></div>
+          <div class="p-cc-head p-cc-right" id="p-cc-headcap" style="left:72%; top:50.5%;"></div>
+          <div class="p-cc-head p-cc-left" id="p-cc-headprop" style="left:66%; top:60.5%;"></div>
+          <div class="p-cc-wirelab" id="p-cc-labcloud" style="left:52%; top:22%;">持有闭包</div>
+          <div class="p-cc-wirelab" id="p-cc-labcap" style="left:66.5%; top:44%;">capture self</div>
+          <div class="p-cc-wirelab" id="p-cc-labprop" style="left:66.5%; top:65%;">属性持有</div>
+        </div>
+        <div class="p-cc-banner" id="p-cc-banner"></div>
+        <div class="p-cc-log" id="p-cc-log"></div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-cc-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-cc-req">发起请求</button>
+        <button type="button" class="demo-btn" id="p-cc-ret" disabled>函数返回</button>
+        <button type="button" class="demo-btn" id="p-cc-run" disabled>执行回调</button>
+        <button type="button" class="demo-btn" id="p-cc-reset">↺ 重置</button>
+      </div>
+      <div class="demo-controls p-cc-toggles">
+        <button type="button" class="demo-btn" id="p-cc-loop">成环模式：关</button>
+        <button type="button" class="demo-btn" id="p-cc-weak">[weak self]：关</button>
+      </div>
+      <p class="demo-note">动画说明：默认（strong、不成环）走完整流程，self 会在「执行回调」后才释放——不成环，但被拖到回调结束；打开「成环模式」重放，回调结束后计数仍卡在 1、红灯亮起永不释放；打开「[weak self]」重放，函数一返回 self 就释放，回调执行时 guard 检查发现人没了直接 return——安全但拿不到 self。四种开关组合都可以自由重放对比。</p>
+    </div>
+  </section>
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>class Downloader {
+    var handler: (() -&gt; Void)?          // 存进属性 = 隐式逃逸：活得比函数久
+    func start(_ h: @escaping () -&gt; Void) {   // @escaping：返回后才执行
+        handler = h
+    }
+    deinit { print("Downloader 释放") }
+}
+class VC {
+    let dl = Downloader()               // VC 持有 downloader
+    init() {
+        dl.start { self.refresh() }     // 闭包强捕获 self → 环！
+    }
+    func refresh() { print("刷新 UI") }
+    deinit { print("VC 释放") }
+}
+var vc: VC? = VC()
+vc = nil    // 什么都不打印：VC → dl → 闭包 → VC 成环
+// 修复：[weak self] 把强捕获变弱捕获
+class VCFixed {
+    let dl = Downloader()
+    init() {
+        dl.start { [weak self] in
+            self?.refresh()             // 可选链；多行逻辑用 guard let self
+        }
+    }
+    func refresh() { print("刷新 UI") }
+    deinit { print("VCFixed 释放") }
+}
+var fixed: VCFixed? = VCFixed()
+fixed = nil  // 打印：VCFixed 释放 → Downloader 释放</code></pre>
+    <p style="font-size:14px; color:#475569;">粘贴进 Playground 运行：<code>vc = nil</code> 后什么都没打印——环把 VC 拖住了；换成 <code>[weak self]</code> 的 VCFixed，置 nil 当场打印两行 deinit，环断得干干净净。</p>
+  </section>
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "关于 @escaping，下列说法正确的是？",
+      "options": [
+        "逃逸闭包必须显式写明参数类型和返回类型",
+        "把闭包存进属性、数组，或交给别的对象在函数返回后执行，形参就必须标 @escaping，因为闭包的生命周期超出了函数调用",
+        "非逃逸闭包不允许捕获 self",
+        "标了 @escaping 的闭包会自动使用 weak 方式捕获 self"
+      ],
+      "answer": 1,
+      "explain": {
+        "0": "错误。逃逸与否和类型标注无关，绝大多数场景类型可以推断出来。",
+        "1": "正确。「逃逸」的定义就是活得比函数久，存储和异步调度都是典型逃逸。",
+        "2": "错误。非逃逸闭包同样能捕获 self，只是它同步执行完就消失，不会长期持有。",
+        "3": "错误。@escaping 只声明生命周期，捕获方式仍是强捕获，想 weak 必须自己写捕获列表。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「闭包里加上 [weak self] 就一定不会内存泄漏，所以每个闭包都加最保险」",
+      "answer": false,
+      "explain": {
+        "true": "选「正确」不对：泄漏不止这一种来源——Timer 强持有 target、通知 token 未移除、其他 strong 环都照漏不误，[weak self] 管不了；而且「每个都加」有害，见「错误」一侧的解释。",
+        "false": "正确。其一，泄漏来源不止闭包捕获；其二，一次性、当场执行的闭包（map、单次 GCD 任务）根本不会成环，乱加 weak 后闭包可能在 self 已释放时直接 return，回调被静默跳过。正确做法是按「谁持有谁、持有多久」判断。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "为什么网络请求的回调闭包容易造成循环引用或延长生命周期？常见修复写法是什么？",
+      "keywords": ["@escaping", "逃逸", "延长生命周期", "[weak self]", "guard let self"],
+      "reference": "网络回调是逃逸闭包，会被 URLSession 等对象持有到请求结束；期间它强捕获 self，就会把 self（比如 VC）的生命周期拖到回调结束；如果 self 又反过来持有这个闭包或发起请求的 manager，就形成循环引用。修复：在闭包参数前写捕获列表 [weak self]，使用前 guard let self = self else { return } 或用可选链调用。"
+    }
+  ]
+}
+    </script>
+  </section>
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l1-basics/swift-basics/swift-closures.html">闭包</a><span class="rel-why">L1 已学闭包语法，本节回答「捕获在内存里到底意味着什么」。</span></div>
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l2-advanced/memory-arc/retain-cycle.html">循环引用与 weak/unowned</a><span class="rel-why">上一节拆的是属性互指的环，本节把它推进到最高发的来源——闭包捕获。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l2-advanced/networking-json/urlsession-basics.html">HTTP 与 URLSession</a><span class="rel-why">学网络请求时写的每一个回调都是逃逸闭包，届时直接套用本节的 [weak self] 写法。</span></div>
+    </div>
+  </section>
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">逃逸活得久，weak 先放手</p>
+      <p style="margin-top:10px; font-size:14px; color:#475569;">配套记忆卡：捕获的是变量本身，<code>[x]</code> 才拍快照；<code>[weak self]</code> 后要么 <code>self?.xxx</code> 要么 <code>guard let self</code>，一次性闭包别乱加 weak。</p>
+    </details>
+  </section>
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（「闭包里为什么要写 [weak self]」是 Swift 面试出现率前三的题，且直接对应线上代码的日常写法）</p>
+      <div class="followup"><strong>可能的追问：</strong>所有闭包都需要 [weak self] 吗？</div>
+      <div class="followup"><strong>可能的追问：</strong>self?.xxx 和 guard let self = self else { return } 有什么差别？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>不需要——非逃逸、一次性、寿命不超过 self 的闭包不会成环；滥用 weak 会导致回调静默失效。可选链适合一两处调用；guard 转成强引用后能覆盖整段逻辑、防止执行中途 self 被释放，但也会强持有到闭包结束。</p></details>
+    </div>
+  </section>
+  <nav class="pager" id="pager"></nav>
+</main>
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：函数与变量名加 p_cc_ 前缀。无 console 报错；重置恢复初始状态；重放前清理定时器。 */
+(function () {
+  'use strict';
+  var p_cc_timers = [];
+  var p_cc_phase = 0;      /* 0 未请求 / 1 已请求 / 2 已返回 / 3 回调结束 */
+  var p_cc_weak = false;
+  var p_cc_loop = false;
+  var p_cc_dead = false;
+  function p_cc_get(id) { return document.getElementById(id); }
+  function p_cc_at(fn, ms) { p_cc_timers.push(setTimeout(fn, ms)); }
+  function p_cc_clearTimers() {
+    for (var i = 0; i < p_cc_timers.length; i++) clearTimeout(p_cc_timers[i]);
+    p_cc_timers = [];
+  }
+  function p_cc_log(text, warn) {
+    var box = p_cc_get('p-cc-log');
+    var line = document.createElement('div');
+    if (warn) line.className = 'p-cc-warnline';
+    line.textContent = '> ' + text;
+    box.appendChild(line);
+    box.scrollTop = box.scrollHeight;
+  }
+  function p_cc_pop(to) {
+    var num = p_cc_get('p-cc-count');
+    num.textContent = String(to);
+    num.classList.remove('p-cc-pop');
+    void num.offsetWidth;
+    num.classList.add('p-cc-pop');
+  }
+  function p_cc_lamp(mode, text) {
+    var lamp = p_cc_get('p-cc-lamp');
+    lamp.classList.remove('p-cc-red');
+    lamp.classList.remove('p-cc-green');
+    if (mode) lamp.classList.add(mode);
+    p_cc_get('p-cc-lamptext').textContent = text;
+  }
+  function p_cc_banner(cls, text) {
+    var b = p_cc_get('p-cc-banner');
+    b.className = 'p-cc-banner';
+    if (cls) {
+      b.classList.add(cls);
+      b.textContent = text;
+    }
+  }
+  /* 分镜1：发起请求 —— 闭包被云朵抓住，插上 self 名牌 */
+  function p_cc_req() {
+    if (p_cc_phase !== 0) return;
+    p_cc_phase = 1;
+    p_cc_get('p-cc-cloud').classList.add('p-cc-held');
+    p_cc_get('p-cc-wirecloud').classList.add('p-cc-on');
+    p_cc_get('p-cc-headcloud').classList.add('p-cc-on');
+    p_cc_get('p-cc-labcloud').classList.add('p-cc-on');
+    var plate = p_cc_get('p-cc-plate');
+    if (p_cc_weak) {
+      plate.textContent = 'capture self: weak (+0)';
+      plate.classList.add('p-cc-weakmode');
+    } else {
+      plate.textContent = 'capture self: strong (+1)';
+    }
+    plate.classList.add('p-cc-show');
+    var capWire = p_cc_get('p-cc-wirecap');
+    var capHead = p_cc_get('p-cc-headcap');
+    var capLab = p_cc_get('p-cc-labcap');
+    capWire.classList.add('p-cc-on');
+    capHead.classList.add('p-cc-on');
+    capLab.classList.add('p-cc-on');
+    if (p_cc_weak) {
+      capWire.classList.add('p-cc-weakmode');
+      capHead.classList.add('p-cc-weakhead');
+      capLab.classList.add('p-cc-weakmode');
+      p_cc_log('发起请求：闭包交给 URLSession，[weak self] 不参与计数');
+    } else {
+      p_cc_pop(2);
+      p_cc_log('发起请求：闭包强捕获 self，计数 1 → 2');
+    }
+    if (p_cc_loop) {
+      p_cc_get('p-cc-wireprop').classList.add('p-cc-on');
+      p_cc_get('p-cc-headprop').classList.add('p-cc-on');
+      p_cc_get('p-cc-labprop').classList.add('p-cc-on');
+      p_cc_log('成环模式：self 把闭包存进属性 handler');
+    }
+    p_cc_get('p-cc-req').disabled = true;
+    p_cc_get('p-cc-ret').disabled = false;
+  }
+  /* 分镜2：函数返回 —— 栈上引用消失，闭包仍在 */
+  function p_cc_ret() {
+    if (p_cc_phase !== 1) return;
+    p_cc_phase = 2;
+    p_cc_get('p-cc-stamp').classList.add('p-cc-show');
+    p_cc_get('p-cc-fn').classList.add('p-cc-done');
+    if (p_cc_weak) {
+      p_cc_pop(0);
+      p_cc_dead = true;
+      p_cc_log('函数返回：局部引用消失，计数 1 → 0');
+      p_cc_log('VC deinit（weak 不延长 self 的寿命）');
+      p_cc_lamp('p-cc-green', '无泄漏');
+      p_cc_banner('p-cc-green', '已返回：函数栈没了，闭包还在——但 weak 不拖住 self');
+    } else {
+      p_cc_pop(1);
+      p_cc_log('函数返回：栈上局部引用消失，计数 2 → 1，闭包仍抓着 self');
+      p_cc_banner('p-cc-blue', '已返回：函数栈没了，闭包还在——self 仍剩 1 个 strong 引用');
+    }
+    p_cc_get('p-cc-ret').disabled = true;
+    p_cc_get('p-cc-run').disabled = false;
+  }
+  /* 分镜3：执行回调 —— 云朵松手，三种结局 */
+  function p_cc_run() {
+    if (p_cc_phase !== 2) return;
+    p_cc_phase = 3;
+    var clo = p_cc_get('p-cc-clo');
+    clo.classList.remove('p-cc-runflash');
+    void clo.offsetWidth;
+    clo.classList.add('p-cc-runflash');
+    p_cc_log('请求完成：URLSession 执行回调，随后松手');
+    p_cc_at(function () {
+      p_cc_get('p-cc-wirecloud').classList.remove('p-cc-on');
+      p_cc_get('p-cc-wirecloud').classList.add('p-cc-off2');
+      p_cc_get('p-cc-headcloud').classList.remove('p-cc-on');
+      p_cc_get('p-cc-headcloud').classList.add('p-cc-off2');
+      p_cc_get('p-cc-cloud').classList.remove('p-cc-held');
+    }, 500);
+    if (p_cc_weak) {
+      var guardChip = p_cc_get('p-cc-guard');
+      p_cc_at(function () {
+        guardChip.textContent = 'guard let self 检查…';
+        guardChip.classList.add('p-cc-show');
+      }, 900);
+      p_cc_at(function () {
+        guardChip.textContent = 'self 已释放 → 直接 return';
+        p_cc_log('guard 失败：return，不崩溃也不泄漏');
+        p_cc_banner('p-cc-green', 'weak 不计数：self 早释放了，回调拿不到就安全退出');
+      }, 1900);
+    } else if (p_cc_loop) {
+      p_cc_at(function () {
+        p_cc_log('URLSession 已松手，但 VC → 闭包 → VC 互相顶住：计数卡在 1', true);
+        p_cc_log('…没有任何 deinit —— 泄漏', true);
+        p_cc_lamp('p-cc-red', '泄漏！循环引用');
+        p_cc_banner('p-cc-red', 'self 等闭包、闭包等回调 —— 永不释放');
+        p_cc_get('p-cc-vc').classList.add('p-cc-tug');
+      }, 900);
+    } else {
+      p_cc_at(function () {
+        var plate = p_cc_get('p-cc-plate');
+        plate.classList.add('p-cc-drop');
+        var capWire = p_cc_get('p-cc-wirecap');
+        capWire.classList.remove('p-cc-on');
+        capWire.classList.add('p-cc-off2');
+        var capHead = p_cc_get('p-cc-headcap');
+        capHead.classList.remove('p-cc-on');
+        capHead.classList.add('p-cc-off2');
+        var capLab = p_cc_get('p-cc-labcap');
+        capLab.classList.remove('p-cc-on');
+        p_cc_pop(0);
+        p_cc_log('闭包销毁：self 的最后一个 strong 引用消失，计数 1 → 0');
+      }, 900);
+      p_cc_at(function () {
+        var vc = p_cc_get('p-cc-vc');
+        vc.classList.add('p-cc-shakex');
+        p_cc_log('VC deinit');
+      }, 1500);
+      p_cc_at(function () {
+        p_cc_get('p-cc-vc').classList.add('p-cc-dead');
+        p_cc_lamp('p-cc-green', '无泄漏');
+        p_cc_banner('p-cc-green', '不成环：但 self 被拖到回调结束才释放');
+      }, 1900);
+    }
+    p_cc_get('p-cc-run').disabled = true;
+  }
+  function p_cc_reset() {
+    p_cc_clearTimers();
+    p_cc_phase = 0;
+    p_cc_dead = false;
+    var wipe = function (ids, cls) {
+      for (var i = 0; i < ids.length; i++) {
+        var el = p_cc_get(ids[i]);
+        for (var k = 0; k < cls.length; k++) el.classList.remove(cls[k]);
+      }
+    };
+    wipe(['p-cc-wirecloud', 'p-cc-wirecap', 'p-cc-wireprop'], ['p-cc-on', 'p-cc-off2', 'p-cc-weakmode']);
+    wipe(['p-cc-headcloud', 'p-cc-headcap', 'p-cc-headprop'], ['p-cc-on', 'p-cc-off2', 'p-cc-weakhead']);
+    wipe(['p-cc-labcloud', 'p-cc-labcap', 'p-cc-labprop'], ['p-cc-on', 'p-cc-weakmode']);
+    var plate = p_cc_get('p-cc-plate');
+    plate.className = 'p-cc-plate';
+    plate.textContent = 'capture self: strong (+1)';
+    var stamp = p_cc_get('p-cc-stamp');
+    stamp.classList.remove('p-cc-show');
+    p_cc_get('p-cc-fn').classList.remove('p-cc-done');
+    var clo = p_cc_get('p-cc-clo');
+    clo.classList.remove('p-cc-runflash');
+    var vc = p_cc_get('p-cc-vc');
+    vc.classList.remove('p-cc-dead');
+    vc.classList.remove('p-cc-tug');
+    var cloud = p_cc_get('p-cc-cloud');
+    cloud.classList.remove('p-cc-held');
+    var guardChip = p_cc_get('p-cc-guard');
+    guardChip.classList.remove('p-cc-show');
+    guardChip.textContent = '';
+    var num = p_cc_get('p-cc-count');
+    num.textContent = '1';
+    num.classList.remove('p-cc-pop');
+    p_cc_lamp(null, '观察计数与 deinit 日志');
+    p_cc_banner(null, '');
+    p_cc_get('p-cc-log').innerHTML = '';
+    p_cc_log('VC 创建：局部变量持有 → 计数 1');
+    p_cc_get('p-cc-req').disabled = false;
+    p_cc_get('p-cc-ret').disabled = true;
+    p_cc_get('p-cc-run').disabled = true;
+  }
+  /* 开关：成环模式 / [weak self]，切换即重置场景 */
+  function p_cc_bindToggle(id, key, label) {
+    p_cc_get(id).addEventListener('click', function () {
+      if (key === 'weak') p_cc_weak = !p_cc_weak;
+      else p_cc_loop = !p_cc_loop;
+      this.textContent = label + '：' + (key === 'weak' ? (p_cc_weak ? '开' : '关') : (p_cc_loop ? '开' : '关'));
+      p_cc_reset();
+    });
+  }
+  /* 播放 = 当前开关组合下的完整流程 */
+  function p_cc_play() {
+    p_cc_reset();
+    p_cc_at(p_cc_req, 400);
+    p_cc_at(p_cc_ret, 2000);
+    p_cc_at(p_cc_run, 3800);
+  }
+  p_cc_get('p-cc-play').addEventListener('click', p_cc_play);
+  p_cc_get('p-cc-req').addEventListener('click', p_cc_req);
+  p_cc_get('p-cc-ret').addEventListener('click', p_cc_ret);
+  p_cc_get('p-cc-run').addEventListener('click', p_cc_run);
+  p_cc_get('p-cc-reset').addEventListener('click', p_cc_reset);
+  p_cc_bindToggle('p-cc-loop', 'loop', '成环模式');
+  p_cc_bindToggle('p-cc-weak', 'weak', '[weak self]');
+  p_cc_reset();
+})();
+</script>
+</body>
+</html>

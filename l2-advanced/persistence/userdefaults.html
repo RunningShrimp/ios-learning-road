@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UserDefaults 轻量存储 · iOS 开发成长之路</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<style>
+/* 本页动画私有样式：slug 为 userdefaults，类名前缀 p-userdefaults- */
+.p-userdefaults-scene { border: 1px solid #dbe4f0; border-radius: 12px; background: #f8fbff; padding: 10px; }
+.p-userdefaults-caption { text-align: center; font-weight: 700; color: #0a84ff; min-height: 22px; font-size: 13.5px; }
+.p-userdefaults-world { position: relative; height: 290px; margin-top: 4px; }
+.p-userdefaults-brain { position: absolute; left: 1%; top: 18%; width: 24%; text-align: center; }
+.p-userdefaults-brainicon { font-size: 46px; line-height: 1.1; }
+.p-userdefaults-brainname { font-size: 11px; font-weight: 800; color: #475569; margin-top: 2px; }
+.p-userdefaults-memwrap { position: absolute; left: 2%; top: 72%; width: 22%; }
+.p-userdefaults-memname { font-size: 10px; color: #64748b; margin-bottom: 3px; }
+.p-userdefaults-memtrack { height: 10px; background: #f1f5f9; border-radius: 999px; overflow: hidden; }
+.p-userdefaults-membar { height: 100%; width: 0; background: #34c759; border-radius: 999px; transition: width 1s ease, background .4s; }
+.p-userdefaults-membar.p-userdefaults-hot { background: #ef4444; }
+.p-userdefaults-memwarn { font-size: 10px; font-weight: 800; color: #b91c1c; margin-top: 3px; opacity: 0; transition: opacity .4s; }
+.p-userdefaults-memwarn.p-userdefaults-show { opacity: 1; }
+.p-userdefaults-board { position: absolute; left: 29%; top: 10%; width: 40%; height: 74%; background: #fffbeb; border: 6px solid #8b5e34; border-radius: 10px; box-sizing: border-box; transition: transform .6s ease; }
+.p-userdefaults-board.p-userdefaults-bent { transform: perspective(520px) rotateX(16deg); }
+.p-userdefaults-boardtag { position: absolute; top: -26px; left: -6px; right: -6px; text-align: center; font-size: 11px; font-weight: 800; color: #92400e; white-space: nowrap; }
+.p-userdefaults-boardhint { position: absolute; left: 0; right: 0; top: 40%; text-align: center; font-size: 11px; color: #d3b581; font-weight: 700; }
+.p-userdefaults-alert { position: absolute; left: 45%; top: 16%; z-index: 7; font-size: 11.5px; font-weight: 800; color: #fff; background: #dc2626; border-radius: 8px; padding: 4px 10px; opacity: 0; transform: scale(.6); transition: all .4s; }
+.p-userdefaults-alert.p-userdefaults-show { opacity: 1; transform: scale(1); }
+.p-userdefaults-thief { position: absolute; left: 55%; top: 72%; z-index: 6; font-size: 26px; opacity: 0; transform: translateX(24px); transition: opacity .5s, transform .5s; }
+.p-userdefaults-thief.p-userdefaults-peek { opacity: 1; transform: translateX(0); animation: p-userdefaults-bob 1.2s ease-in-out infinite; }
+@keyframes p-userdefaults-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.p-userdefaults-inbox { position: absolute; left: 74%; top: 0; width: 25%; height: 100%; border: 1.5px dashed #cbd5e1; border-radius: 12px; background: #fff; }
+.p-userdefaults-inboxname { text-align: center; font-size: 10.5px; font-weight: 800; color: #475569; margin-top: 6px; }
+.p-userdefaults-card { position: absolute; z-index: 5; font-size: 11px; font-weight: 700; color: #1e293b; background: #fff; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 5px 7px; box-shadow: 0 2px 6px rgba(15,23,42,.08); transition: left .9s ease, top .9s ease, opacity .5s; white-space: nowrap; }
+.p-userdefaults-card small { display: block; font-weight: 400; color: #94a3b8; font-size: 9.5px; }
+.p-userdefaults-check { display: none; color: #16a34a; font-weight: 800; }
+.p-userdefaults-ok .p-userdefaults-check { display: inline; }
+.p-userdefaults-card-big { border-width: 2.5px; border-color: #f59e0b; background: #fffdf5; }
+.p-userdefaults-card-pwd { border-color: #ef4444; background: #fef2f2; color: #b91c1c; }
+.p-userdefaults-dim { opacity: .3; }
+.p-userdefaults-fixed { margin-top: 8px; font-size: 12px; color: #b45309; font-weight: 700; text-align: center; }
+.p-userdefaults-modes { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+.p-userdefaults-modebtn { border: 1.5px solid #cbd5e1; background: #fff; color: #64748b; border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+</style>
+</head>
+<body data-layer="l2" data-module="persistence" data-point="userdefaults">
+<header class="site-header">
+  <a class="brand" href="../../index.html">🧭 iOS 开发成长之路</a>
+  <span class="crumb-static">L2 进阶 · 数据持久化</span>
+</header>
+
+<main class="container page">
+  <nav class="breadcrumb" id="breadcrumb"></nav>
+
+  <section class="kp-header">
+    <h1>UserDefaults 轻量存储</h1>
+    <div class="tag-row">
+      <span class="tag tag-hf">面试高频</span>
+    </div>
+    <p class="kp-meta">数据持久化 · 预计 15 分钟 · <span id="review-slot"></span></p>
+  </section>
+
+  <section class="kp-section" id="feynman">
+    <h2><span class="sec-no">1</span>🧑‍🏫 通俗讲解</h2>
+    <p>UserDefaults 是系统提供的<strong>「键值对」存储</strong>：一个 key 对应一个值。数据最终落在沙盒 Library/Preferences 下的 plist 文件里，读取时自动整体加载进内存，全 App 共用一份。</p>
+    <p>为什么需要它？App 总要记住一些小事——用户上次选了深色模式、已经看过引导页、启动过几次。这类「单个的小值」写文件太重、上数据库更重，UserDefaults 就是为此准备的顺手小抽屉。</p>
+    <p>怎么用？记五条：</p>
+    <ul>
+      <li>用 <code>UserDefaults.standard</code> 拿到全局单例，整个 App 共用一份；</li>
+      <li>写用 <code>set(_:forKey:)</code>，读用 <code>bool / string / integer / object(forKey:)</code>，读取时给默认值兜底，避免拿到意外的空值；</li>
+      <li>用 <code>register(defaults:)</code> 预设兜底默认值：用户从没设置过时也有合理初值；</li>
+      <li><strong>判断标准：只存「小而简单」的数据</strong>（开关、短字符串、数字、日期）；大量结构化数据走文件/数据库，密码令牌走 Keychain；</li>
+      <li>心里有数：写入先更新内存缓存，系统会<strong>择机批量落盘</strong>，不是「写一笔立刻刻到磁盘」。</li>
+    </ul>
+    <p>第 3 节动画把它演成一块「门口的白板」：小偏好贴上去正合适；整个 plist 启动时一次性搬进脑子（内存）；大箱子压上去白板会弯；密码贴上去会被小偷看见。</p>
+  </section>
+
+  <section class="kp-section" id="analogy">
+    <h2><span class="sec-no">2</span>🌰 生活类比</h2>
+    <div class="analogy-card"><strong>类比 1：门口的白板</strong><p>进门随手记「倒垃圾、带钥匙」这类小事，抬头就能看到 → 对应 UserDefaults 读写方便、全 App 共用一份。→ 类比不成立的地方：白板只适合「一句话的小事」，想贴整本书就放不下了（见类比 3）。</p></div>
+    <div class="analogy-card"><strong>类比 2：白板是整块共享的</strong><p>全家人都能看、也都会往上写 → 对应 standard 单例全局可见。→ 类比不成立的地方：家人有默契，代码没有——key 命名必须清晰统一，否则两个模块用同一个 key 会互相覆盖。</p></div>
+    <div class="analogy-card"><strong>类比 3：白板容量有限</strong><p>有人想把整个书柜搬上白板，白板会压弯 → 对应 plist 任何一次读取都会整体装进内存，存大数据会拖慢启动、占用内存。→ 类比不成立的地方：白板弯了能擦掉重来，加载大 plist 的启动损耗是每次启动都要付的。</p></div>
+    <div class="analogy-card"><strong>类比 4：白板不设防</strong><p>贴在门口谁路过谁看见 → 对应 plist 本质是明文文件，备份里、越狱设备上都可能被读走。→ 类比不成立的地方：门口最多被邻居瞄一眼，明文 plist 是「整份文件被人拿走慢慢看」，密码令牌绝不能写在这里。</p></div>
+    <div class="analogy-card"><strong>类比 5：写上去不等于刻上去</strong><p>粉笔字随时可能被系统「攒一波再誊写」→ 对应落盘有延迟：写入先进内存缓存，系统择机批量写磁盘。→ 类比不成立的地方：誊写 delay 通常很短，但极端情况（写完立刻强杀进程）确实可能丢最新一笔，别拿它做需要强持久保证的存储。</p></div>
+  </section>
+
+  <section class="kp-section" id="demo">
+    <h2><span class="sec-no">3</span>🎬 动画演示</h2>
+    <div class="demo-box">
+      <div class="demo-stage" id="p-userdefaults-stage">
+        <div class="p-userdefaults-scene">
+          <div class="p-userdefaults-caption" id="p-userdefaults-caption">点击「▶ 播放」看完整故事，或用下方分镜按钮逐步演示</div>
+          <div class="p-userdefaults-world">
+            <div class="p-userdefaults-brain">
+              <div class="p-userdefaults-brainicon">🧠</div>
+              <div class="p-userdefaults-brainname">App 大脑（内存）</div>
+            </div>
+            <div class="p-userdefaults-memwrap">
+              <div class="p-userdefaults-memname">内存占用</div>
+              <div class="p-userdefaults-memtrack"><div class="p-userdefaults-membar" id="p-userdefaults-membar"></div></div>
+              <div class="p-userdefaults-memwarn" id="p-userdefaults-memwarn">⚠️ 内存占用偏高！</div>
+            </div>
+            <div class="p-userdefaults-board" id="p-userdefaults-board">
+              <span class="p-userdefaults-boardtag">📋 白板 = Library/Preferences 下的 plist</span>
+              <span class="p-userdefaults-boardhint">（白板空着，等小字条）</span>
+            </div>
+            <div class="p-userdefaults-alert" id="p-userdefaults-alert">🚨 明文可见！</div>
+            <div class="p-userdefaults-thief" id="p-userdefaults-thief">🦹</div>
+            <div class="p-userdefaults-inbox">
+              <div class="p-userdefaults-inboxname">📥 想存的东西</div>
+            </div>
+            <div class="p-userdefaults-card" id="p-userdefaults-card-dark">🌓 深色模式 = true<span class="p-userdefaults-check"> ✓ 合适</span></div>
+            <div class="p-userdefaults-card" id="p-userdefaults-card-guide">📖 引导页已读<span class="p-userdefaults-check"> ✓ 合适</span></div>
+            <div class="p-userdefaults-card p-userdefaults-card-big" id="p-userdefaults-card-big">📦 10 万条历史记录<small>大件 → 文件/数据库</small></div>
+            <div class="p-userdefaults-card p-userdefaults-card-pwd" id="p-userdefaults-card-pwd">🔑 登录密码<small>敏感 → Keychain</small></div>
+          </div>
+          <div class="p-userdefaults-fixed">固定标语：单例 = 全 App 共用一块白板；读取 = 整块白板搬进内存</div>
+          <div class="p-userdefaults-modes">
+            <button type="button" class="p-userdefaults-modebtn" id="p-userdefaults-scene-pref">1️⃣ 存偏好</button>
+            <button type="button" class="p-userdefaults-modebtn" id="p-userdefaults-scene-load">2️⃣ 启动 App 看加载</button>
+            <button type="button" class="p-userdefaults-modebtn" id="p-userdefaults-scene-big">3️⃣ 存大数组</button>
+            <button type="button" class="p-userdefaults-modebtn" id="p-userdefaults-scene-pwd">4️⃣ 存密码</button>
+          </div>
+        </div>
+      </div>
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="p-userdefaults-play">▶ 播放</button>
+        <button type="button" class="demo-btn" id="p-userdefaults-reset">↺ 重置</button>
+      </div>
+      <p class="demo-note">动画说明：两张小字条贴上白板亮「合适」对勾；启动 App 时整块白板内容一次性飞进大脑（内存）；大箱子压弯白板并触发内存警告；红色密码卡刚贴上就被小偷盯上——「明文可见」。</p>
+    </div>
+  </section>
+
+  <section class="kp-section" id="code">
+    <h2><span class="sec-no">4</span>💻 代码示例</h2>
+    <pre class="code-block"><code>import Foundation
+
+let ud = UserDefaults.standard
+
+// 写：只放「小而简单」的用户偏好
+ud.set(true, forKey: "isDarkMode")         // 开关
+ud.set("张三", forKey: "nickname")          // 短文本
+ud.set(Date(), forKey: "lastLoginTime")    // 时间
+ud.set(3, forKey: "launchCount")           // 数字
+
+// 读：读取时给默认值兜底，避免拿到意外的「空」
+let isDark = ud.bool(forKey: "isDarkMode")
+let nickname = ud.string(forKey: "nickname") ?? "游客"
+let count = ud.integer(forKey: "launchCount")
+print("暗色模式: \(isDark)，昵称: \(nickname)，已启动 \(count) 次")
+
+// 兜底默认值：用户从没设置过时生效
+ud.register(defaults: ["volume": 50])
+
+// 【错误示范 1】把大数组塞进 UserDefaults（整块 plist 都会被读进内存）
+// ud.set(hugeRecords, forKey: "allRecords")   // 应改用文件/数据库
+
+// 【错误示范 2】把密码存进 UserDefaults（它是明文 plist）
+// ud.set(password, forKey: "userPassword")    // 应改用 Keychain（见 M7-5）</code></pre>
+  </section>
+
+  <section class="kp-section" id="quiz">
+    <h2><span class="sec-no">5</span>✅ 随堂小测</h2>
+    <p class="quiz-intro">先做题再看记忆锚点。答错没关系——每道题都有逐选项解析。</p>
+    <script type="application/json" class="quiz-data">
+{
+  "intro": "3 道题，及格线 60%，答完自动判分。",
+  "questions": [
+    {
+      "type": "single",
+      "q": "下列哪类数据最适合存入 UserDefaults？",
+      "options": ["用户的通讯录列表", "「是否已展示引导页」的布尔标记", "用户登录令牌 token", "全部聊天消息记录"],
+      "answer": 1,
+      "explain": {
+        "0": "错。量大且结构化，应写文件或用数据库存储。",
+        "1": "对。典型的单个小偏好，正是 UserDefaults 的主场。",
+        "2": "错。敏感数据应存 Keychain，UserDefaults 本质是明文 plist。",
+        "3": "错。数据量大且需要条件查询，应使用数据库。"
+      }
+    },
+    {
+      "type": "judge",
+      "q": "「调用 set 之后，数据立刻就写进磁盘文件了。」",
+      "answer": false,
+      "explain": {
+        "true": "选「正确」不对：写入先更新内存缓存，系统会择机批量落盘，并不是每写一笔就立刻刻到磁盘。",
+        "false": "正确。极端情况下强杀进程可能丢失最新写入；需要强持久保证的数据应使用文件/数据库并显式保存。"
+      }
+    },
+    {
+      "type": "short",
+      "q": "为什么不要用 UserDefaults 存大量结构化数据？",
+      "keywords": ["内存", "启动", "查询", "文件", "数据库"],
+      "reference": "UserDefaults 对应一个 plist 文件，任何一次读取都会把整个文件加载进内存，数据一大就拖慢启动、占用内存；而且它没有「按条件查、单条改」的能力，只能整值覆盖。这类需求应交给文件归档或数据库。"
+    }
+  ]
+}
+    </script>
+  </section>
+
+  <section class="kp-section" id="links">
+    <h2><span class="sec-no">6</span>🔗 知识关联</h2>
+    <div class="related">
+      <div class="related-item"><span class="rel-label rel-pre">⬅️ 前置</span><a href="../../l2-advanced/persistence/sandbox.html">沙盒与目录结构</a><span class="rel-why">先知道 UserDefaults 其实是沙盒里 Preferences 下的一个 plist 文件，才能理解它的容量与安全问题。</span></div>
+      <div class="related-item"><span class="rel-label rel-next">➡️ 后置</span><a href="../../l2-advanced/persistence/file-archive.html">文件读写与归档</a><span class="rel-why">单值存完了，遇到「一条条有结构的记录」就要升级为把模型数组写进文件。</span></div>
+    </div>
+  </section>
+
+  <section class="kp-section" id="anchor">
+    <h2><span class="sec-no">7</span>🧠 记忆锚点</h2>
+    <details class="anchor-card">
+      <summary>先自己回忆一遍，再展开看口诀 👀</summary>
+      <p class="mnemonic">小事上白板，大件进柜子，密码进保险箱。</p>
+      <p style="margin-top:10px; font-size:14px; color:#475569;">配套记忆卡：写入先进内存、择机落盘；register(defaults:) 管兜底初值；plist 明文不设防。</p>
+    </details>
+  </section>
+
+  <section class="kp-section" id="interview">
+    <h2><span class="sec-no">8</span>🎤 面试官视角</h2>
+    <div class="interview">
+      <p class="freq">考察频率：<span class="freq-badge freq-high">高</span>（「UserDefaults 能存什么、不能存什么」几乎是 iOS 面试的必问题）</p>
+      <div class="followup"><strong>可能的追问：</strong>为什么 UserDefaults 不能存密码？</div>
+      <div class="followup"><strong>可能的追问：</strong>set 之后数据马上落盘吗？synchronize() 是干嘛的？</div>
+      <details class="answer-hint"><summary>答题要点提示</summary><p>UserDefaults 本质是沙盒里的明文 plist，备份文件、越狱环境下都可能被读取，敏感数据应存 Keychain。落盘机制：先写内存缓存、系统择机批量落盘；synchronize 可手动触发同步，但现代系统会自动处理，日常不必调用。</p></details>
+    </div>
+  </section>
+
+  <nav class="pager" id="pager"></nav>
+</main>
+
+<footer class="site-footer">iOS 开发成长之路 · <a href="../../index.html">返回学习地图</a></footer>
+
+<script src="../../assets/js/data.js"></script>
+<script src="../../assets/js/progress.js"></script>
+<script src="../../assets/js/quiz.js"></script>
+<script src="../../assets/js/page.js"></script>
+<script>
+/* 本页动画脚本：函数与变量名加 p_userdefaults_ 前缀（slug: userdefaults）。
+   无 console 报错；重置恢复初始状态；重放前清理旧定时器。 */
+(function () {
+  'use strict';
+  var p_userdefaults_timers = [];
+
+  function p_userdefaults_get(id) { return document.getElementById(id); }
+  function p_userdefaults_clear() {
+    for (var i = 0; i < p_userdefaults_timers.length; i++) clearTimeout(p_userdefaults_timers[i]);
+    p_userdefaults_timers = [];
+  }
+  function p_userdefaults_later(fn, d) { p_userdefaults_timers.push(setTimeout(fn, d)); }
+  function p_userdefaults_caption(t) { p_userdefaults_get('p-userdefaults-caption').textContent = t; }
+
+  /* 卡片初始位（右侧收件区）与各目标位 */
+  var p_userdefaults_cards = {
+    dark:  { el: 'p-userdefaults-card-dark',  from: { l: '76%', t: '8%'  }, board: { l: '31%', t: '14%' }, brain: { l: '4%', t: '26%' } },
+    guide: { el: 'p-userdefaults-card-guide', from: { l: '76%', t: '26%' }, board: { l: '31%', t: '30%' }, brain: { l: '7%', t: '34%' } },
+    big:   { el: 'p-userdefaults-card-big',   from: { l: '76%', t: '46%' }, board: { l: '31%', t: '46%' }, brain: { l: '10%', t: '42%' } },
+    pwd:   { el: 'p-userdefaults-card-pwd',   from: { l: '76%', t: '70%' }, board: { l: '31%', t: '62%' }, brain: { l: '13%', t: '50%' } }
+  };
+  function p_userdefaults_card(k) { return p_userdefaults_get(p_userdefaults_cards[k].el); }
+  function p_userdefaults_move(el, pos) { el.style.left = pos.l; el.style.top = pos.t; }
+
+  /* 静默复位 */
+  function p_userdefaults_silentReset() {
+    p_userdefaults_clear();
+    for (var k in p_userdefaults_cards) {
+      var c = p_userdefaults_cards[k];
+      var el = p_userdefaults_get(c.el);
+      el.style.transition = 'none';
+      p_userdefaults_move(el, c.from);
+      el.classList.remove('p-userdefaults-ok', 'p-userdefaults-dim');
+      void el.offsetWidth;
+      el.style.transition = '';
+    }
+    p_userdefaults_get('p-userdefaults-board').classList.remove('p-userdefaults-bent');
+    p_userdefaults_get('p-userdefaults-board').querySelector('.p-userdefaults-boardhint').style.opacity = '1';
+    p_userdefaults_get('p-userdefaults-membar').style.width = '0';
+    p_userdefaults_get('p-userdefaults-membar').classList.remove('p-userdefaults-hot');
+    p_userdefaults_get('p-userdefaults-memwarn').classList.remove('p-userdefaults-show');
+    p_userdefaults_get('p-userdefaults-alert').classList.remove('p-userdefaults-show');
+    p_userdefaults_get('p-userdefaults-thief').classList.remove('p-userdefaults-peek');
+  }
+
+  /* 不带动画地把两张小字条贴上白板（分镜 2/3/4 需要已存偏好的状态） */
+  function p_userdefaults_placeSmall() {
+    var keys = ['dark', 'guide'];
+    for (var i = 0; i < keys.length; i++) {
+      var c = p_userdefaults_cards[keys[i]];
+      var el = p_userdefaults_get(c.el);
+      el.style.transition = 'none';
+      p_userdefaults_move(el, c.board);
+      el.classList.add('p-userdefaults-ok');
+      void el.offsetWidth;
+      el.style.transition = '';
+    }
+  }
+
+  /* 分镜 1：存偏好 */
+  function p_userdefaults_fxPref() {
+    p_userdefaults_caption('① 小偏好来了：白板正好收');
+    p_userdefaults_later(function () {
+      p_userdefaults_move(p_userdefaults_card('dark'), p_userdefaults_cards.dark.board);
+      p_userdefaults_card('dark').classList.add('p-userdefaults-ok');
+      p_userdefaults_caption('深色模式 = true：单个小值，正是 UserDefaults 的主场');
+    }, 700);
+    p_userdefaults_later(function () {
+      p_userdefaults_move(p_userdefaults_card('guide'), p_userdefaults_cards.guide.board);
+      p_userdefaults_card('guide').classList.add('p-userdefaults-ok');
+      p_userdefaults_caption('引导页已读：同样是小而简单的偏好，放心贴上白板');
+    }, 1700);
+    p_userdefaults_later(function () {
+      p_userdefaults_caption('单例：全 App 共用这一块白板，key 命名要清晰统一');
+    }, 2700);
+  }
+
+  /* 分镜 2：启动 App 看加载 */
+  function p_userdefaults_fxLoad() {
+    p_userdefaults_caption('② 启动 App：系统读取 plist');
+    p_userdefaults_later(function () {
+      p_userdefaults_move(p_userdefaults_card('dark'), p_userdefaults_cards.dark.brain);
+      p_userdefaults_move(p_userdefaults_card('guide'), p_userdefaults_cards.guide.brain);
+      p_userdefaults_card('dark').classList.add('p-userdefaults-dim');
+      p_userdefaults_card('guide').classList.add('p-userdefaults-dim');
+      p_userdefaults_get('p-userdefaults-membar').style.width = '30%';
+      p_userdefaults_caption('读取 = 整个 plist 一次性加载进内存，全 App 共用一份');
+    }, 900);
+    p_userdefaults_later(function () {
+      p_userdefaults_caption('哪怕只想读一个 bool，也是整块白板搬进脑子');
+    }, 2300);
+  }
+
+  /* 分镜 3：存大数组 */
+  function p_userdefaults_fxBig() {
+    p_userdefaults_caption('③ 有人想把 10 万条记录塞进白板…');
+    p_userdefaults_later(function () {
+      p_userdefaults_move(p_userdefaults_card('big'), p_userdefaults_cards.big.board);
+      p_userdefaults_get('p-userdefaults-board').classList.add('p-userdefaults-bent');
+      p_userdefaults_caption('大箱子压上白板，白板被压弯——plist 读取是整块加载');
+    }, 800);
+    p_userdefaults_later(function () {
+      p_userdefaults_get('p-userdefaults-membar').style.width = '88%';
+      p_userdefaults_get('p-userdefaults-membar').classList.add('p-userdefaults-hot');
+      p_userdefaults_get('p-userdefaults-memwarn').classList.add('p-userdefaults-show');
+      p_userdefaults_caption('启动变慢、内存吃紧：大数据 → 文件/数据库，别硬塞');
+    }, 2000);
+  }
+
+  /* 分镜 4：存密码 */
+  function p_userdefaults_fxPwd() {
+    p_userdefaults_caption('④ 有人把登录密码贴上了白板…');
+    p_userdefaults_later(function () {
+      p_userdefaults_move(p_userdefaults_card('pwd'), p_userdefaults_cards.pwd.board);
+      p_userdefaults_get('p-userdefaults-thief').classList.add('p-userdefaults-peek');
+      p_userdefaults_caption('plist 本质是明文文件——小偷凑过来了');
+    }, 800);
+    p_userdefaults_later(function () {
+      p_userdefaults_get('p-userdefaults-alert').classList.add('p-userdefaults-show');
+      p_userdefaults_caption('🚨 明文可见！密码令牌 → Keychain（本模块第 5 节）');
+    }, 2000);
+  }
+
+  function p_userdefaults_play() {
+    p_userdefaults_silentReset();
+    p_userdefaults_fxPref();
+    p_userdefaults_later(p_userdefaults_fxLoad, 4400);
+    p_userdefaults_later(p_userdefaults_fxBig, 8600);
+    p_userdefaults_later(p_userdefaults_fxPwd, 13200);
+  }
+  function p_userdefaults_reset() {
+    p_userdefaults_silentReset();
+    p_userdefaults_caption('点击「▶ 播放」看完整故事，或用下方分镜按钮逐步演示');
+  }
+  p_userdefaults_get('p-userdefaults-play').addEventListener('click', p_userdefaults_play);
+  p_userdefaults_get('p-userdefaults-reset').addEventListener('click', p_userdefaults_reset);
+  p_userdefaults_get('p-userdefaults-scene-pref').addEventListener('click', function () {
+    p_userdefaults_silentReset();
+    p_userdefaults_fxPref();
+  });
+  p_userdefaults_get('p-userdefaults-scene-load').addEventListener('click', function () {
+    p_userdefaults_silentReset();
+    p_userdefaults_placeSmall();
+    p_userdefaults_fxLoad();
+  });
+  p_userdefaults_get('p-userdefaults-scene-big').addEventListener('click', function () {
+    p_userdefaults_silentReset();
+    p_userdefaults_placeSmall();
+    p_userdefaults_fxBig();
+  });
+  p_userdefaults_get('p-userdefaults-scene-pwd').addEventListener('click', function () {
+    p_userdefaults_silentReset();
+    p_userdefaults_placeSmall();
+    p_userdefaults_fxPwd();
+  });
+  p_userdefaults_reset();
+})();
+</script>
+</body>
+</html>
